@@ -102,6 +102,8 @@ Generata da `python3 tools/mappa.py`: non modificarla a mano. Le funzioni che in
   - `noise`, `make`
 - **`art/skid_marks.gd`** (`SkidMarks`): Segni delle gomme: gli ultimi 400 pezzetti, riusati in cerchio.
   - `add`
+- **`art/theme_models.gd`** (`ThemeModels`): Modelli originali di Canyon Rosso, Fabbrica Neon e Rovine Perdute, piu' i loro ostacoli. Li richiama LandscapeModels.make.
+  - `make`, `obstacle`
 - **`art/tunnel.gd`** (`Tunnel`): Galleria sopra la strada (dati "tunnel" in tracks.json: lista di {at, to}): muro a destra, colonne aperte sul mare a sinistra, luci sul soffitto.
   - `build`
 - **`art/volcano.gd`** (`VolcanoScenery`): NON USATO dalla 0.5.8 (sostituito da Landscape): tenuto perche contiene lo scenario di lava animata.

@@ -12,7 +12,7 @@ Questo repository è l'unica fonte: non si scambiano APK o zip. Chi modifica par
 |---|---|
 | guida, drift, scatti, scia | `data/physics.json` (numeri), `core/kart_sim.gd` (regole) |
 | piste | `data/tracks.json`; Montecarlo si rigenera con `tools/make_montecarlo.py`. Facoltativi: `tunnel`, `mare`, `solo_pista` (senza tagli e ostacoli) |
-| paesaggi | `data/landscapes.json`, modelli in `art/landscape_models.gd` e `art/harbor_models.gd` |
+| paesaggi | `data/landscapes.json`, modelli in `art/landscape_models.gd`, `art/harbor_models.gd`, `art/theme_models.gd` (anche ostacoli) |
 | piloti e kart | `tools/make_roster.py`, che scrive `data/characters.json` e `data/karts.json` |
 | oggetti | `data/items.json`, `core/item_system.gd`, icone in `game/item_art.gd` |
 | comandi a schermo | `game/touch_controls.gd`, `game/gyro_steer.gd` |

@@ -48,5 +48,32 @@
    {"name": "Porto", "near": ["palm", "bandiere", "lamp"], "mid": ["tribuna", "palazzo", "palazzo"], "far": ["palazzo", "grattacielo"]},
    {"name": "Piscine e Rascasse", "near": ["palm", "bandiere", "planter"], "mid": ["tribuna", "palazzo", "kiosk"], "far": ["palazzo", "grattacielo"]}
   ]
+ },
+ "canyon_rosso": {
+  "densita": 1.25,
+  "districts": [
+   {"name": "Orlo del canyon", "near": ["cactus", "ash_rock", "cactus"], "mid": ["arco_roccia", "mesa", "carro"], "far": ["mesa"]},
+   {"name": "Tornanti", "near": ["cactus", "ash_rock"], "mid": ["mesa", "traliccio", "arco_roccia"], "far": ["mesa"]},
+   {"name": "Letto del fiume", "near": ["cactus", "carro", "cactus"], "mid": ["traliccio", "arco_roccia", "mesa"], "far": ["mesa"]},
+   {"name": "Risalita", "near": ["ash_rock", "cactus"], "mid": ["mesa", "carro", "arco_roccia"], "far": ["mesa"]}
+  ]
+ },
+ "fabbrica_neon": {
+  "densita": 1.25,
+  "districts": [
+   {"name": "Piazzale di carico", "near": ["container", "insegna", "lamp"], "mid": ["capannone", "container", "gru"], "far": ["ciminiera", "capannone"]},
+   {"name": "Altiforni", "near": ["tubi", "insegna", "container"], "mid": ["capannone", "ciminiera", "tubi"], "far": ["ciminiera", "gru"]},
+   {"name": "Reparto assemblaggio", "near": ["insegna", "tubi", "lamp"], "mid": ["capannone", "gru", "container"], "far": ["ciminiera", "capannone"]},
+   {"name": "Deposito", "near": ["container", "insegna"], "mid": ["capannone", "container", "tubi"], "far": ["gru", "ciminiera"]}
+  ]
+ },
+ "rovine_perdute": {
+  "densita": 1.25,
+  "districts": [
+   {"name": "Ingresso della giungla", "near": ["fern", "torcia", "colonna"], "mid": ["albero_giungla", "muro_rotto", "volto"], "far": ["piramide", "albero_giungla"]},
+   {"name": "Tempio", "near": ["torcia", "colonna", "fern"], "mid": ["volto", "albero_giungla", "muro_rotto"], "far": ["piramide", "albero_giungla"]},
+   {"name": "Ponte antico", "near": ["fern", "muro_rotto", "torcia"], "mid": ["albero_giungla", "colonna", "volto"], "far": ["albero_giungla", "piramide"]},
+   {"name": "Via dei totem", "near": ["colonna", "torcia", "fern"], "mid": ["albero_giungla", "volto", "muro_rotto"], "far": ["piramide", "albero_giungla"]}
+  ]
  }
 }

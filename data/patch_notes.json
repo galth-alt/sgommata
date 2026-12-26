@@ -1,5 +1,17 @@
 [
   {
+    "versione": "0.7.0",
+    "data": "2026-12-26",
+    "titolo": "Tre piste nuove",
+    "novita": [
+      "Canyon Rosso: tornanti nel deserto e massi che rotolano sulla strada",
+      "Fabbrica Neon: strada stretta di notte, curve una dopo l'altra, carrelli e bidoni da schivare",
+      "Rovine Perdute: la pista più lunga, nella giungla, con un ponte che passa sopra la strada e totem mobili",
+      "Le nuove scorciatoie fanno guadagnare tempo solo con un fungo",
+      "I circuiti ora sono nove"
+    ]
+  },
+  {
     "versione": "0.6.1",
     "data": "2026-12-26",
     "titolo": "Montecarlo",

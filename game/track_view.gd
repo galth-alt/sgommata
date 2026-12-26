@@ -59,6 +59,11 @@ func build(w: RaceWorld) -> void:
 			add_child(n)
 			obstacles.append(n)
 			continue
+		if o.tipo in ThemeModels.OBSTACLES:
+			var n := ThemeModels.obstacle(o)
+			add_child(n)
+			obstacles.append(n)
+			continue
 		var m := MeshInstance3D.new()
 		var c := CylinderMesh.new()
 		c.bottom_radius = o.r; c.top_radius = float(o.r) * 0.6; c.height = o.h

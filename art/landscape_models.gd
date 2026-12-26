@@ -99,6 +99,8 @@ static func make(kind: String, variant: int) -> Dictionary:
 	var roof_col: String = ["ad574f", "bf6953", "437b8a"][v]
 	if kind in HarborModels.KINDS:
 		HarborModels.make(k, g, kind, v)
+	elif kind in ThemeModels.KINDS:
+		ThemeModels.make(k, g, kind, v)
 	match kind:
 		"townhouse", "villa", "cafe", "beach_house", "chalet", "cabin":
 			if kind == "townhouse": house(k, Vector3.ZERO, 7.2, 6.6, 3 + v, wall, roof_col)

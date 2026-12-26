@@ -33,10 +33,10 @@ var sector := 0
 var sector_buttons: Array[Button] = []
 var districts: Dictionary = {}
 const LABELS := ["Velocità", "Acceleraz.", "Sterzo", "Peso", "Miniturbo", "Trazione"]
-const TRACK_COLORS: Array[Color] = [Color("ffc373"), Color("67d1ff"), Color("97e6a3"), Color("c2e9ff"), Color("ff8b57"), Color("ff6b78")]
+const TRACK_COLORS: Array[Color] = [Color("ffc373"), Color("67d1ff"), Color("97e6a3"), Color("c2e9ff"), Color("ff8b57"), Color("ff6b78"), Color("f0915a"), Color("5fe8dc"), Color("b7dc7a")]
 const STEPS := ["CONFIGURA", "PILOTA", "KART", "CIRCUITO"]
 const HEADINGS := ["IMPOSTA LA GARA", "SCEGLI IL PILOTA", "SCEGLI IL KART", "SCEGLI IL CIRCUITO"]
-const SHORT_STEP := ["Modalità e comandi", "20 piloti disponibili", "20 veicoli disponibili", "6 circuiti disponibili"]
+const SHORT_STEP := ["Modalità e comandi", "20 piloti disponibili", "20 veicoli disponibili", "9 circuiti disponibili"]
 const KEYS := ["velocita", "accelerazione", "maneggevolezza", "peso", "miniturbo", "trazione"]
 
 func _ready() -> void:
@@ -374,18 +374,23 @@ func _update_roster() -> void:
 
 func _courses() -> void:
 	var left := MenuStyle.panel(body, MenuStyle.PANEL, 14)
-	left.get_parent().custom_minimum_size.x = 285
+	left.get_parent().custom_minimum_size.x = 390
 	left.get_parent().size_flags_horizontal = SIZE_SHRINK_BEGIN
 	left.add_child(MenuStyle.label("CIRCUITI", 29, MenuStyle.MINT, true))
 	circuit_buttons.clear()
+	var grid := GridContainer.new() # due colonne: i pulsanti restano grandi anche con dieci piste
+	grid.columns = 2
+	grid.size_flags_vertical = SIZE_EXPAND_FILL
+	left.add_child(grid)
 	for i in Catalog.tracks.size():
 		var e: Dictionary = Catalog.tracks[i]
 		var b := MenuStyle.button(str(e.nome), _select_course.bind(i), false, 64)
 		b.name = "Track%d" % i
-		b.custom_minimum_size.x = 270
+		b.custom_minimum_size.x = 178
 		b.add_theme_font_size_override("font_size", 20)
+		b.size_flags_horizontal = SIZE_EXPAND_FILL
 		b.size_flags_vertical = SIZE_EXPAND_FILL
-		left.add_child(b); circuit_buttons.append(b)
+		grid.add_child(b); circuit_buttons.append(b)
 	var mid := MenuStyle.panel(body, Color("11283a"), 14)
 	mid.get_parent().size_flags_stretch_ratio = 1.6
 	scenic_title = MenuStyle.label("", 36, MenuStyle.WHITE, true)
