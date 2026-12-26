@@ -1,0 +1,37 @@
+{
+  "corso_tramonto": [
+    {
+      "from": 0.493,
+      "surface": "taglio",
+      "to": 0.631
+    }
+  ],
+  "scogliera_azzurra": [
+    {
+      "from": 0.241,
+      "surface": "taglio",
+      "to": 0.372
+    }
+  ],
+  "bosco_lucciole": [
+    {
+      "from": 0.706,
+      "surface": "taglio",
+      "to": 0.844
+    }
+  ],
+  "vetta_cristallo": [
+    {
+      "from": 0.324,
+      "surface": "taglio",
+      "to": 0.459
+    }
+  ],
+  "cuore_vulcano": [
+    {
+      "from": 0.605,
+      "surface": "taglio",
+      "to": 0.735
+    }
+  ]
+}

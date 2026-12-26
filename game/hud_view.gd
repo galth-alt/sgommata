@@ -1,0 +1,148 @@
+class_name HudView
+extends Control
+## Posizione, giri, tempo, minimappa, linee di velocita e lampi.
+
+var race: Race
+var font := ThemeDB.fallback_font
+var rows: Array = [] ## punti della pista gia in scala
+var cuts: Array = []
+var overpasses: Array[PackedVector2Array] = []
+var origin := Vector2.ZERO
+var k := 1.0
+var rank := 0
+var pop := 0.0
+var speed_fx := 0.0
+var wake_fx := 0.0
+var wake_burst := 0.0
+var flash := Color(1, 1, 1, 0)
+var _t := 0.0
+const MAP := Vector2(230, 170)
+
+func setup(r: Race) -> void:
+	race = r
+	mouse_filter = MOUSE_FILTER_IGNORE
+	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	var t := r.world.track
+	var box := Rect2(t.main.pts[0].x, t.main.pts[0].z, 0, 0)
+	for p in t.main.pts:
+		box = box.expand(Vector2(p.x, p.z))
+	for b in t.branches:
+		for p in b.pts: box = box.expand(Vector2(p.x, p.z))
+	k = minf(MAP.x / box.size.x, MAP.y / box.size.y)
+	origin = box.position
+	rows = _line(t.main.pts)
+	rows.append(rows[0])
+	for b in t.branches:
+		cuts.append(PackedVector2Array(_line(b.pts)))
+	for bridge in r.track_view.bridge_decks:
+		var line := PackedVector2Array()
+		for p in bridge: line.append((Vector2(p.x, p.z) - origin) * k)
+		if line.size() > 1: overpasses.append(line)
+
+func _line(pts: PackedVector3Array) -> Array:
+	var o := []
+	for i in range(0, pts.size(), 3):
+		o.append((Vector2(pts[i].x, pts[i].z) - origin) * k)
+	return o
+
+func tick(dt: float, place: int, boost: bool, draft := 0.0) -> void:
+	_t += dt
+	if place != rank:
+		rank = place
+		pop = 1.0
+	pop = maxf(pop - dt * 3.0, 0.0)
+	speed_fx = move_toward(speed_fx, 1.0 if boost else 0.0, dt * 4.0)
+	wake_fx = move_toward(wake_fx, clampf(draft, 0.0, 1.0), dt * 4.0)
+	wake_burst = maxf(wake_burst - dt, 0.0)
+	flash.a = maxf(flash.a - dt * 2.2, 0.0)
+	queue_redraw()
+
+func slipstream_burst() -> void:
+	wake_burst = 0.95
+	wake_fx = 0.0
+
+func _draw_wake() -> void:
+	var visual := maxf(wake_fx, wake_burst * 0.95)
+	if visual <= 0.025:
+		return
+	var center := Vector2(size.x * 0.5, size.y * 0.48)
+	for side: float in [-1.0, 1.0]:
+		for i in 7:
+			var phase := fposmod(_t * (0.85 + visual * 1.3) + float(i) * 0.167, 1.0)
+			var direction := Vector2(side, (float(i) - 3.0) * 0.17).normalized()
+			var head := center + Vector2(direction.x * size.x * (0.19 + phase * 0.32), direction.y * size.y * (0.16 + phase * 0.55))
+			var tail := head - Vector2(direction.x * 64.0, direction.y * 34.0) * (0.4 + 0.95 * visual)
+			var alpha := visual * (0.16 + 0.34 * sin(phase * PI))
+			draw_line(tail, head, Color(0.41, 0.88, 1.0, alpha * 0.47), 5.0, true)
+			draw_line(tail, head, Color(0.82, 0.98, 1.0, alpha), 1.8, true)
+	var fill_amount := 1.0 if wake_burst > 0.0 else wake_fx
+	var panel := Rect2(size.x * 0.5 - 98.0, 22.0, 196.0, 66.0)
+	draw_style_box(_panel(), panel)
+	var bar := Rect2(panel.position + Vector2(16.0, 45.0), Vector2(164.0, 7.0))
+	draw_rect(bar, Color(0.38, 0.79, 0.91, 0.2))
+	draw_rect(Rect2(bar.position, Vector2(bar.size.x * fill_amount, bar.size.y)), Color(0.39, 0.89, 1.0, 0.95))
+	var label := "SCIA!" if wake_burst > 0.0 else "SCIA"
+	var width := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 25).x
+	words(label, Vector2(size.x * 0.5 - width * 0.5, 58.0), 25, Color(0.76, 0.97, 1.0), 5)
+
+func words(s: String, p: Vector2, size_: int, c: Color, line := 10) -> void:
+	draw_string_outline(font, p, s, HORIZONTAL_ALIGNMENT_LEFT, -1, size_, line, Color("150d24"))
+	draw_string(font, p, s, HORIZONTAL_ALIGNMENT_LEFT, -1, size_, c)
+
+func _draw() -> void:
+	if race == null or race.world == null:
+		return
+	var w := race.world
+	if speed_fx > 0.0:
+		var c := size * 0.5
+		var rng := RandomNumberGenerator.new()
+		rng.seed = int(_t * 24.0)
+		for i in 34:
+			var a := rng.randf() * TAU
+			var d := Vector2(cos(a), sin(a) * 0.62)
+			var r0 := size.x * rng.randf_range(0.36, 0.5)
+			var n := Vector2(-d.y, d.x).normalized() * rng.randf_range(2, 7)
+			draw_colored_polygon(PackedVector2Array([c + d * r0, c + d * size.x * 0.75 + n, c + d * size.x * 0.75 - n]), Color(1, 0.96, 0.82, 0.42 * speed_fx))
+	_draw_wake()
+	if flash.a > 0.0:
+		draw_rect(Rect2(Vector2.ZERO, size), flash)
+	var m := race.me()
+	# giri e tempo
+	var time := maxf(w.time, 0.0) if m.finish_time < 0.0 else m.finish_time
+	draw_style_box(_panel(), Rect2(40, 22, 330, 60))
+	words("GIRO %d/%d" % [clampi(m.lap + 1, 1, w.laps()), w.laps()], Vector2(60, 64), 32, Color("ffc93c"), 8)
+	words(Race.clock(time), Vector2(232, 64), 32, Color.WHITE, 8)
+	# posizione
+	var cols: Array[Color] = [Color("ffd23f"), Color("dfe6f2"), Color("e79a5b")]
+	var c := cols[rank - 1] if rank >= 1 and rank <= 3 else Color("8fd0ff")
+	words("%d°" % rank, Vector2(48, 190 + pop * 8.0), int(104 + pop * 46.0), c, 20)
+	words("/%d" % w.karts.size(), Vector2(150 + pop * 30.0, 190), 36, Color.WHITE, 10)
+	# minimappa, in alto al centro-destra
+	var o := Vector2(size.x - 300 - MAP.x, 34)
+	draw_set_transform(o)
+	draw_polyline(PackedVector2Array(rows), Color(0.08, 0.05, 0.14, 0.75), 13, true)
+	for q: PackedVector2Array in cuts:
+		draw_polyline(q, Color("ffc93c", 0.7), 4, true)
+	draw_polyline(PackedVector2Array(rows), Color(1, 1, 1, 0.92), 6, true)
+	for bridge in overpasses:
+		draw_polyline(bridge, Color("263445"), 10, true)
+		draw_polyline(bridge, Color("a8e8f7"), 5, true)
+	for i in w.karts.size():
+		if i != race.mine:
+			_dot(i, 7)
+	_dot(race.mine, 11)
+	draw_set_transform(Vector2.ZERO)
+
+func _dot(i: int, r: float) -> void:
+	var p := race.world.karts[i].pos
+	var q := (Vector2(p.x, p.z) - origin) * k
+	draw_circle(q, r + 3, Color.WHITE if i == race.mine else Color("150d24"))
+	draw_circle(q, r, Color(Catalog.characters[race.grid_info[i].character].colori[0]))
+
+static var _box: StyleBoxFlat
+static func _panel() -> StyleBoxFlat:
+	if _box == null:
+		_box = StyleBoxFlat.new()
+		_box.bg_color = Color(0.08, 0.05, 0.14, 0.62)
+		_box.set_corner_radius_all(18)
+	return _box

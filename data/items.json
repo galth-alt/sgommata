@@ -1,0 +1,10 @@
+[
+ {"id": "fungo", "nome": "Fungo", "pesi": [10, 30, 12], "uso": "turbo", "n": 1},
+ {"id": "tre_funghi", "nome": "Tre funghi", "pesi": [0, 15, 30], "uso": "turbo", "n": 3},
+ {"id": "fungo_dorato", "nome": "Fungo dorato", "pesi": [0, 3, 20], "uso": "dorato", "n": 1, "durata": 6.0},
+ {"id": "buccia", "nome": "Buccia", "pesi": [40, 12, 0], "uso": "trappola", "n": 1},
+ {"id": "pigna", "nome": "Pigna", "pesi": [25, 22, 5], "uso": "colpo", "n": 1, "velocita": 42.0, "durata": 5.0},
+ {"id": "calabrone", "nome": "Calabrone", "pesi": [2, 18, 15], "uso": "inseguitore", "n": 1, "velocita": 44.0, "durata": 7.0},
+ {"id": "bolla", "nome": "Bolla", "pesi": [25, 10, 5], "uso": "scudo", "n": 1, "durata": 7.0},
+ {"id": "temporale", "nome": "Temporale", "pesi": [0, 0, 14], "uso": "rallenta", "n": 1, "durata": 3.5}
+]

@@ -1,0 +1,62 @@
+# Ogni modifica viene provata. Su main, se la versione in data/patch_notes.json e' nuova, esce anche la release:
+# il gioco sui telefoni la trova da solo con il pulsante AGGIORNA.
+name: Prova e pubblica
+on:
+  push: { branches: [main] }
+  pull_request:
+permissions: { contents: read }
+concurrency: { group: "pubblica-${{ github.ref }}" }
+jobs:
+  prove:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - run: tools/ci_godot.sh
+      - run: tests/tutte.sh
+  release:
+    needs: prove
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions: { contents: write }
+    env: { GH_TOKEN: "${{ github.token }}" }
+    steps:
+      - uses: actions/checkout@v4
+      - id: v
+        run: |
+          V=$(python3 tools/versione.py); echo "v=$V" >> "$GITHUB_OUTPUT"
+          if gh release view "v$V" > /dev/null 2>&1; then echo "La $V e' gia' pubblicata"; else echo "nuova=si" >> "$GITHUB_OUTPUT"; fi
+      - if: steps.v.outputs.nuova
+        uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "17" }
+      - if: steps.v.outputs.nuova
+        run: tools/ci_godot.sh android
+      - if: steps.v.outputs.nuova
+        name: Pacchetto di aggiornamento
+        run: |
+          mkdir -p build
+          $GODOT --headless --path . --import
+          $GODOT --headless --path . --export-pack Android build/gioco.pck
+          python3 tools/versione.py --manifest build/gioco.pck build/update.json
+          python3 tools/versione.py --note > build/note.md
+      - if: steps.v.outputs.nuova
+        name: APK firmato
+        env:
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
+          GODOT_ANDROID_KEYSTORE_RELEASE_USER: sgommata
+          GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then
+            export GODOT_ANDROID_KEYSTORE_RELEASE_PATH=$RUNNER_TEMP/chiave.keystore
+            echo "$KEYSTORE_B64" | base64 -d > "$GODOT_ANDROID_KEYSTORE_RELEASE_PATH"
+            $GODOT --headless --path . --export-release Android build/Sgommata.apk
+            "$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)/apksigner" verify build/Sgommata.apk
+          else
+            echo "::warning::Mancano i segreti KEYSTORE_B64 e KEYSTORE_PASSWORD: riuso l'ultimo APK, l'aggiornamento dal gioco funziona lo stesso."
+            gh release download --pattern Sgommata.apk --dir build || true
+          fi
+      - if: steps.v.outputs.nuova
+        run: |
+          F="build/update.json build/gioco.pck"; [ -s build/Sgommata.apk ] && F="$F build/Sgommata.apk"
+          gh release create "v${{ steps.v.outputs.v }}" $F --target "$GITHUB_SHA" --title "Sgommata! ${{ steps.v.outputs.v }}" --notes-file build/note.md

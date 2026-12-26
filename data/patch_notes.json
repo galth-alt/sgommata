@@ -1,0 +1,31 @@
+[
+  {
+    "versione": "0.6.0",
+    "data": "2026-12-26",
+    "titolo": "Nome nuovo e aggiornamenti dentro al gioco",
+    "novita": [
+      "Il gioco ora si chiama Sgommata! e ha una nuova icona",
+      "Nuova schermata iniziale con il pulsante AGGIORNA: niente più APK da scaricare ogni volta",
+      "Le novità di ogni versione compaiono al primo avvio dopo l'aggiornamento"
+    ]
+  },
+  {
+    "versione": "0.5.8",
+    "data": "2026-12-25",
+    "titolo": "Menu e piste rifatti",
+    "novita": [
+      "Menu in 4 passi con piloti e kart in 3D",
+      "5 piste ridisegnate con viadotti, dislivelli e paesaggi",
+      "Drift più graduale e turbo di scia"
+    ]
+  },
+  {
+    "versione": "0.5.0",
+    "data": "2026-12-25",
+    "titolo": "Scatto e frecce",
+    "novita": [
+      "Scatto all'uscita del drift: più è lungo, più dura",
+      "Sterzo a due frecce"
+    ]
+  }
+]

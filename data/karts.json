@@ -1,0 +1,482 @@
+[
+ {
+  "id": "classico",
+  "nome": "Classico",
+  "categoria": "equilibrato",
+  "stats": {
+   "velocita": 6,
+   "accelerazione": 6,
+   "maneggevolezza": 6,
+   "peso": 5,
+   "miniturbo": 6,
+   "trazione": 5
+  },
+  "forma": "kart",
+  "colori": [
+   "#e23b4e",
+   "#ffffff"
+  ],
+  "collider": [
+   1.4,
+   0.9,
+   2.1
+  ],
+  "ruote": "medie"
+ },
+ {
+  "id": "vespino",
+  "nome": "Vespino",
+  "categoria": "agile",
+  "stats": {
+   "velocita": 4,
+   "accelerazione": 8,
+   "maneggevolezza": 8,
+   "peso": 2,
+   "miniturbo": 7,
+   "trazione": 5
+  },
+  "forma": "scooter",
+  "colori": [
+   "#8fd3c1",
+   "#fff5e1"
+  ],
+  "collider": [
+   1.0,
+   1.1,
+   1.9
+  ],
+  "ruote": "piccole"
+ },
+ {
+  "id": "freccia",
+  "nome": "Freccia",
+  "categoria": "velocita",
+  "stats": {
+   "velocita": 9,
+   "accelerazione": 4,
+   "maneggevolezza": 5,
+   "peso": 5,
+   "miniturbo": 6,
+   "trazione": 5
+  },
+  "forma": "monoposto",
+  "colori": [
+   "#ffcc00",
+   "#1b1b1f"
+  ],
+  "collider": [
+   1.5,
+   0.7,
+   2.5
+  ],
+  "ruote": "slick"
+ },
+ {
+  "id": "dunaro",
+  "nome": "Dunaro",
+  "categoria": "fuoristrada",
+  "stats": {
+   "velocita": 6,
+   "accelerazione": 5,
+   "maneggevolezza": 5,
+   "peso": 6,
+   "miniturbo": 4,
+   "trazione": 8
+  },
+  "forma": "buggy",
+  "colori": [
+   "#d98a3d",
+   "#3b2a1e"
+  ],
+  "collider": [
+   1.6,
+   1.1,
+   2.2
+  ],
+  "ruote": "tassellate"
+ },
+ {
+  "id": "slittone",
+  "nome": "Slittone",
+  "categoria": "neve",
+  "stats": {
+   "velocita": 6,
+   "accelerazione": 5,
+   "maneggevolezza": 6,
+   "peso": 5,
+   "miniturbo": 4,
+   "trazione": 8
+  },
+  "forma": "slitta",
+  "colori": [
+   "#5fb7e5",
+   "#f4fbff"
+  ],
+  "collider": [
+   1.4,
+   0.9,
+   2.3
+  ],
+  "ruote": "chiodate"
+ },
+ {
+  "id": "barchetta",
+  "nome": "Barchetta",
+  "categoria": "equilibrato",
+  "stats": {
+   "velocita": 7,
+   "accelerazione": 5,
+   "maneggevolezza": 6,
+   "peso": 5,
+   "miniturbo": 6,
+   "trazione": 5
+  },
+  "forma": "barca",
+  "colori": [
+   "#1f7a8c",
+   "#f7e7c6"
+  ],
+  "collider": [
+   1.5,
+   0.8,
+   2.3
+  ],
+  "ruote": "medie"
+ },
+ {
+  "id": "trattorino",
+  "nome": "Trattorino",
+  "categoria": "fuoristrada",
+  "stats": {
+   "velocita": 5,
+   "accelerazione": 6,
+   "maneggevolezza": 4,
+   "peso": 8,
+   "miniturbo": 3,
+   "trazione": 8
+  },
+  "forma": "trattore",
+  "colori": [
+   "#3f8f3a",
+   "#f2c230"
+  ],
+  "collider": [
+   1.6,
+   1.3,
+   2.1
+  ],
+  "ruote": "tassellate"
+ },
+ {
+  "id": "cometa",
+  "nome": "Cometa",
+  "categoria": "velocita",
+  "stats": {
+   "velocita": 8,
+   "accelerazione": 4,
+   "maneggevolezza": 6,
+   "peso": 4,
+   "miniturbo": 8,
+   "trazione": 4
+  },
+  "forma": "razzo",
+  "colori": [
+   "#2c2f7a",
+   "#ff7ad9"
+  ],
+  "collider": [
+   1.3,
+   0.8,
+   2.5
+  ],
+  "ruote": "slick"
+ },
+ {
+  "id": "guscio",
+  "nome": "Guscio",
+  "categoria": "agile",
+  "stats": {
+   "velocita": 4,
+   "accelerazione": 8,
+   "maneggevolezza": 7,
+   "peso": 4,
+   "miniturbo": 7,
+   "trazione": 4
+  },
+  "forma": "noce",
+  "colori": [
+   "#a9713f",
+   "#e9d3a8"
+  ],
+  "collider": [
+   1.3,
+   0.9,
+   1.8
+  ],
+  "ruote": "piccole"
+ },
+ {
+  "id": "bolide",
+  "nome": "Bolide",
+  "categoria": "velocita",
+  "stats": {
+   "velocita": 9,
+   "accelerazione": 4,
+   "maneggevolezza": 4,
+   "peso": 7,
+   "miniturbo": 5,
+   "trazione": 5
+  },
+  "forma": "muscle",
+  "colori": [
+   "#b3261e",
+   "#101014"
+  ],
+  "collider": [
+   1.6,
+   0.9,
+   2.4
+  ],
+  "ruote": "slick"
+ },
+ {
+  "id": "libellula",
+  "nome": "Libellula",
+  "categoria": "agile",
+  "stats": {
+   "velocita": 5,
+   "accelerazione": 7,
+   "maneggevolezza": 9,
+   "peso": 1,
+   "miniturbo": 8,
+   "trazione": 4
+  },
+  "forma": "aliante",
+  "colori": [
+   "#7be0a5",
+   "#274060"
+  ],
+  "collider": [
+   1.2,
+   0.8,
+   2.1
+  ],
+  "ruote": "piccole"
+ },
+ {
+  "id": "carretto",
+  "nome": "Carretto",
+  "categoria": "equilibrato",
+  "stats": {
+   "velocita": 6,
+   "accelerazione": 7,
+   "maneggevolezza": 5,
+   "peso": 5,
+   "miniturbo": 5,
+   "trazione": 6
+  },
+  "forma": "carretto",
+  "colori": [
+   "#f0b429",
+   "#c8402f"
+  ],
+  "collider": [
+   1.4,
+   1.0,
+   2.0
+  ],
+  "ruote": "legno"
+ },
+ {
+  "id": "rinoceronte",
+  "nome": "Rinoceronte",
+  "categoria": "pesante",
+  "stats": {
+   "velocita": 8,
+   "accelerazione": 3,
+   "maneggevolezza": 3,
+   "peso": 10,
+   "miniturbo": 4,
+   "trazione": 6
+  },
+  "forma": "blindato",
+  "colori": [
+   "#6b7280",
+   "#ffb000"
+  ],
+  "collider": [
+   1.7,
+   1.2,
+   2.3
+  ],
+  "ruote": "tassellate"
+ },
+ {
+  "id": "neon",
+  "nome": "Neon",
+  "categoria": "drift",
+  "stats": {
+   "velocita": 6,
+   "accelerazione": 6,
+   "maneggevolezza": 7,
+   "peso": 4,
+   "miniturbo": 9,
+   "trazione": 2
+  },
+  "forma": "cyber",
+  "colori": [
+   "#12e2f1",
+   "#ff2e97"
+  ],
+  "collider": [
+   1.4,
+   0.7,
+   2.3
+  ],
+  "ruote": "slick"
+ },
+ {
+  "id": "teiera",
+  "nome": "Teiera",
+  "categoria": "agile",
+  "stats": {
+   "velocita": 5,
+   "accelerazione": 8,
+   "maneggevolezza": 6,
+   "peso": 4,
+   "miniturbo": 6,
+   "trazione": 5
+  },
+  "forma": "teiera",
+  "colori": [
+   "#f4f1ea",
+   "#3d6fb4"
+  ],
+  "collider": [
+   1.3,
+   1.1,
+   1.8
+  ],
+  "ruote": "piccole"
+ },
+ {
+  "id": "scarabeo",
+  "nome": "Scarabeo",
+  "categoria": "fuoristrada",
+  "stats": {
+   "velocita": 5,
+   "accelerazione": 6,
+   "maneggevolezza": 6,
+   "peso": 5,
+   "miniturbo": 5,
+   "trazione": 7
+  },
+  "forma": "coleottero",
+  "colori": [
+   "#26734d",
+   "#c5e063"
+  ],
+  "collider": [
+   1.5,
+   1.0,
+   2.0
+  ],
+  "ruote": "tassellate"
+ },
+ {
+  "id": "forgia",
+  "nome": "Forgia",
+  "categoria": "pesante",
+  "stats": {
+   "velocita": 8,
+   "accelerazione": 4,
+   "maneggevolezza": 4,
+   "peso": 8,
+   "miniturbo": 5,
+   "trazione": 5
+  },
+  "forma": "locomotiva",
+  "colori": [
+   "#33272a",
+   "#ff6a1f"
+  ],
+  "collider": [
+   1.6,
+   1.2,
+   2.5
+  ],
+  "ruote": "ferro"
+ },
+ {
+  "id": "onda",
+  "nome": "Onda",
+  "categoria": "drift",
+  "stats": {
+   "velocita": 7,
+   "accelerazione": 5,
+   "maneggevolezza": 7,
+   "peso": 3,
+   "miniturbo": 8,
+   "trazione": 4
+  },
+  "forma": "surf",
+  "colori": [
+   "#ff8f5a",
+   "#22b1c9"
+  ],
+  "collider": [
+   1.3,
+   0.7,
+   2.3
+  ],
+  "ruote": "medie"
+ },
+ {
+  "id": "orbita",
+  "nome": "Orbita",
+  "categoria": "drift",
+  "stats": {
+   "velocita": 6,
+   "accelerazione": 6,
+   "maneggevolezza": 6,
+   "peso": 5,
+   "miniturbo": 8,
+   "trazione": 3
+  },
+  "forma": "rover",
+  "colori": [
+   "#e7eaf0",
+   "#ff7a3d"
+  ],
+  "collider": [
+   1.5,
+   1.0,
+   2.1
+  ],
+  "ruote": "medie"
+ },
+ {
+  "id": "tamburo",
+  "nome": "Tamburo",
+  "categoria": "pesante",
+  "stats": {
+   "velocita": 7,
+   "accelerazione": 5,
+   "maneggevolezza": 4,
+   "peso": 8,
+   "miniturbo": 4,
+   "trazione": 6
+  },
+  "forma": "tamburo",
+  "colori": [
+   "#8c2f39",
+   "#f6d28b"
+  ],
+  "collider": [
+   1.6,
+   1.1,
+   2.0
+  ],
+  "ruote": "ferro"
+ }
+]

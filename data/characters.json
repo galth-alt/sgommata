@@ -1,0 +1,662 @@
+[
+ {
+  "id": "pinolo",
+  "nome": "Pinolo",
+  "classe": "leggero",
+  "stats": {
+   "velocita": 3,
+   "accelerazione": 8,
+   "maneggevolezza": 8,
+   "peso": 2,
+   "miniturbo": 8,
+   "trazione": 5
+  },
+  "corpo": "scoiattolo",
+  "colori": [
+   "#c8632b",
+   "#ffe2b8",
+   "#2f6b4f"
+  ],
+  "tratto": "coda enorme che ondeggia in drift",
+  "voci": {
+   "vittoria": "Raccolto fatto!",
+   "colpito": "Le mie noci!"
+  },
+  "animazioni": [
+   "fermo",
+   "sterza",
+   "drift",
+   "salto",
+   "colpito",
+   "vittoria",
+   "sconfitta"
+  ]
+ },
+ {
+  "id": "lumia",
+  "nome": "Lumia",
+  "classe": "leggero",
+  "stats": {
+   "velocita": 4,
+   "accelerazione": 8,
+   "maneggevolezza": 7,
+   "peso": 2,
+   "miniturbo": 9,
+   "trazione": 4
+  },
+  "corpo": "lucciola",
+  "colori": [
+   "#ffd84a",
+   "#3b2f63",
+   "#9bffcf"
+  ],
+  "tratto": "lanterna sul dorso che cambia colore col turbo",
+  "voci": {
+   "vittoria": "Accendo la notte!",
+   "colpito": "Bzzt... buio!"
+  },
+  "animazioni": [
+   "fermo",
+   "sterza",
+   "drift",
+   "salto",
+   "colpito",
+   "vittoria",
+   "sconfitta"
+  ]
+ },
+ {
+  "id": "zefira",
+  "nome": "Zefira",
+  "classe": "leggero",
+  "stats": {
+   "velocita": 5,
+   "accelerazione": 7,
+   "maneggevolezza": 8,
+   "peso": 1,
+   "miniturbo": 8,
+   "trazione": 5
+  },
+  "corpo": "rondine",
+  "colori": [
+   "#27408b",
+   "#f5f7ff",
+   "#ff6b5e"
+  ],
+  "tratto": "sciarpa lunga nel vento",
+  "voci": {
+   "vittoria": "Volata!",
+   "colpito": "Ali piegate!"
+  },
+  "animazioni": [
+   "fermo",
+   "sterza",
+   "drift",
+   "salto",
+   "colpito",
+   "vittoria",
+   "sconfitta"
+  ]
+ },
+ {
+  "id": "biscotto",
+  "nome": "Biscotto",
+  "classe": "leggero",
+  "stats": {
+   "velocita": 3,
+   "accelerazione": 9,
+   "maneggevolezza": 7,
+   "peso": 3,
+   "miniturbo": 7,
+   "trazione": 5
+  },
+  "corpo": "biscotto",
+  "colori": [
+   "#c98b4b",
+   "#fff3dd",
+   "#e0455a"
+  ],
+  "tratto": "perde briciole sullo sterrato",
+  "voci": {
+   "vittoria": "Croccante!",
+   "colpito": "Mi sbriciolo!"
+  },
+  "animazioni": [
+   "fermo",
+   "sterza",
+   "drift",
+   "salto",
+   "colpito",
+   "vittoria",
+   "sconfitta"
+  ]
+ },
+ {
+  "id": "ricciolo",
+  "nome": "Ricciolo",
+  "classe": "leggero",
+  "stats": {
+   "velocita": 4,
+   "accelerazione": 7,
+   "maneggevolezza": 7,
+   "peso": 3,
+   "miniturbo": 6,
+   "trazione": 7
+  },
+  "corpo": "riccio",
+  "colori": [
+   "#6b4a34",
+   "#f0d6b0",
+   "#5aa84f"
+  ],
+  "tratto": "gli aculei si alzano quando viene colpito",
+  "voci": {
+   "vittoria": "Pungente, eh?",
+   "colpito": "Ahi, capovolto!"
+  },
+  "animazioni": [
+   "fermo",
+   "sterza",
+   "drift",
+   "salto",
+   "colpito",
+   "vittoria",
+   "sconfitta"
+  ]
+ },
+ {
+  "id": "gocciola",
+  "nome": "Gocciola",
+  "classe": "leggero",
+  "stats": {
+   "velocita": 4,
+   "accelerazione": 8,
+   "maneggevolezza": 9,
+   "peso": 1,
+   "miniturbo": 7,
+   "trazione": 5
+  },
+  "corpo": "goccia",
+  "colori": [
+   "#45b8e8",
+   "#e6fbff",
+   "#1f5fa8"
+  ],
+  "tratto": "corpo gelatinoso che si schiaccia nei salti",
+  "voci": {
+   "vittoria": "Splash!",
+   "colpito": "Sono evaporata!"
+  },
+  "animazioni": [
+   "fermo",
+   "sterza",
+   "drift",
+   "salto",
+   "colpito",
+   "vittoria",
+   "sconfitta"
+  ]
+ },
+ {
+  "id": "tik",
+  "nome": "Tik",
+  "classe": "leggero",
+  "stats": {
+   "velocita": 5,
+   "accelerazione": 8,
+   "maneggevolezza": 6,
+   "peso": 3,
+   "miniturbo": 8,
+   "trazione": 4
+  },
+  "corpo": "robottino",
+  "colori": [
+   "#e8e8ee",
+   "#ff8a2a",
+   "#2b3140"
+  ],
+  "tratto": "occhi LED con emoticon",
+  "voci": {
+   "vittoria": "Calcolo: vittoria.",
+   "colpito": "Errore 404!"
+  },
+  "animazioni": [
+   "fermo",
+   "sterza",
+   "drift",
+   "salto",
+   "colpito",
+   "vittoria",
+   "sconfitta"
+  ]
+ },
+ {
+  "id": "mirto",
+  "nome": "Mirto",
+  "classe": "medio",
+  "stats": {
+   "velocita": 6,
+   "accelerazione": 6,
+   "maneggevolezza": 6,
+   "peso": 5,
+   "miniturbo": 6,
+   "trazione": 5
+  },
+  "corpo": "fauno",
+  "colori": [
+   "#7a4fa3",
+   "#e8c79a",
+   "#6fae4e"
+  ],
+  "tratto": "corna con foglie e flauto",
+  "voci": {
+   "vittoria": "Che melodia!",
+   "colpito": "Nota stonata!"
+  },
+  "animazioni": [
+   "fermo",
+   "sterza",
+   "drift",
+   "salto",
+   "colpito",
+   "vittoria",
+   "sconfitta"
+  ]
+ },
+ {
+  "id": "rada",
+  "nome": "Rada",
+  "classe": "medio",
+  "stats": {
+   "velocita": 6,
+   "accelerazione": 6,
+   "maneggevolezza": 7,
+   "peso": 5,
+   "miniturbo": 5,
+   "trazione": 5
+  },
+  "corpo": "pilota",
+  "colori": [
+   "#e23b4e",
+   "#f3c9a5",
+   "#20242e"
+  ],
+  "tratto": "casco con visiera a specchio",
+  "voci": {
+   "vittoria": "Bandiera a scacchi!",
+   "colpito": "Ai box!"
+  },
+  "animazioni": [
+   "fermo",
+   "sterza",
+   "drift",
+   "salto",
+   "colpito",
+   "vittoria",
+   "sconfitta"
+  ]
+ },
+ {
+  "id": "saetta",
+  "nome": "Saetta",
+  "classe": "medio",
+  "stats": {
+   "velocita": 7,
+   "accelerazione": 6,
+   "maneggevolezza": 5,
+   "peso": 5,
+   "miniturbo": 6,
+   "trazione": 5
+  },
+  "corpo": "lepre",
+  "colori": [
+   "#f4c430",
+   "#ffffff",
+   "#4a3a8c"
+  ],
+  "tratto": "orecchie piegate dalla velocita",
+  "voci": {
+   "vittoria": "Troppo lenti!",
+   "colpito": "Ho inciampato!"
+  },
+  "animazioni": [
+   "fermo",
+   "sterza",
+   "drift",
+   "salto",
+   "colpito",
+   "vittoria",
+   "sconfitta"
+  ]
+ },
+ {
+  "id": "corallo",
+  "nome": "Corallo",
+  "classe": "medio",
+  "stats": {
+   "velocita": 6,
+   "accelerazione": 5,
+   "maneggevolezza": 7,
+   "peso": 5,
+   "miniturbo": 7,
+   "trazione": 4
+  },
+  "corpo": "polpo",
+  "colori": [
+   "#ff6f61",
+   "#ffd3c9",
+   "#1c7c8c"
+  ],
+  "tratto": "tiene il volante con quattro tentacoli",
+  "voci": {
+   "vittoria": "Otto su otto!",
+   "colpito": "Inchiostro ovunque!"
+  },
+  "animazioni": [
+   "fermo",
+   "sterza",
+   "drift",
+   "salto",
+   "colpito",
+   "vittoria",
+   "sconfitta"
+  ]
+ },
+ {
+  "id": "nebbia",
+  "nome": "Nebbia",
+  "classe": "medio",
+  "stats": {
+   "velocita": 6,
+   "accelerazione": 6,
+   "maneggevolezza": 6,
+   "peso": 4,
+   "miniturbo": 8,
+   "trazione": 4
+  },
+  "corpo": "fantasma",
+  "colori": [
+   "#cfd8ff",
+   "#6b74c9",
+   "#1d1f3a"
+  ],
+  "tratto": "diventa semitrasparente in scia",
+  "voci": {
+   "vittoria": "Buuu... prima!",
+   "colpito": "Attraversata!"
+  },
+  "animazioni": [
+   "fermo",
+   "sterza",
+   "drift",
+   "salto",
+   "colpito",
+   "vittoria",
+   "sconfitta"
+  ]
+ },
+ {
+  "id": "sabbio",
+  "nome": "Sabbio",
+  "classe": "medio",
+  "stats": {
+   "velocita": 6,
+   "accelerazione": 5,
+   "maneggevolezza": 5,
+   "peso": 6,
+   "miniturbo": 5,
+   "trazione": 7
+  },
+  "corpo": "fennec",
+  "colori": [
+   "#e3b878",
+   "#fff0d2",
+   "#b4552d"
+  ],
+  "tratto": "occhialoni da deserto",
+  "voci": {
+   "vittoria": "Come una duna!",
+   "colpito": "Sabbia negli occhi!"
+  },
+  "animazioni": [
+   "fermo",
+   "sterza",
+   "drift",
+   "salto",
+   "colpito",
+   "vittoria",
+   "sconfitta"
+  ]
+ },
+ {
+  "id": "astro",
+  "nome": "Astro",
+  "classe": "medio",
+  "stats": {
+   "velocita": 7,
+   "accelerazione": 5,
+   "maneggevolezza": 6,
+   "peso": 5,
+   "miniturbo": 7,
+   "trazione": 4
+  },
+  "corpo": "astronauta",
+  "colori": [
+   "#f2f4f8",
+   "#ff7a3d",
+   "#27355e"
+  ],
+  "tratto": "tuta con zaino a razzi",
+  "voci": {
+   "vittoria": "Un grande balzo!",
+   "colpito": "Houston..."
+  },
+  "animazioni": [
+   "fermo",
+   "sterza",
+   "drift",
+   "salto",
+   "colpito",
+   "vittoria",
+   "sconfitta"
+  ]
+ },
+ {
+  "id": "bruno",
+  "nome": "Bruno",
+  "classe": "pesante",
+  "stats": {
+   "velocita": 8,
+   "accelerazione": 4,
+   "maneggevolezza": 4,
+   "peso": 8,
+   "miniturbo": 4,
+   "trazione": 6
+  },
+  "corpo": "orso",
+  "colori": [
+   "#5b3a26",
+   "#d9a86c",
+   "#c43d2f"
+  ],
+  "tratto": "ruggisce al rocket start",
+  "voci": {
+   "vittoria": "Abbraccio vincente!",
+   "colpito": "Grrr!"
+  },
+  "animazioni": [
+   "fermo",
+   "sterza",
+   "drift",
+   "salto",
+   "colpito",
+   "vittoria",
+   "sconfitta"
+  ]
+ },
+ {
+  "id": "magmo",
+  "nome": "Magmo",
+  "classe": "pesante",
+  "stats": {
+   "velocita": 9,
+   "accelerazione": 3,
+   "maneggevolezza": 4,
+   "peso": 8,
+   "miniturbo": 5,
+   "trazione": 5
+  },
+  "corpo": "golem",
+  "colori": [
+   "#3a2b2b",
+   "#ff5a1f",
+   "#ffc04a"
+  ],
+  "tratto": "crepe di lava che brillano col turbo",
+  "voci": {
+   "vittoria": "Eruzione!",
+   "colpito": "Raffreddato!"
+  },
+  "animazioni": [
+   "fermo",
+   "sterza",
+   "drift",
+   "salto",
+   "colpito",
+   "vittoria",
+   "sconfitta"
+  ]
+ },
+ {
+  "id": "regina_zolla",
+  "nome": "Regina Zolla",
+  "classe": "pesante",
+  "stats": {
+   "velocita": 8,
+   "accelerazione": 4,
+   "maneggevolezza": 5,
+   "peso": 7,
+   "miniturbo": 5,
+   "trazione": 5
+  },
+  "corpo": "talpa",
+  "colori": [
+   "#4c3b52",
+   "#f2c6b4",
+   "#e6b422"
+  ],
+  "tratto": "corona storta e unghioni",
+  "voci": {
+   "vittoria": "Inchinatevi!",
+   "colpito": "La corona!"
+  },
+  "animazioni": [
+   "fermo",
+   "sterza",
+   "drift",
+   "salto",
+   "colpito",
+   "vittoria",
+   "sconfitta"
+  ]
+ },
+ {
+  "id": "ferrone",
+  "nome": "Ferrone",
+  "classe": "pesante",
+  "stats": {
+   "velocita": 9,
+   "accelerazione": 3,
+   "maneggevolezza": 3,
+   "peso": 10,
+   "miniturbo": 4,
+   "trazione": 5
+  },
+  "corpo": "robot",
+  "colori": [
+   "#7d8894",
+   "#f2b705",
+   "#b3261e"
+  ],
+  "tratto": "ciminiera che sbuffa in accelerazione",
+  "voci": {
+   "vittoria": "Pressione massima!",
+   "colpito": "Bullone perso!"
+  },
+  "animazioni": [
+   "fermo",
+   "sterza",
+   "drift",
+   "salto",
+   "colpito",
+   "vittoria",
+   "sconfitta"
+  ]
+ },
+ {
+  "id": "tundra",
+  "nome": "Tundra",
+  "classe": "pesante",
+  "stats": {
+   "velocita": 8,
+   "accelerazione": 3,
+   "maneggevolezza": 4,
+   "peso": 8,
+   "miniturbo": 3,
+   "trazione": 8
+  },
+  "corpo": "yeti",
+  "colori": [
+   "#dff1fb",
+   "#6fa8c9",
+   "#35506b"
+  ],
+  "tratto": "lascia impronte di brina",
+  "voci": {
+   "vittoria": "Che fresco!",
+   "colpito": "Valanga!"
+  },
+  "animazioni": [
+   "fermo",
+   "sterza",
+   "drift",
+   "salto",
+   "colpito",
+   "vittoria",
+   "sconfitta"
+  ]
+ },
+ {
+  "id": "capitan_scoglio",
+  "nome": "Capitan Scoglio",
+  "classe": "pesante",
+  "stats": {
+   "velocita": 8,
+   "accelerazione": 4,
+   "maneggevolezza": 4,
+   "peso": 9,
+   "miniturbo": 4,
+   "trazione": 5
+  },
+  "corpo": "granchio",
+  "colori": [
+   "#c8402f",
+   "#f7d9b0",
+   "#1e3a5f"
+  ],
+  "tratto": "chele al volante, cappello da marinaio",
+  "voci": {
+   "vittoria": "Terra in vista!",
+   "colpito": "Uomo in mare!"
+  },
+  "animazioni": [
+   "fermo",
+   "sterza",
+   "drift",
+   "salto",
+   "colpito",
+   "vittoria",
+   "sconfitta"
+  ]
+ }
+]

@@ -1,0 +1,120 @@
+class_name NetRacer
+extends RefCounted
+## Lato client: il proprio kart risponde subito (predizione + correzione), gli altri scorrono 100 ms indietro (interpolazione).
+
+const BEHIND := 6.0 ## passi di ritardo per i kart altrui
+
+var w: RaceWorld
+var mine: int
+var seq := 0
+var sent: Array = [] ## [seq, comando] non ancora confermati
+var snaps: Array = []
+var view_tick := -1.0
+var things: Array = []
+var shift := Vector3.ZERO ## errore visivo da riassorbire
+var worst := 0.0 ## per le prove: correzione massima, quante sopra 0,5 m, quante in tutto
+var jolts := 0
+var taken := 0
+var events := 0
+
+func _init(world: RaceWorld, i: int) -> void:
+	w = world
+	mine = i
+
+func own_input(inp: KartInput) -> PackedInt32Array:
+	seq += 1
+	sent.append([seq, inp.pack()])
+	if sent.size() > 120:
+		sent.pop_front()
+	var last := PackedInt32Array()
+	for x: Array in sent.slice(-8):
+		last.append(x[1])
+	return last
+
+func step(inp: KartInput, data: PackedByteArray) -> void:
+	events = 0
+	var k := w.karts[mine]
+	var ended := k.finish_time >= 0.0
+	w.tick += 1
+	if not data.is_empty():
+		var s := Snap.read(data, w.karts.size())
+		if not s.is_empty() and (snaps.is_empty() or s.tick > snaps[-1].tick):
+			_take(s, inp)
+			if k.finish_time < 0.0:
+				return _others()
+	if not ended and k.finish_time < 0.0 and not snaps.is_empty():
+		w.time = w.tick * RaceWorld.DT - RaceWorld.COUNTDOWN
+		if w.time >= 0.0:
+			k.step(inp, RaceWorld.DT)
+	_others()
+
+func _take(s: Dictionary, inp: KartInput) -> void:
+	snaps.append(s)
+	if snaps.size() > 30:
+		snaps.pop_front()
+	events = s.events
+	var k := w.karts[mine]
+	# confronto alla pari: prima dove saremmo arrivati da soli in questo passo, poi dove dice l'host
+	if k.finish_time < 0.0 and snaps.size() > 1 and w.tick * RaceWorld.DT - RaceWorld.COUNTDOWN >= 0.0:
+		k.step(inp, RaceWorld.DT)
+	var before := k.pos
+	var pending := sent.filter(func(x: Array) -> bool: return x[0] > s.ack)
+	sent = pending
+	k.restore(s.own)
+	w.tick = s.tick
+	var i := KartInput.new()
+	if k.finish_time < 0.0:
+		for x: Array in pending:
+			w.tick += 1
+			if w.tick * RaceWorld.DT - RaceWorld.COUNTDOWN >= 0.0:
+				i.unpack(x[1])
+				k.step(i, RaceWorld.DT)
+	w.time = w.tick * RaceWorld.DT - RaceWorld.COUNTDOWN
+	var jump := before - k.pos
+	if k.finish_time >= 0.0:
+		shift = Vector3.ZERO # arrivato: il kart passa al pilota automatico dell'host
+		sent.clear()
+	elif jump.length() < 8.0:
+		shift += jump
+		if w.time > 0.5:
+			worst = maxf(worst, jump.length())
+			jolts += int(jump.length() > 0.5)
+			taken += 1
+	for q in w.items.boxes.size():
+		w.items.boxes[q].wait = 0.0 if s.boxes >> q & 1 else 1.0
+	things = s.things
+	for q in s.order.size():
+		w.order[q] = s.order[q]
+
+func _others() -> void:
+	shift *= 0.86
+	if snaps.is_empty():
+		return
+	var goal: float = snaps[-1].tick - BEHIND
+	view_tick += 1.0
+	view_tick = goal if absf(goal - view_tick) > 20.0 else lerpf(view_tick, goal, 0.06)
+	var a: Dictionary = snaps[0]
+	var b: Dictionary = snaps[0]
+	for s: Dictionary in snaps:
+		b = s
+		if s.tick >= view_tick:
+			break
+		a = s
+	var f := clampf((view_tick - a.tick) / maxf(b.tick - a.tick, 1.0), 0, 1)
+	for i in w.karts.size():
+		if i == mine and w.karts[i].finish_time < 0.0:
+			continue
+		var k := w.karts[i]
+		var x: Dictionary = a.karts[i]
+		var y: Dictionary = b.karts[i]
+		k.pos = x.pos.lerp(y.pos, f) if x.pos.distance_to(y.pos) < 15.0 else y.pos
+		k.yaw = lerp_angle(x.yaw, y.yaw, f)
+		k.vyaw = lerp_angle(x.vyaw, y.vyaw, f)
+		k.speed = y.speed; k.ground_vy = y.ground_vy; k.drift_dir = y.drift_dir; k.spin = y.spin
+		var ease := float(Catalog.phys.drift_ease) if k.drift_dir != 0 else float(Catalog.phys.drift_release_ease)
+		k.drift_amt = move_toward(k.drift_amt, float(k.drift_dir), ease * RaceWorld.DT)
+		k.progress = y.progress; k.lap = y.lap; k.finish_time = y.finish
+		if k.loc.branch < 0:
+			k.loc.main_i = w.track.main.wrap_i(int(fposmod(k.progress, w.track.length) / w.track.main.step))
+		w.track.locate(k.loc, k.pos) # serve per polvere e suoni
+		k.grounded = y.flags & 1 != 0; k.boost = float(y.flags >> 1 & 1); k.mini = float(y.flags >> 5 & 1); k.drift_level = y.flags >> 6; k.shield = float(y.flags >> 2 & 1); k.slow = float(y.flags >> 3 & 1)

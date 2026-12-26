@@ -1,0 +1,191 @@
+class_name RaceWorld
+extends RefCounted
+## Gara completa e autorevole: via, contatti, scia, ostacoli, checkpoint, giri, classifica. Gira sull'host.
+
+const DT := 1.0 / 60.0
+const COUNTDOWN := 3.0
+const CHECKPOINTS := 8
+
+var track: TrackPath
+var karts: Array[KartSim] = []
+var order: Array[int] = []
+var time := -COUNTDOWN ## 0 = via
+var tick := 0
+var gas_since: PackedFloat32Array = [] ## da quando ogni pilota tiene il gas prima del via
+var items: ItemSystem
+
+func _init(track_data: Dictionary, sd := 1) -> void:
+	track = TrackPath.new(track_data)
+	items = ItemSystem.new(self, sd)
+
+func add_kart(character: Dictionary, kart: Dictionary, cc: String) -> int:
+	var i := karts.size()
+	var k := KartSim.new(KartSpecs.make(character, kart, cc), track)
+	var back := 6.0 + i * 3.5
+	k.place(-back, (-1 if i % 2 == 0 else 1) * track.main.half * 0.4)
+	k.progress = -back
+	karts.append(k)
+	order.append(i)
+	gas_since.append(-1.0)
+	return i
+
+## Scioglie il riferimento circolare mondo <-> oggetti.
+func free_refs() -> void:
+	items.world = null
+
+func laps() -> int:
+	return int(track.data.laps)
+
+func finished() -> bool:
+	return karts.all(func(k: KartSim) -> bool: return k.finish_time >= 0.0)
+
+func step(inputs: Array) -> void:
+	tick += 1
+	time = tick * DT - COUNTDOWN
+	for k in karts:
+		k.events = 0
+	if time < 0.0:
+		for i in karts.size():
+			if not (inputs[i] as KartInput).gas:
+				gas_since[i] = -1.0
+			elif gas_since[i] < 0.0:
+				gas_since[i] = -time
+		return
+	var free: bool = Catalog.phys.free_boosts
+	if free and tick == int(round(COUNTDOWN / DT)):
+		_launch()
+	for i in karts.size():
+		karts[i].step(inputs[i], DT)
+	_contacts()
+	_slipstream(inputs)
+	_obstacles()
+	items.step(inputs, DT)
+	for i in karts.size():
+		_laps(karts[i])
+	_rank()
+
+func _launch() -> void:
+	var p := Catalog.phys
+	for i in karts.size():
+		var g := gas_since[i]
+		if g >= float(p.rocket_window[0]) and g <= float(p.rocket_window[1]):
+			karts[i].add_boost(p.rocket_boost)
+			karts[i].events |= KartSim.Ev.TURBO
+		elif g >= float(p.stall_before):
+			karts[i].stall = p.stall_time
+			karts[i].events |= KartSim.Ev.STALL
+
+func _contacts() -> void:
+	var r := float(Catalog.phys.kart_radius) * 2.0
+	for i in karts.size():
+		for j in range(i + 1, karts.size()):
+			var a := karts[i]
+			var b := karts[j]
+			var d := b.pos - a.pos
+			if absf(d.y) > 1.5:
+				continue
+			d.y = 0.0
+			var l := d.length()
+			if l >= r:
+				continue
+			var nrm := d / l if l > 0.001 else a.loc.right
+			var share := b.specs.mass / (a.specs.mass + b.specs.mass)
+			a.pos -= nrm * (r - l) * share
+			b.pos += nrm * (r - l) * (1.0 - share)
+			var rel := (KartSim.dir(a.vyaw) * a.speed - KartSim.dir(b.vyaw) * b.speed).dot(nrm)
+			if rel > 0.0:
+				_push(a, -nrm * rel * share * 1.2)
+				_push(b, nrm * rel * (1.0 - share) * 1.2)
+
+func _push(k: KartSim, dv: Vector3) -> void:
+	var v := KartSim.dir(k.vyaw) * k.speed + dv
+	if k.speed > 1.0 and v.dot(KartSim.dir(k.yaw)) > 0.0:
+		k.speed = v.length()
+		k.vyaw = atan2(-v.x, -v.z)
+
+func _slip_strength(a: KartSim, b: KartSim) -> float:
+	var p := Catalog.phys
+	if a == b or a.loc.branch != b.loc.branch or not b.grounded or b.finish_time >= 0.0:
+		return 0.0
+	if b.speed < b.specs.vmax * float(p.slip_leader_speed_min) or b.spin > 0.0 or b.stall > 0.0 or b.loc.surface == "fuori":
+		return 0.0
+	var aft := KartSim.dir(a.vyaw)
+	var lead := KartSim.dir(b.vyaw)
+	var alignment := aft.dot(lead)
+	if alignment < float(p.slip_alignment):
+		return 0.0
+	var separation := b.pos - a.pos
+	if absf(separation.y) > float(p.slip_height):
+		return 0.0
+	separation.y = 0.0
+	var along := separation.dot(lead)
+	if along < float(p.slip_min) or along > float(p.slip_max) or separation.dot(aft) <= 0.0:
+		return 0.0
+	var lateral := absf(separation.dot(Vector3(-lead.z, 0.0, lead.x)))
+	var width := lerpf(float(p.slip_width_near), float(p.slip_width), clampf(inverse_lerp(float(p.slip_min), float(p.slip_max), along), 0.0, 1.0))
+	if lateral >= width:
+		return 0.0
+	var distance_quality := 1.0 - clampf(absf(along - float(p.slip_ideal)) / (float(p.slip_ideal) - float(p.slip_min) if along < float(p.slip_ideal) else float(p.slip_max) - float(p.slip_ideal)), 0.0, 1.0)
+	var center_quality := 1.0 - lateral / width
+	var heading_quality := clampf(inverse_lerp(float(p.slip_alignment), 1.0, alignment), 0.0, 1.0)
+	return lerpf(float(p.slip_charge_min), 1.0, 0.5 * distance_quality + 0.3 * center_quality + 0.2 * heading_quality)
+
+func _slipstream(inputs: Array) -> void:
+	var p := Catalog.phys
+	var rewards: Array[KartSim] = []
+	for i in karts.size():
+		var a := karts[i]
+		var inp: KartInput = inputs[i]
+		var disqualified: bool = not p.slip_enabled or a.finish_time >= 0.0 or a.spin > 0.0 or a.stall > 0.0 or a.slow > 0.0 or a.boost > 0.0 or a.mini > 0.0 or (a.events & (KartSim.Ev.WALL | KartSim.Ev.SPIN | KartSim.Ev.RESPAWN)) != 0
+		if disqualified or inp.brake:
+			a.slip = 0.0
+			continue
+		var strength := 0.0
+		if inp.gas and a.grounded and a.loc.surface != "fuori" and a.speed >= a.specs.vmax * float(p.slip_speed_min):
+			for b in karts:
+				strength = maxf(strength, _slip_strength(a, b))
+		if strength > 0.0:
+			a.slip = minf(float(p.slip_time), a.slip + strength * DT)
+			if a.slip >= float(p.slip_time) - 1e-05:
+				rewards.append(a)
+		else:
+			a.slip = maxf(0.0, a.slip - float(p.slip_decay) * DT)
+	for a in rewards:
+		a.slip = 0.0
+		a.add_boost(float(p.slip_boost))
+		a.events |= KartSim.Ev.SLIP
+
+func _obstacles() -> void:
+	for o: Dictionary in track.data.obstacles:
+		var op := track.obstacle_pos(o, time)
+		for k in karts:
+			var d := k.pos - op
+			if absf(d.x) < 5.0 and absf(d.z) < 5.0 and d.y > -1.5 and d.y < float(o.h) \
+					and Vector2(d.x, d.z).length() < float(o.r) + float(Catalog.phys.kart_radius):
+				k.hit()
+
+func _laps(k: KartSim) -> void:
+	if k.finish_time >= 0.0:
+		return
+	var cp := int(floorf(k.progress / (track.length / CHECKPOINTS)))
+	if cp > k.best_cp:
+		k.best_cp = cp
+	var l := k.best_cp / CHECKPOINTS
+	if l > k.lap:
+		k.lap = l
+		k.events |= KartSim.Ev.LAP
+		if l >= laps():
+			k.finish_time = time
+			k.events |= KartSim.Ev.FINISH
+
+func _rank() -> void:
+	order.sort_custom(func(a: int, b: int) -> bool:
+		var x := karts[a]
+		var y := karts[b]
+		if (x.finish_time >= 0.0) != (y.finish_time >= 0.0):
+			return x.finish_time >= 0.0
+		if x.finish_time >= 0.0 and x.finish_time != y.finish_time:
+			return x.finish_time < y.finish_time
+		if x.progress != y.progress and x.finish_time < 0.0:
+			return x.progress > y.progress
+		return a < b)
