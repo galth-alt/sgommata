@@ -25,7 +25,7 @@ Generata da `python3 tools/mappa.py`: non modificarla a mano. Le funzioni che in
 - **`core/kart_specs.gd`** (`KartSpecs`): Parametri fisici finali di una coppia pilota + kart.
   - `make`
 - **`core/race_world.gd`** (`RaceWorld`): Gara completa e autorevole: via, contatti, scia, ostacoli, checkpoint, giri, classifica. Gira sull'host.
-  - `add_kart`, `free_refs`, `laps`, `finished`, `step`
+  - `add_kart`, `free_refs`, `laps`, `finished`, `step`, `obstacles_ahead`
 - **`core/steer_assist.gd`** (`SteerAssist`): Aiuto leggero: vicino al bordo e puntando fuori, aggiunge un po' di sterzo verso la strada. Agisce sui comandi, quindi vale uguale in rete.
   - `apply`
 - **`core/track_path.gd`** (`TrackPath`): Tracciato campionato a passo costante. Fonte unica di: altezza, bordi, superficie, avanzamento, linea IA.
@@ -40,7 +40,7 @@ Generata da `python3 tools/mappa.py`: non modificarla a mano. Le funzioni che in
 - **`game/item_art.gd`** (`ItemArt`): Disegni degli oggetti: icone 2D per il pulsante e volumi 3D in pista. Tutto originale e generato dal codice.
   - `icon`, `box`, `update_box`, `pickup_atlas`, `thing`
 - **`game/kart_view.gd`** (`KartView`): Un kart in gara: modello, interpolazione, particelle, segni delle gomme.
-  - `setup`, `label`, `push`, `draw_at`, `surface`
+  - `setup`, `set_distance`, `label`, `push`, `draw_at`, `surface`
 - **`game/main.gd`**: Menu: gara da soli, oppure stanza con gli amici vicini.
   - `profile`, `end_race`, `leave_race`, `clear`, `screen`, `menu`, `names_tracks`, `driver_picks`, `friends`, `show_rooms`, `enter`, `room`, `text`, `button`, `pick`, `go`
 - **`game/menu_backdrop.gd`** (`MenuBackdrop`): Sfondo disegnato dei menu.
@@ -90,14 +90,16 @@ Generata da `python3 tools/mappa.py`: non modificarla a mano. Le funzioni che in
   - `make`, `block`, `casino`, `dome`, `stand`, `yacht`
 - **`art/kart_model.gd`** (`KartModel`): Kart + pilota animabili: corpo, 4 ruote, testa, coda, fiamme. Il davanti e -Z.
   - `build`, `animate`
-- **`art/landscape.gd`** (`Landscape`): Riempie i lati della pista con gli elementi di data/landscapes.json (4 zone per pista, 3 distanze). Controlla che nulla finisca sulla strada e raggruppa i modelli uguali in MultiMesh.
+- **`art/landscape.gd`** (`Landscape`): Riempie i lati della pista con gli elementi di data/landscapes.json (4 zone per pista, 3 distanze). Controlla che nulla finisca sulla strada e fonde tutto in pochi blocchi per zona: ogni blocco e' una sola chiamata di disegno.
   - `build`, `clear_of_path`
 - **`art/landscape_ground.gd`** (`LandscapeGround`): Shader di terreno e mare per i paesaggi.
   - `terrain`, `water`
-- **`art/landscape_models.gd`** (`LandscapeModels`): Modelli del paesaggio costruiti dal codice (case, alberi, rocce, cristalli...). make(tipo, variante) restituisce {body, light}: mesh opaca e mesh luminosa.
+- **`art/landscape_models.gd`** (`LandscapeModels`): Modelli del paesaggio costruiti dal codice (case, alberi, rocce, cristalli...). make(tipo, variante) restituisce {body, light}: forma opaca e forma luminosa (MeshKit).
   - `box`, `ball`, `col`, `roof`, `tree`, `window`, `house`, `crystal`, `mushroom`, `rock`, `make`
 - **`art/mesh_kit.gd`** (`MeshKit`): Costruisce modelli morbidi da cartone animato fondendo tante forme in una sola mesh con colori per vertice.
-  - `blob`, `lathe`, `tube`, `ring`, `tri`, `quad`, `mesh`, `node`, `toon`, `matte`, `flame`, `glow`
+  - `blob`, `lathe`, `tube`, `ring`, `tri`, `quad`, `plate`, `add`, `bounds`, `mesh`, `node`, `toon`, `toon_far`, `matte`, `flame`, `glow`
+- **`art/road_grid.gd`** (`RoadGrid`): Risponde in fretta a "c'e' strada entro r metri da qui?": i punti della pista stanno in caselle, cosi' si guardano solo quelli vicini.
+  - `near`
 - **`art/shaders.gd`** (`Shaders`): Materiali con shader. La trama di rumore e una sola, generata all'avvio e condivisa.
   - `noise`, `make`
 - **`art/skid_marks.gd`** (`SkidMarks`): Segni delle gomme: gli ultimi 400 pezzetti, riusati in cerchio.
@@ -114,6 +116,7 @@ Generata da `python3 tools/mappa.py`: non modificarla a mano. Le funzioni che in
 - **`tests/check_tracks.gd`**: Geometria: raggio minimo, distanza fra tratti vicini, pendenza. Disegna docs/piste.png.
 - **`tests/drift_table.gd`**: Raggio di curva a 25 m/s al variare dello sterzo, normale e in drift.
 - **`tests/find_shortcuts.gd`**: Cerca per ogni pista la scorciatoia migliore e scrive data/shortcuts.json (poi rilanciare tools/make_tracks.py).
+- **`tests/misure.gd`**: Misura il peso di ogni pista: tempi di costruzione e di calcolo, e quanto la scheda grafica deve disegnare lungo un giro. Uso: -s tests/misure.gd
 - **`tests/net_test.gd`**: Partita vera fra processi separati. Uso: tests/net_test.sh [perdita] [ritardo]
 - **`tests/preview.gd`** (`Preview`): Disegnatore minimo su CPU: serve a controllare forme, colori e inquadrature senza scheda grafica. Niente particelle, ombre o bagliore.
 - **`tests/preview_models.gd`**: Provini dei modelli: docs/modelli.png (davanti e dietro)

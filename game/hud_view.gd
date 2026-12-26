@@ -17,6 +17,7 @@ var wake_burst := 0.0
 var flash := Color(1, 1, 1, 0)
 var _t := 0.0
 const MAP := Vector2(230, 170)
+var map := Control.new() ## il disegno della pista: non cambia mai, quindi si fa una volta sola
 
 func setup(r: Race) -> void:
 	race = r
@@ -38,6 +39,24 @@ func setup(r: Race) -> void:
 		var line := PackedVector2Array()
 		for p in bridge: line.append((Vector2(p.x, p.z) - origin) * k)
 		if line.size() > 1: overpasses.append(line)
+	map.mouse_filter = MOUSE_FILTER_IGNORE
+	map.show_behind_parent = true # i pallini dei kart stanno sopra
+	map.draw.connect(_draw_map)
+	add_child(map)
+	resized.connect(_place_map)
+	_place_map()
+
+func _place_map() -> void:
+	map.position = Vector2(size.x - 300 - MAP.x, 34)
+
+func _draw_map() -> void:
+	map.draw_polyline(PackedVector2Array(rows), Color(0.08, 0.05, 0.14, 0.75), 13, true)
+	for q: PackedVector2Array in cuts:
+		map.draw_polyline(q, Color("ffc93c", 0.7), 4, true)
+	map.draw_polyline(PackedVector2Array(rows), Color(1, 1, 1, 0.92), 6, true)
+	for bridge in overpasses:
+		map.draw_polyline(bridge, Color("263445"), 10, true)
+		map.draw_polyline(bridge, Color("a8e8f7"), 5, true)
 
 func _line(pts: PackedVector3Array) -> Array:
 	var o := []
@@ -118,15 +137,7 @@ func _draw() -> void:
 	words("%d°" % rank, Vector2(48, 190 + pop * 8.0), int(104 + pop * 46.0), c, 20)
 	words("/%d" % w.karts.size(), Vector2(150 + pop * 30.0, 190), 36, Color.WHITE, 10)
 	# minimappa, in alto al centro-destra
-	var o := Vector2(size.x - 300 - MAP.x, 34)
-	draw_set_transform(o)
-	draw_polyline(PackedVector2Array(rows), Color(0.08, 0.05, 0.14, 0.75), 13, true)
-	for q: PackedVector2Array in cuts:
-		draw_polyline(q, Color("ffc93c", 0.7), 4, true)
-	draw_polyline(PackedVector2Array(rows), Color(1, 1, 1, 0.92), 6, true)
-	for bridge in overpasses:
-		draw_polyline(bridge, Color("263445"), 10, true)
-		draw_polyline(bridge, Color("a8e8f7"), 5, true)
+	draw_set_transform(map.position)
 	for i in w.karts.size():
 		if i != race.mine:
 			_dot(i, 7)

@@ -19,9 +19,11 @@ func think(k: KartSim, w: RaceWorld) -> KartInput:
 	var to := aim - k.pos
 	var err := wrapf(k.vyaw - atan2(-to.x, -to.z), -PI, PI) # + = serve destra
 	# schiva gli ostacoli davanti
-	for o: Dictionary in tr.data.obstacles:
-		var d := tr.obstacle_pos(o, w.time + 0.4) - k.pos
-		var f := KartSim.dir(k.vyaw)
+	var f := KartSim.dir(k.vyaw)
+	for o in w.obstacles_ahead():
+		var d := o - k.pos
+		if d.length_squared() > 324.0:
+			continue
 		var side := d.dot(Vector3(-f.z, 0, f.x))
 		if d.dot(f) > 1.0 and d.length() < 18.0 and absf(side) < 3.4:
 			err += (-0.3 if side > 0.0 else 0.3) * skill

@@ -29,8 +29,9 @@ func step(inputs: Array, dt: float) -> void:
 		if b.wait > 1e-06:
 			continue
 		b.wait = 0.0
+		var at: Vector3 = b.pos
 		for k in world.karts:
-			if k.pos.distance_to(b.pos) < PICK_R:
+			if absf(k.pos.x - at.x) < PICK_R and k.pos.distance_to(at) < PICK_R:
 				b.wait = float(Catalog.phys.get("item_box_respawn", RESPAWN))
 				if k.item < 0 and k.finish_time < 0.0:
 					k.item = roll(world.order.find(world.karts.find(k)))

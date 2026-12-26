@@ -1,12 +1,18 @@
 class_name Landscape
 extends Node3D
-## Riempie i lati della pista con gli elementi di data/landscapes.json (4 zone per pista, 3 distanze). Controlla che nulla finisca sulla strada e raggruppa i modelli uguali in MultiMesh.
+## Riempie i lati della pista con gli elementi di data/landscapes.json (4 zone per pista, 3 distanze). Controlla che nulla finisca sulla strada e fonde tutto in pochi blocchi per zona: ogni blocco e' una sola chiamata di disegno.
 
-const CELL := 150.0
+const CELL := 150.0 ## lato dei blocchi con gli elementi grandi e con le luci
+const CELL_SMALL := 75.0
+const SMALL := 8.0 ## sotto questa misura un elemento e' "piccolo"
+const SMALL_RANGE := 340.0 ## oltre, un elemento piccolo e' di pochi pixel: non si disegna
 const CLEARANCE := 3.2
 var placements: Array[Dictionary] = []
 var models := {}
-var batches := {}
+static var _models := {} ## gia' costruiti: l'anteprima del menu e la gara usano gli stessi
+var blocks := {}
+var spots := PackedVector3Array() ## x, z e raggio di ogni elemento gia' messo
+var grid: RoadGrid
 var track: TrackPath
 var floor_y := 0.0
 var quality := 1
@@ -18,8 +24,9 @@ var used_kinds := {}
 var relief := CourseRelief.new()
 var harbor: Harbor ## solo nelle piste con "mare"
 
-func build(t: TrackPath, y: float, q: int) -> void:
+func build(t: TrackPath, y: float, q: int, g: RoadGrid = null) -> void:
 	track = t
+	grid = g if g else RoadGrid.new(t)
 	floor_y = y
 	quality = clampi(q, 0, 2)
 	rng.seed = hash(str(track.data.id))
@@ -86,11 +93,9 @@ func build(t: TrackPath, y: float, q: int) -> void:
 					var toward := anchor - candidate
 					var yaw := atan2(toward.x, toward.z) + rng.randf_range(-0.2, 0.2)
 					var tr := Transform3D(Basis(Vector3.UP, yaw).scaled_local(Vector3.ONE * scale), candidate)
-					placements.append({ "kind": kind, "zone": district.name, "layer": layer, "p": candidate, "radius": radius })
+					_place({ "kind": kind, "zone": district.name, "layer": layer, "p": candidate, "radius": radius })
 					used_kinds[kind] = true
-					_queue(model.key, model.body, MeshKit.matte(), tr)
-					if model.light.get_surface_count() > 0:
-						_queue(model.key + "_glow", model.light, MeshKit.glow(), tr)
+					_queue(model, tr)
 					if raise > 0.35 or track.data.id == "scogliera_azzurra":
 						_terrace(candidate, raise, radius - 1.2, platform_bottom)
 					break
@@ -111,12 +116,10 @@ func _landmarks(list: Array) -> void:
 		var ground := relief.footprint(Vector2(p.x, p.z), model.radius)
 		var toward := track.main.pts[i] - p
 		p.y = ground.y + 0.04
-		placements.append({"kind": d.kind, "zone": "", "layer": "mid", "p": p, "radius": model.radius})
+		_place({"kind": d.kind, "zone": "", "layer": "mid", "p": p, "radius": model.radius})
 		used_kinds[d.kind] = true
 		var tr := Transform3D(Basis(Vector3.UP, atan2(toward.x, toward.z)), p)
-		_queue(model.key, model.body, MeshKit.matte(), tr)
-		if model.light.get_surface_count() > 0:
-			_queue(model.key + "_glow", model.light, MeshKit.glow(), tr)
+		_queue(model, tr)
 		if ground.y - ground.x > 0.35:
 			_terrace(p, ground.y - ground.x, model.radius, ground.x)
 
@@ -126,37 +129,40 @@ func _yacht(p: Vector3, zone: String) -> void:
 	p.y = floor_y - Harbor.DEPTH
 	if harbor.side(Harbor.flat(p), radius) != 1 or not _free(p, radius):
 		return
-	placements.append({"kind": "yacht", "zone": zone, "layer": "far", "p": p, "radius": radius})
+	_place({"kind": "yacht", "zone": zone, "layer": "far", "p": p, "radius": radius})
 	used_kinds["yacht"] = true
-	_queue(model.key, model.body, MeshKit.matte(), Transform3D(Basis(Vector3.UP, rng.randf_range(-0.25, 0.25) + PI * 0.5), p))
+	_queue(model, Transform3D(Basis(Vector3.UP, rng.randf_range(-0.25, 0.25) + PI * 0.5), p))
 
 func _model(kind: String, variant: int) -> Dictionary:
 	var key := "%s_%d" % [kind, variant]
-	if not models.has(key):
+	if not _models.has(key):
 		var m := LandscapeModels.make(kind, variant)
-		assert(m.body.get_surface_count() > 0, "Unknown model: " + kind)
-		var bounds: AABB = m.body.get_aabb()
-		if m.light.get_surface_count() > 0: bounds = bounds.merge(m.light.get_aabb())
+		assert(not m.body.idx.is_empty(), "Unknown model: " + kind)
+		var bounds: AABB = m.body.bounds()
+		m.small = bounds.size.length() < SMALL
+		if not m.light.idx.is_empty(): bounds = bounds.merge(m.light.bounds())
 		var x := maxf(absf(bounds.position.x), absf(bounds.end.x))
 		var z := maxf(absf(bounds.position.z), absf(bounds.end.z))
 		m.radius = Vector2(x, z).length()
-		m.key = key
-		models[key] = m
-	return models[key]
+		_models[key] = m
+	models[key] = _models[key]
+	return _models[key]
 
 func clear_of_path(p: Vector3, r: float) -> bool:
-	for strip: TrackPath.Strip in [track.main] + track.branches:
-		var min_dist := strip.limit + r + CLEARANCE + strip.step * 0.6
-		var d2 := min_dist * min_dist
-		for point in strip.pts:
-			if Vector2(point.x - p.x, point.z - p.z).length_squared() < d2:
-				return false
+	for i in grid.strips.size():
+		var strip := grid.strips[i]
+		if grid.near(i, p, strip.limit + r + CLEARANCE + strip.step * 0.6):
+			return false
 	return true
 
+func _place(item: Dictionary) -> void:
+	placements.append(item)
+	spots.append(Vector3(item.p.x, item.p.z, float(item.radius) * 0.96))
+
 func _free(p: Vector3, r: float) -> bool:
-	for item: Dictionary in placements:
-		var other: Vector3 = item.p
-		if Vector2(other.x - p.x, other.z - p.z).length_squared() < pow(r + float(item.radius) * 0.96, 2):
+	for q in spots:
+		var dx := q.x - p.x; var dz := q.y - p.z; var far := r + q.z
+		if dx * dx + dz * dz < far * far:
 			return false
 	return true
 
@@ -165,37 +171,42 @@ func _terrace(p: Vector3, h: float, r: float, bottom: float) -> void:
 	if not models.has(KEY):
 		var m := MeshKit.new()
 		m.lathe([Vector2(0, 0), Vector2(1.0, 0), Vector2(0.96, 0.35), Vector2(0.86, 0.94), Vector2(0.74, 1), Vector2(0, 1)], scenery_color.darkened(0.05), Transform3D.IDENTITY, 12)
-		models[KEY] = { "body": m.mesh() }
+		models[KEY] = { "body": m, "light": MeshKit.new(), "small": false }
 	var depth := 3.0 if track.data.id == "scogliera_azzurra" else 0.0
-	var tr := Transform3D(Basis.IDENTITY.scaled_local(Vector3(r, h + depth, r)), Vector3(p.x, bottom - depth, p.z))
-	_queue(KEY, models[KEY].body, MeshKit.matte(), tr)
+	_queue(models[KEY], Transform3D(Basis.IDENTITY.scaled_local(Vector3(r, h + depth, r)), Vector3(p.x, bottom - depth, p.z)))
 
-func _queue(key: String, mesh: Mesh, material: Material, t: Transform3D) -> void:
-	var cell := Vector2i(floori(t.origin.x / CELL), floori(t.origin.z / CELL))
-	var id := "%s_%d_%d" % [key, cell.x, cell.y]
-	if not batches.has(id):
-		var arr := mesh.surface_get_arrays(0)
-		batches[id] = { "mesh": mesh, "material": material, "transforms": [], "triangles": int(arr[Mesh.ARRAY_INDEX].size() / 3) }
-	batches[id].transforms.append(t)
-	total_triangles += int(batches[id].triangles)
+func _queue(model: Dictionary, t: Transform3D) -> void:
+	_append("piccoli" if model.small else "grandi", model.body, t)
+	if not model.light.idx.is_empty():
+		_append("luci", model.light, t)
 
+func _append(group: String, kit: MeshKit, t: Transform3D) -> void:
+	var side := CELL_SMALL if group == "piccoli" else CELL
+	var id := "%s_%d_%d" % [group, floori(t.origin.x / side), floori(t.origin.z / side)]
+	if not blocks.has(id):
+		blocks[id] = {"group": group, "kit": MeshKit.new(), "parts": []}
+	blocks[id].parts.append([kit, t])
+	total_triangles += kit.idx.size() / 3
+
+## I blocchi si fondono su piu' processori insieme; la scheda grafica li riceve dopo, uno alla volta.
 func _flush() -> void:
-	for key: String in batches:
-		var data: Dictionary = batches[key]
-		var mm := MultiMesh.new()
-		mm.transform_format = MultiMesh.TRANSFORM_3D
-		mm.mesh = data.mesh
-		mm.instance_count = data.transforms.size()
-		for i in mm.instance_count: mm.set_instance_transform(i, data.transforms[i])
-		var node := MultiMeshInstance3D.new()
-		node.name = key
-		node.multimesh = mm
-		node.material_override = data.material
-		node.set_meta("spots", data.transforms) # per tests/preview.gd
-		var tiny := mm.mesh.get_aabb().size.length() < 8.0
-		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if quality == 0 or key.contains("_glow") or (quality == 1 and tiny) else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	var list := blocks.values()
+	if list.is_empty():
+		return
+	var job := WorkerThreadPool.add_group_task(func(i: int) -> void:
+		var kit: MeshKit = list[i].kit
+		for part: Array in list[i].parts: kit.add(part[0], part[1]), list.size(), -1, true)
+	WorkerThreadPool.wait_for_group_task_completion(job)
+	for id: String in blocks:
+		var b: Dictionary = blocks[id]
+		var node: MeshInstance3D = b.kit.node(MeshKit.glow() if b.group == "luci" else MeshKit.matte())
+		node.name = id
+		var shadow: bool = quality > 0 and b.group == "grandi" or quality == 2 and b.group == "piccoli"
+		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadow else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if b.group == "piccoli":
+			node.visibility_range_end = SMALL_RANGE
 		add_child(node)
-	batches.clear()
+	blocks.clear()
 
 func _island() -> void:
 	var minp := Vector2(INF, INF); var maxp := Vector2(-INF, -INF)
@@ -233,6 +244,6 @@ func _island() -> void:
 		var model := _model("sailboat", i % 3)
 		var radius: float = model.radius + 2.0
 		if clear_of_path(p, radius):
-			placements.append({ "kind": "sailboat", "zone": districts[i % districts.size()].name, "layer": "far", "p": p, "radius": radius })
+			_place({ "kind": "sailboat", "zone": districts[i % districts.size()].name, "layer": "far", "p": p, "radius": radius })
 			used_kinds["sailboat"] = true
-			_queue(model.key, model.body, MeshKit.matte(), Transform3D(Basis(Vector3.UP, a + PI / 2), p))
+			_queue(model, Transform3D(Basis(Vector3.UP, a + PI / 2), p))

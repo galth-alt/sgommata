@@ -16,6 +16,8 @@ static func shot(root: Node, cam: Transform3D, fov: float, w: int, h: int, sky: 
 		if not (m as Node3D).is_visible_in_tree():
 			continue
 		if m is MeshInstance3D and m.mesh:
+			var far: float = m.visibility_range_end
+			if far > 0.0 and (m.global_transform * m.mesh.get_aabb()).get_center().distance_to(cam.origin) > far: continue
 			_mesh(img, z, m.mesh, m.material_override, inv * m.global_transform, m.global_transform.basis, Color.WHITE, f, w, h, sun, fog, dens)
 		elif m is MultiMeshInstance3D:
 			for x: Transform3D in m.get_meta("spots", []): # senza GPU il MultiMesh non conserva le posizioni

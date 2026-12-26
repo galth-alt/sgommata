@@ -7,6 +7,7 @@ var n := PackedVector3Array()
 var c := PackedColorArray()
 var idx := PackedInt32Array()
 static var _toon: StandardMaterial3D
+static var _toon_far: StandardMaterial3D
 static var _line: StandardMaterial3D
 static var _glow: StandardMaterial3D
 static var _flame: StandardMaterial3D
@@ -73,8 +74,43 @@ func tri(a: Vector3, b: Vector3, z: Vector3, col: Color) -> MeshKit:
 		p.append(v); n.append(nn); c.append(col)
 	return self
 
+## Quattro vertici se il quadrilatero e' piano, altrimenti due triangoli con luce propria.
 func quad(a: Vector3, b: Vector3, z: Vector3, d: Vector3, col: Color) -> MeshKit:
-	return tri(a, b, z, col).tri(a, z, d, col)
+	var n0 := (z - a).cross(b - a).normalized()
+	if n0.dot((d - a).cross(z - a).normalized()) < 0.9999:
+		return tri(a, b, z, col).tri(a, z, d, col)
+	return _four(a, b, z, d, n0, col)
+
+## Come quad, ma sempre con quattro vertici: per la strada, dove i pezzi sono quasi piani.
+func plate(a: Vector3, b: Vector3, z: Vector3, d: Vector3, col: Color) -> void:
+	_four(a, b, z, d, (z - a).cross(b - d).normalized(), col)
+
+func _four(a: Vector3, b: Vector3, z: Vector3, d: Vector3, nn: Vector3, col: Color) -> MeshKit:
+	var i := p.size()
+	p.append(a); p.append(b); p.append(z); p.append(d)
+	n.append(nn); n.append(nn); n.append(nn); n.append(nn)
+	c.append(col); c.append(col); c.append(col); c.append(col)
+	idx.append(i); idx.append(i + 1); idx.append(i + 2)
+	idx.append(i); idx.append(i + 2); idx.append(i + 3)
+	return self
+
+## Aggiunge una copia di un altro modello, spostata da t.
+func add(o: MeshKit, t: Transform3D) -> void:
+	var base := p.size()
+	var from := idx.size()
+	p.append_array(t * o.p)
+	n.append_array(Transform3D(t.basis.inverse().transposed() * Basis.from_scale(Vector3.ONE * pow(t.basis.determinant(), 1.0 / 3.0)), Vector3.ZERO) * o.n)
+	c.append_array(o.c)
+	idx.append_array(o.idx)
+	for i in range(from, idx.size()):
+		idx[i] += base
+
+func bounds() -> AABB:
+	if p.is_empty():
+		return AABB()
+	var box := AABB(p[0], Vector3.ZERO)
+	for q in p: box = box.expand(q)
+	return box
 
 func _grid(base: int, rows: int, cols: int) -> void:
 	for r in rows:
@@ -126,6 +162,13 @@ static func toon() -> StandardMaterial3D:
 		_toon.rim_tint = 0.4
 		_toon.next_pass = _line
 	return _toon
+
+## Lo stesso senza contorno, che da lontano e' piu' sottile di un pixel e raddoppierebbe il lavoro.
+static func toon_far() -> StandardMaterial3D:
+	if _toon_far == null:
+		_toon_far = toon().duplicate()
+		_toon_far.next_pass = null
+	return _toon_far
 
 static func matte() -> StandardMaterial3D:
 	if _matte == null:

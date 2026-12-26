@@ -350,7 +350,7 @@ func _process(dt: float) -> void:
 		return
 	var f := Engine.get_physics_interpolation_fraction() if pause_box == null or net else 1.0
 	for v in views:
-		v.near = v.position.distance_to(cam.position) < 45.0
+		v.set_distance(v.position.distance_to(cam.position))
 		v.draw_at(f, dt)
 	track_view.update(world.time)
 	track_view.update_items(racer.things if racer else world.items.traps + world.items.shots, world.time)

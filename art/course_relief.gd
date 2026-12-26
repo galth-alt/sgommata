@@ -13,6 +13,7 @@ var heights := PackedFloat32Array()
 var mesh: ArrayMesh
 var harbor: Harbor ## se presente, sul mare non c'e' terreno
 var buckets := {}
+var tops: Dictionary[Vector2i, Vector2] = {}
 
 func build(t: TrackPath, y: float, color: Color) -> void:
 	base_y = y + 0.035
@@ -23,21 +24,30 @@ func build(t: TrackPath, y: float, color: Color) -> void:
 			var v := Vector2(p.x, p.z)
 			lo = lo.min(v); hi = hi.max(v)
 			var key := Vector2i(floori(v.x / CELL), floori(v.y / CELL))
-			if not buckets.has(key): buckets[key] = []
+			if not buckets.has(key): buckets[key] = PackedVector4Array()
 			buckets[key].append(Vector4(p.x, p.y, p.z, st.limit))
+			tops[key] = tops.get(key, Vector2(-INF, 0.0)).max(Vector2(p.y, st.limit + GRID * 1.6 + 4.0))
 	origin = Vector2(floorf((lo.x - REACH - 12) / GRID), floorf((lo.y - REACH - 12) / GRID)) * GRID
 	nx = ceili((hi.x + REACH + 12 - origin.x) / GRID) + 1
 	nz = ceili((hi.y + REACH + 12 - origin.y) / GRID) + 1
-	heights.resize(nx * nz)
+	var rows: Array[PackedFloat32Array] = []
+	rows.resize(nz)
+	var job := WorkerThreadPool.add_group_task(func(z: int) -> void: # una riga per volta, su piu' processori
+		var row := PackedFloat32Array()
+		row.resize(nx)
+		for x in nx: row[x] = _field(origin + Vector2(x, z) * GRID)
+		rows[z] = row, nz, -1, true)
+	WorkerThreadPool.wait_for_group_task_completion(job)
+	heights.clear()
+	for row in rows: heights.append_array(row)
 	var verts := PackedVector3Array()
 	var cols := PackedColorArray()
 	verts.resize(nx * nz); cols.resize(nx * nz)
 	for z in nz:
 		for x in nx:
 			var v := origin + Vector2(x, z) * GRID
-			var h := _field(v)
 			var i := z * nx + x
-			heights[i] = h
+			var h := heights[i]
 			verts[i] = Vector3(v.x, h, v.y)
 			cols[i] = color.lerp(color.lightened(0.13), clampf((h - base_y) / 60.0, 0.0, 1.0))
 	var norms := PackedVector3Array()
@@ -64,7 +74,7 @@ func build(t: TrackPath, y: float, color: Color) -> void:
 	arrays[Mesh.ARRAY_COLOR] = cols; arrays[Mesh.ARRAY_INDEX] = idx
 	mesh = ArrayMesh.new()
 	if not idx.is_empty(): mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-	buckets.clear()
+	buckets.clear(); tops.clear()
 
 func _field(v: Vector2) -> float:
 	if harbor and (harbor.wet(v) or harbor.side(v, GRID * 1.8) != 0): # riva piatta: la fa Harbor
@@ -76,11 +86,18 @@ func _field(v: Vector2) -> float:
 		for dx in range(-3, 4):
 			var slot := key + Vector2i(dx, dz)
 			if not buckets.has(slot): continue
-			for q: Vector4 in buckets[slot]:
+			var top := tops[slot] # x = quota piu' alta della casella, y = distanza sotto cui la strada fa da tetto
+			var gx := maxf(maxf(slot.x * CELL - v.x, v.x - (slot.x + 1) * CELL), 0.0)
+			var gz := maxf(maxf(slot.y * CELL - v.y, v.y - (slot.y + 1) * CELL), 0.0)
+			var gap := gx * gx + gz * gz
+			if gap > REACH * REACH or (gap > top.y * top.y and top.x - 2.0 <= raised): continue # non cambierebbe nulla
+			var list: PackedVector4Array = buckets[slot]
+			for q in list:
 				var ds := Vector2(q.x - v.x, q.z - v.y).length_squared()
 				if ds > REACH * REACH: continue
-				var d := sqrt(ds)
 				var edge := q.w + GRID * 1.6 + 3.0
+				if q.y - 2.0 <= raised and ds > edge * edge + 1.0: continue
+				var d := sqrt(ds)
 				if d < edge:
 					cap = minf(cap, q.y - 2.0)
 				var rise := maxf(q.y - 2.0 - base_y, 0.0)

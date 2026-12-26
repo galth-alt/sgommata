@@ -1,5 +1,15 @@
 [
   {
+    "versione": "0.7.1",
+    "data": "2026-12-26",
+    "titolo": "Più leggero",
+    "novita": [
+      "Le piste si caricano più in fretta, sia nel menu sia in gara",
+      "Meno lavoro per la grafica del telefono, con lo stesso aspetto",
+      "Aggiornamenti più piccoli da scaricare"
+    ]
+  },
+  {
     "versione": "0.7.0",
     "data": "2026-12-26",
     "titolo": "Tre piste nuove",

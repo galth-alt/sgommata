@@ -8,6 +8,7 @@ const FAR := 4000.0
 
 var sea := PackedVector2Array()
 var floor_y := 0.0
+var box := Rect2()
 
 func _init(t: TrackPath, y: float) -> void:
 	floor_y = y
@@ -33,6 +34,8 @@ func _init(t: TrackPath, y: float) -> void:
 	for piece in pieces:
 		if area(piece) > area(sea):
 			sea = piece
+	box = Rect2(sea[0], Vector2.ZERO)
+	for v in sea: box = box.expand(v)
 
 static func flat(p: Vector3) -> Vector2:
 	return Vector2(p.x, p.z)
@@ -44,10 +47,12 @@ static func area(p: PackedVector2Array) -> float:
 	return absf(s) * 0.5
 
 func wet(p: Vector2) -> bool:
-	return Geometry2D.is_point_in_polygon(p, sea)
+	return box.has_point(p) and Geometry2D.is_point_in_polygon(p, sea)
 
 ## 1 = cerchio tutto in acqua, 0 = tutto a terra, -1 = a cavallo della riva.
 func side(p: Vector2, r: float) -> int:
+	if not box.grow(r).has_point(p):
+		return 0
 	var w := wet(p)
 	for i in 8:
 		if wet(p + Vector2.from_angle(TAU * i / 8) * r) != w:

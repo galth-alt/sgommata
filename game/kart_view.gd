@@ -9,6 +9,8 @@ var sim: KartSim
 var model := KartModel.new()
 var bubble: MeshInstance3D
 var offset := Vector3.ZERO ## correzione di rete da nascondere
+var outlined: Array[MeshInstance3D] = []
+var outline := true ## contorno nero: solo da vicino
 var near := true ## vicino alla camera: solo allora si emettono particelle
 var hits := 0 ## contatori letti dalla gara per suoni e vibrazioni
 var boosts := 0
@@ -30,6 +32,9 @@ func setup(k: KartSim, ch: Dictionary, kart: Dictionary) -> void:
 	sim = k
 	add_child(model)
 	model.build(ch, kart)
+	for m: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+		if m.material_override == MeshKit.toon():
+			outlined.append(m)
 	for id: String in ["fumo", "scintille", "scia", "polvere"]:
 		var p := Fx.make(id)
 		p.position = Vector3(0, 0.15, 0.85)
@@ -54,6 +59,16 @@ func setup(k: KartSim, ch: Dictionary, kart: Dictionary) -> void:
 	_yaw = sim.yaw
 	push()
 	a = b
+
+## Accende o spegne il contorno; le due soglie evitano che lampeggi.
+func set_distance(d: float) -> void:
+	near = d < 45.0
+	var want := d < (42.0 if outline else 36.0)
+	if want == outline:
+		return
+	outline = want
+	for m in outlined:
+		m.material_override = MeshKit.toon() if want else MeshKit.toon_far()
 
 func label(text: String) -> void:
 	var l := Label3D.new()

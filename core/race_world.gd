@@ -13,6 +13,8 @@ var time := -COUNTDOWN ## 0 = via
 var tick := 0
 var gas_since: PackedFloat32Array = [] ## da quando ogni pilota tiene il gas prima del via
 var items: ItemSystem
+var _ahead := PackedVector3Array() ## ostacoli fra 0.4 s, calcolati una volta per passo per tutti i bot
+var _ahead_tick := -1
 
 func _init(track_data: Dictionary, sd := 1) -> void:
 	track = TrackPath.new(track_data)
@@ -107,6 +109,8 @@ func _slip_strength(a: KartSim, b: KartSim) -> float:
 	var p := Catalog.phys
 	if a == b or a.loc.branch != b.loc.branch or not b.grounded or b.finish_time >= 0.0:
 		return 0.0
+	if a.pos.distance_squared_to(b.pos) > pow(float(p.slip_max) + float(p.slip_height) + float(p.slip_width) + 1.0, 2.0): # troppo lontani: inutile fare i conti
+		return 0.0
 	if b.speed < b.specs.vmax * float(p.slip_leader_speed_min) or b.spin > 0.0 or b.stall > 0.0 or b.loc.surface == "fuori":
 		return 0.0
 	var aft := KartSim.dir(a.vyaw)
@@ -154,6 +158,14 @@ func _slipstream(inputs: Array) -> void:
 		a.slip = 0.0
 		a.add_boost(float(p.slip_boost))
 		a.events |= KartSim.Ev.SLIP
+
+func obstacles_ahead() -> PackedVector3Array:
+	if _ahead_tick != tick:
+		_ahead_tick = tick
+		_ahead.clear()
+		for o: Dictionary in track.data.obstacles:
+			_ahead.append(track.obstacle_pos(o, time + 0.4))
+	return _ahead
 
 func _obstacles() -> void:
 	for o: Dictionary in track.data.obstacles:

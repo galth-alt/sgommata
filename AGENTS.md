@@ -32,6 +32,7 @@ In gara `RaceWorld` calcola tutto a 60 passi al secondo; `Race`, `TrackView` e `
 - Se cambi `KartSim.snapshot()` cambia anche `restore()` e `net/snap.gd`.
 - Un aggiornamento dal gioco sostituisce codice, dati, immagini e suoni. **Non** può cambiare motore, permessi, icona o `project.godot`: in quel caso aumenta `SHELL` in `boot/updater.gd`, così il gioco manda a scaricare l'APK nuovo.
 - Il nome del pacchetto `it.sgommata.gioco` e la chiave di firma non si cambiano: Android rifiuterebbe l'aggiornamento.
+- Il gioco deve restare leggero: dopo aver toccato piste, paesaggi o modelli confronta i numeri di `tests/misure.gd` (Godot con `--headless --path . -s tests/misure.gd`) prima e dopo. Se cambia la colonna "impronta" è cambiata la guida o la gara.
 - Mai mettere nel repository chiavi, password, APK o dati personali.
 - Niente materiale di terzi senza licenza libera. Font: Barlow Condensed e DM Sans (OFL); forma di Montecarlo da bacinger/f1-circuits (MIT). Licenze in `art/menu/`.
 

@@ -10,10 +10,13 @@ var boxes: Array[Node3D] = []
 var things := {} ## tipo -> nodi riusati
 var bridge_decks: Array[PackedVector3Array] = []
 var bridge_piers: Array[Vector3] = []
+var grid: RoadGrid
+const CHUNK := 40 ## la strada e' divisa in tratti: quelli fuori inquadratura non si disegnano
 
 func build(w: RaceWorld) -> void:
 	world = w
 	var t := w.track
+	grid = RoadGrid.new(t)
 	var look: Dictionary = t.data.look
 	floor_y = INF
 	for p in t.main.pts:
@@ -41,9 +44,9 @@ func build(w: RaceWorld) -> void:
 	if look.scenario in ["scogli", "porto"]:
 		ground.material_override = LandscapeGround.water()
 	add_child(ground)
-	_strip(t.main, null, Color(look.strada), Color(look.suolo).lightened(0.12), Color(look.bordo))
-	for b in t.branches:
-		_strip(b, t.main, Color(look.strada).lerp(Color("c9a24b"), 0.45), Color(look.suolo), Color("ffc93c"))
+	_strip(0, Color(look.strada), Color(look.suolo).lightened(0.12), Color(look.bordo))
+	for b in t.branches.size():
+		_strip(b + 1, Color(look.strada).lerp(Color("c9a24b"), 0.45), Color(look.suolo), Color("ffc93c"))
 	for r: Dictionary in t.ramps:
 		_patch(r.s - r.len, r.len, 0.0, t.main.half, Color("30d060"), 6)
 	for p: Dictionary in (t.pads if Catalog.phys.free_boosts else []):
@@ -75,7 +78,7 @@ func build(w: RaceWorld) -> void:
 	var landscape := Landscape.new()
 	landscape.name = "Landscape"
 	add_child(landscape)
-	landscape.build(world.track, floor_y, int(Settings.v.quality))
+	landscape.build(world.track, floor_y, int(Settings.v.quality), grid)
 	for b: Dictionary in w.items.boxes:
 		var m := ItemArt.box()
 		add_child(m)
@@ -127,19 +130,17 @@ func _environment(look: Dictionary) -> void:
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
 	add_child(sun)
 
+## Vero se sotto p, ben piu' in basso, passa un'altra strada.
 func _bridge(p: Vector3, st: TrackPath.Strip) -> bool:
-	for other: TrackPath.Strip in [world.track.main] + world.track.branches:
-		var radius := st.limit + other.limit + 6.0
-		for q in other.pts:
-			if p.y - q.y > 7.5 and Vector2(p.x - q.x, p.z - q.z).length_squared() < radius * radius:
-				return true
+	for i in grid.strips.size():
+		if grid.near(i, p, st.limit + grid.strips[i].limit + 6.0, 7.5):
+			return true
 	return false
 
 func _pier_clear(p: Vector3) -> bool:
-	for other: TrackPath.Strip in [world.track.main] + world.track.branches:
-		for q in other.pts:
-			if q.y < p.y - 2.0 and Vector2(p.x - q.x, p.z - q.z).length() < other.limit + 4.0:
-				return false
+	for i in grid.strips.size():
+		if grid.near(i, p, grid.strips[i].limit + 4.0, 2.0):
+			return false
 	return true
 
 func _bridge_pier(k: MeshKit, p: Vector3, color: Color) -> void:
@@ -154,15 +155,11 @@ func _bridge_pier(k: MeshKit, p: Vector3, color: Color) -> void:
 	LandscapeModels.box(k, base + Vector3.UP * 0.7, Vector3(4.0, 1.4, 4.0), color.darkened(0.13))
 	LandscapeModels.box(k, p - Vector3.UP * 1.65, Vector3(4.0, 0.7, 4.0), color.lightened(0.08))
 
-func _inside(st: TrackPath.Strip, p: Vector3, half: float) -> bool:
-	for i in st.n:
-		if absf(p.y - st.pts[i].y) < 3.0 and Vector2(p.x - st.pts[i].x, p.z - st.pts[i].z).length() < half:
-			return true
-	return false
-
-func _strip(st: TrackPath.Strip, onto: TrackPath.Strip, road: Color, side: Color, edge: Color) -> void:
-	var g := SurfaceTool.new()
-	g.begin(Mesh.PRIMITIVE_TRIANGLES)
+## index: 0 = giro principale, poi le scorciatoie, che si appoggiano al giro.
+func _strip(index: int, road: Color, side: Color, edge: Color) -> void:
+	var st := grid.strips[index]
+	var onto := grid.strips[0] if index > 0 else null
+	var g := MeshKit.new()
 	var drop := Vector3(0, -0.04 if onto else 0.0, 0)
 	var last := st.n if st.closed else st.n - 1
 	var bridge: Array[bool] = []
@@ -171,6 +168,9 @@ func _strip(st: TrackPath.Strip, onto: TrackPath.Strip, road: Color, side: Color
 	var piers := MeshKit.new()
 	var segment := PackedVector3Array()
 	for i in last:
+		if i > 0 and i % CHUNK == 0:
+			_commit(g)
+			g = MeshKit.new()
 		var j := st.wrap_i(i + 1)
 		var a := st.pts[i] + drop
 		var b := st.pts[j] + drop
@@ -196,10 +196,10 @@ func _strip(st: TrackPath.Strip, onto: TrackPath.Strip, road: Color, side: Color
 			var pb := b + rb * s * (st.limit + 0.5)
 			var open := false
 			if onto:
-				open = _inside(onto, pa, onto.limit + 1.0)
+				open = grid.near(0, pa, onto.limit + 1.0, -3.0, 3.0)
 			else:
-				for br in world.track.branches:
-					open = open or _inside(br, pa, br.limit + 1.0)
+				for br in range(1, grid.strips.size()):
+					open = open or grid.near(br, pa, grid.strips[br].limit + 1.0, -3.0, 3.0)
 			if not open:
 				var up := Vector3(0, 0.9, 0)
 				var wc := edge if i / 3 % 2 == 0 else Color("f4f4f4")
@@ -220,8 +220,7 @@ func _strip(st: TrackPath.Strip, onto: TrackPath.Strip, road: Color, side: Color
 	_commit(g)
 
 func _patch(s: float, l: float, lat: float, half: float, c: Color, cells: int) -> void:
-	var g := SurfaceTool.new()
-	g.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var g := MeshKit.new()
 	var t := world.track
 	var lift := Vector3(0, 0.05, 0)
 	for k in cells:
@@ -230,21 +229,15 @@ func _patch(s: float, l: float, lat: float, half: float, c: Color, cells: int) -
 		tri4(g, t.point(s0, lat - half) + lift, t.point(s0, lat + half) + lift, t.point(s1, lat + half) + lift, t.point(s1, lat - half) + lift, c if k % 2 == 0 else c.lightened(0.4))
 	_commit(g)
 
-func _commit(g: SurfaceTool) -> void:
-	g.generate_normals()
-	var m := MeshInstance3D.new()
-	m.mesh = g.commit()
-	m.material_override = road_mat
-	add_child(m)
+func _commit(g: MeshKit) -> void:
+	if not g.idx.is_empty():
+		add_child(g.node(road_mat))
 
-static func quad(g: SurfaceTool, a: Vector3, b: Vector3, ra: Vector3, rb: Vector3, l0: float, l1: float, c: Color) -> void:
+static func quad(g: MeshKit, a: Vector3, b: Vector3, ra: Vector3, rb: Vector3, l0: float, l1: float, c: Color) -> void:
 	tri4(g, a + ra * minf(l0, l1), a + ra * maxf(l0, l1), b + rb * maxf(l0, l1), b + rb * minf(l0, l1), c)
 
-static func tri4(g: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector3, col: Color) -> void:
-	g.set_smooth_group(-1)
-	for p: Vector3 in [a, c, b, a, d, c]:
-		g.set_color(col)
-		g.add_vertex(p)
+static func tri4(g: MeshKit, a: Vector3, b: Vector3, c: Vector3, d: Vector3, col: Color) -> void:
+	g.plate(a, d, c, b, col)
 
 func _near_road(p: Vector3, d: float) -> bool:
 	for st: TrackPath.Strip in [world.track.main] + world.track.branches:
@@ -330,8 +323,8 @@ func _arrows() -> void:
 		var s := -signf(c)
 		var p := t.main.pts[i] + t.main.right[i] * s * (t.main.limit + 1.4)
 		var busy := false
-		for br in t.branches:
-			busy = busy or _inside(br, p, br.limit + 2.0)
+		for br in t.branches.size():
+			busy = busy or grid.near(br + 1, p, grid.strips[br + 1].limit + 2.0, -3.0, 3.0)
 		if busy:
 			continue
 		last = i

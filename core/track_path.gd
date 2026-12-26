@@ -152,9 +152,13 @@ func surface_at(s: float) -> String:
 func _nearest(st: Strip, p: Vector3, hint: int, win: int) -> int:
 	var best := st.wrap_i(hint)
 	var bd := INF
+	var pts := st.pts
+	var n := st.n
+	var inside := hint - win >= 0 and hint + win < n # quasi sempre: niente giro da chiudere
 	for k in range(hint - win, hint + win + 1):
-		var i := st.wrap_i(k)
-		var d := Vector2(p.x - st.pts[i].x, p.z - st.pts[i].z).length_squared()
+		var i := k if inside else st.wrap_i(k)
+		var q := pts[i]
+		var d := Vector2(p.x - q.x, p.z - q.z).length_squared()
 		if d < bd:
 			bd = d
 			best = i

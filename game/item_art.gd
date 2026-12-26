@@ -52,6 +52,7 @@ static func box() -> Node3D:
 	m.mesh = _pickup_mesh
 	m.material_override = _pickup_material
 	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	m.visibility_range_end = 260.0
 	return m
 
 static func update_box(m: Node3D, anchor: Vector3, available: bool, time: float, index: int) -> void:

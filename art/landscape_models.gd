@@ -1,6 +1,6 @@
 class_name LandscapeModels
 extends RefCounted
-## Modelli del paesaggio costruiti dal codice (case, alberi, rocce, cristalli...). make(tipo, variante) restituisce {body, light}: mesh opaca e mesh luminosa.
+## Modelli del paesaggio costruiti dal codice (case, alberi, rocce, cristalli...). make(tipo, variante) restituisce {body, light}: forma opaca e forma luminosa (MeshKit).
 
 static func box(k: MeshKit, p: Vector3, s: Vector3, c: Color, yaw := 0.0) -> void:
 	var b := Basis(Vector3.UP, yaw)
@@ -294,6 +294,4 @@ static func make(kind: String, variant: int) -> Dictionary:
 					var p := Vector3(cos(a) * spread, 0, sin(a) * spread)
 					col(k, p, h, 1.0 if n == 3 else 2.5, 0.8 if n == 3 else 1.8, ["493641", "66505b", "765052"][(i + v) % 3], 6)
 					col(k, p + Vector3.UP * h, 0.35, 0.72 if n == 3 else 1.45, 0.25, "957078", 6)
-	var mesh := k.mesh()
-	var light := g.mesh()
-	return { "body": mesh, "light": light }
+	return { "body": k, "light": g }
