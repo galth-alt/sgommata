@@ -12,7 +12,7 @@ func _init() -> void:
 	Catalog.ensure()
 	print("== cataloghi")
 	var e := Catalog.validate()
-	check(e.is_empty(), "5 piste, 20 piloti, 20 kart validi %s" % [e])
+	check(e.is_empty(), "6 piste, 20 piloti, 20 kart validi %s" % [e])
 	test_driving()
 	test_feel()
 	test_items()
@@ -213,6 +213,8 @@ func test_races() -> void:
 func test_shortcuts() -> void:
 	print("== scorciatoie (percorse in turbo rispetto alla strada)")
 	for t in Catalog.tracks.size():
+		if Catalog.tracks[t].shortcuts.is_empty(): # Montecarlo: tracciato reale, senza tagli
+			continue
 		var res := []
 		for mode in 3: # 0 strada, 1 taglio in turbo, 2 taglio senza turbo
 			var cut := mode > 0

@@ -16,6 +16,7 @@ var scenery_color: Color
 var total_triangles := 0
 var used_kinds := {}
 var relief := CourseRelief.new()
+var harbor: Harbor ## solo nelle piste con "mare"
 
 func build(t: TrackPath, y: float, q: int) -> void:
 	track = t
@@ -29,6 +30,13 @@ func build(t: TrackPath, y: float, q: int) -> void:
 	districts = profiles[track.data.id].districts
 	if track.data.id == "scogliera_azzurra":
 		_island()
+	if not track.data.get("mare", {}).is_empty():
+		harbor = Harbor.new(track, floor_y)
+		var area := Rect2(Harbor.flat(track.main.pts[0]), Vector2.ZERO)
+		for p in track.main.pts:
+			area = area.expand(Harbor.flat(p))
+		add_child(harbor.node(area, scenery_color))
+		relief.harbor = harbor
 	relief.build(track, floor_y, scenery_color)
 	if relief.mesh.get_surface_count() > 0:
 		var relief_node := MeshInstance3D.new()
@@ -37,8 +45,10 @@ func build(t: TrackPath, y: float, q: int) -> void:
 		relief_node.material_override = LandscapeGround.terrain(scenery_color, true)
 		relief_node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(relief_node)
+	_landmarks(profiles[track.data.id].get("simboli", []))
 	for layer: String in ["far", "mid", "near"]:
 		var spacing := 67.0 if layer == "far" else (24.0 if layer == "mid" else 10.0)
+		if layer != "near": spacing /= float(profiles[track.data.id].get("densita", 1.0))
 		if quality == 0: spacing *= 1.5
 		elif quality == 2: spacing *= 0.86
 		var count := maxi(1, int(ceil(track.length / spacing)))
@@ -60,6 +70,13 @@ func build(t: TrackPath, y: float, q: int) -> void:
 				for attempt in 4:
 					var anchor := track.main.pts[i]
 					var candidate := anchor + track.main.right[i] * side * (distance + attempt * 11.0) + track.main.tan[i] * rng.randf_range(-6.0, 6.0)
+					if harbor:
+						var where := harbor.side(Harbor.flat(candidate), radius)
+						if where == 1:
+							_yacht(candidate, district.name)
+							break
+						elif where == -1:
+							continue
 					if not clear_of_path(candidate, radius) or not _free(candidate, radius):
 						continue
 					var terrain := relief.footprint(Vector2(candidate.x, candidate.z), radius - 1.6)
@@ -80,6 +97,38 @@ func build(t: TrackPath, y: float, q: int) -> void:
 	_flush()
 	set_meta("decorations", placements.size())
 	set_meta("triangles", total_triangles)
+
+## Edifici unici, messi prima di tutto il resto: {kind, at, lato, distanza}.
+func _landmarks(list: Array) -> void:
+	for d: Dictionary in list:
+		var model := _model(d.kind, 0)
+		var r: float = model.radius
+		var i := track.main.wrap_i(int(float(d.at) * track.main.n))
+		var p: Vector3 = track.main.pts[i] + track.main.right[i] * float(d.lato) * (track.main.limit + r + CLEARANCE + 2.0 + float(d.distanza))
+		if not clear_of_path(p, model.radius) or (harbor and harbor.side(Harbor.flat(p), model.radius) != 0):
+			push_warning("Simbolo %s fuori posto a %.2f" % [d.kind, d.at])
+			continue
+		var ground := relief.footprint(Vector2(p.x, p.z), model.radius)
+		var toward := track.main.pts[i] - p
+		p.y = ground.y + 0.04
+		placements.append({"kind": d.kind, "zone": "", "layer": "mid", "p": p, "radius": model.radius})
+		used_kinds[d.kind] = true
+		var tr := Transform3D(Basis(Vector3.UP, atan2(toward.x, toward.z)), p)
+		_queue(model.key, model.body, MeshKit.matte(), tr)
+		if model.light.get_surface_count() > 0:
+			_queue(model.key + "_glow", model.light, MeshKit.glow(), tr)
+		if ground.y - ground.x > 0.35:
+			_terrace(p, ground.y - ground.x, model.radius, ground.x)
+
+func _yacht(p: Vector3, zone: String) -> void:
+	var model := _model("yacht", rng.randi_range(0, 2))
+	var radius: float = model.radius + 1.0
+	p.y = floor_y - Harbor.DEPTH
+	if harbor.side(Harbor.flat(p), radius) != 1 or not _free(p, radius):
+		return
+	placements.append({"kind": "yacht", "zone": zone, "layer": "far", "p": p, "radius": radius})
+	used_kinds["yacht"] = true
+	_queue(model.key, model.body, MeshKit.matte(), Transform3D(Basis(Vector3.UP, rng.randf_range(-0.25, 0.25) + PI * 0.5), p))
 
 func _model(kind: String, variant: int) -> Dictionary:
 	var key := "%s_%d" % [kind, variant]
@@ -142,6 +191,7 @@ func _flush() -> void:
 		node.name = key
 		node.multimesh = mm
 		node.material_override = data.material
+		node.set_meta("spots", data.transforms) # per tests/preview.gd
 		var tiny := mm.mesh.get_aabb().size.length() < 8.0
 		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if quality == 0 or key.contains("_glow") or (quality == 1 and tiny) else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 		add_child(node)

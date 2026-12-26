@@ -21,7 +21,7 @@ static func load_file() -> void:
 			var mapping := [0, 1, 4, 2, 4, 3, 0, 2, 1, 0]
 			v.track = mapping[old] if old >= 0 and old < mapping.size() else 4
 			put("track_catalog", 2)
-		v.track = clampi(int(v.track), 0, 4)
+		v.track = maxi(int(v.track), 0) # il limite superiore lo mette il menu, che conosce il catalogo
 
 static func put(k: String, x: Variant) -> void:
 	v[k] = x

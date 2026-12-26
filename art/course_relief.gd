@@ -11,6 +11,7 @@ var nz := 0
 var base_y := 0.0
 var heights := PackedFloat32Array()
 var mesh: ArrayMesh
+var harbor: Harbor ## se presente, sul mare non c'e' terreno
 var buckets := {}
 
 func build(t: TrackPath, y: float, color: Color) -> void:
@@ -66,6 +67,8 @@ func build(t: TrackPath, y: float, color: Color) -> void:
 	buckets.clear()
 
 func _field(v: Vector2) -> float:
+	if harbor and (harbor.wet(v) or harbor.side(v, GRID * 1.8) != 0): # riva piatta: la fa Harbor
+		return base_y
 	var key := Vector2i(floori(v.x / CELL), floori(v.y / CELL))
 	var raised := base_y
 	var cap := INF

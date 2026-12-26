@@ -34,9 +34,7 @@ static func by_id(list: Array, id: String) -> Dictionary:
 static func validate() -> PackedStringArray:
 	ensure()
 	var err := PackedStringArray()
-	if tracks.size() != 5:
-		err.append("Il catalogo attivo deve contenere esattamente cinque piste")
-	for pair: Array in [["piste", tracks, 5], ["personaggi", characters, 20], ["kart", karts, 20], ["oggetti", items, 8]]:
+	for pair: Array in [["piste", tracks, 6], ["personaggi", characters, 20], ["kart", karts, 20], ["oggetti", items, 8]]:
 		if pair[1].size() < pair[2]:
 			err.append("%s: %d su %d" % [pair[0], pair[1].size(), pair[2]])
 		var seen := {}
@@ -57,6 +55,6 @@ static func validate() -> PackedStringArray:
 		for k: String in ["points", "width", "surface", "look", "musica", "obstacles", "shortcuts", "laps", "item_rows"]:
 			if not t.has(k):
 				err.append("%s: manca %s" % [t.id, k])
-		if t.shortcuts.is_empty() or t.obstacles.is_empty():
+		if (t.shortcuts.is_empty() or t.obstacles.is_empty()) and not t.get("solo_pista", false):
 			err.append("%s: senza scorciatoia o ostacoli" % t.id)
 	return err

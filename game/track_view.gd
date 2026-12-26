@@ -37,8 +37,8 @@ func build(w: RaceWorld) -> void:
 	ground.material_override = LandscapeGround.terrain(Color("32232e") if volcano else Color(look.suolo))
 	road_mat = Shaders.make(Shaders.ROAD, Color.WHITE)
 	road_mat.set_shader_parameter("cracks", 1.0 if volcano else 0.0)
-	ground.position.y = floor_y - (3.0 if look.scenario == "scogli" else 0.0)
-	if look.scenario == "scogli":
+	ground.position.y = floor_y - (3.0 if look.scenario in ["scogli", "porto"] else 0.0)
+	if look.scenario in ["scogli", "porto"]:
 		ground.material_override = LandscapeGround.water()
 	add_child(ground)
 	_strip(t.main, null, Color(look.strada), Color(look.suolo).lightened(0.12), Color(look.bordo))
@@ -51,6 +51,8 @@ func build(w: RaceWorld) -> void:
 	_patch(-1.0, 2.0, 0.0, t.main.half, Color.WHITE, 1)
 	_gantry()
 	_arrows()
+	for u: Dictionary in t.data.get("tunnel", []):
+		add_child(Tunnel.build(t, float(u.at), float(u.to), floor_y))
 	for o: Dictionary in t.data.obstacles:
 		if o.tipo in ["lapillo", "geyser"]:
 			var n := VolcanoScenery.lapillo(o) if o.tipo == "lapillo" else VolcanoScenery.geyser(o)

@@ -84,6 +84,10 @@ Generata da `python3 tools/mappa.py`: non modificarla a mano. Le funzioni che in
   - `build`, `height_at`, `footprint`
 - **`art/fx.gd`** (`Fx`): Particelle: fumo, polvere, scintille, braci, esplosioni, coriandoli.
   - `make`, `burst`
+- **`art/harbor.gd`** (`Harbor`): Mare e banchine accanto alla pista (dati "mare" in tracks.json: tratto {from, to} con il mare a sinistra, larghezza della riva).
+  - `flat`, `area`, `wet`, `side`, `node`, `lift`, `both`
+- **`art/harbor_models.gd`** (`HarborModels`): Modelli di Montecarlo: palazzi con balconi, casino', tribune, yacht, bandiere. Li richiama LandscapeModels.make.
+  - `make`, `block`, `casino`, `dome`, `stand`, `yacht`
 - **`art/kart_model.gd`** (`KartModel`): Kart + pilota animabili: corpo, 4 ruote, testa, coda, fiamme. Il davanti e -Z.
   - `build`, `animate`
 - **`art/landscape.gd`** (`Landscape`): Riempie i lati della pista con gli elementi di data/landscapes.json (4 zone per pista, 3 distanze). Controlla che nulla finisca sulla strada e raggruppa i modelli uguali in MultiMesh.
@@ -98,6 +102,8 @@ Generata da `python3 tools/mappa.py`: non modificarla a mano. Le funzioni che in
   - `noise`, `make`
 - **`art/skid_marks.gd`** (`SkidMarks`): Segni delle gomme: gli ultimi 400 pezzetti, riusati in cerchio.
   - `add`
+- **`art/tunnel.gd`** (`Tunnel`): Galleria sopra la strada (dati "tunnel" in tracks.json: lista di {at, to}): muro a destra, colonne aperte sul mare a sinistra, luci sul soffitto.
+  - `build`
 - **`art/volcano.gd`** (`VolcanoScenery`): NON USATO dalla 0.5.8 (sostituito da Landscape): tenuto perche contiene lo scenario di lava animata.
   - `build`, `lapillo`, `geyser`
 
@@ -124,6 +130,7 @@ Generata da `python3 tools/mappa.py`: non modificarla a mano. Le funzioni che in
 - **`tools/render_icon.gd`**: Converte gli SVG di tools/make_icon.py nei PNG richiesti da Android (icona adattiva + icona classica).
 - **`tools/make_audio.py`**: Sintetizza tutti i suoni in audio/*.wav (nessun campione di terzi). Uso: python3 tools/make_audio.py
 - **`tools/make_icon.py`**: Disegna l'icona del gioco (SVG) in art/icona/. Poi tools/render_icon.gd la converte nei PNG per Android.
+- **`tools/make_montecarlo.py`**: Converte il tracciato reale di Monaco nel formato di data/tracks.json (pista "montecarlo"). Uso: python3 tools/make_montecarlo.py
 - **`tools/make_roster.py`**: Scrive data/characters.json e data/karts.json. Uso: python3 tools/make_roster.py (poi i JSON si possono ritoccare a mano).
 - **`tools/mappa.py`**: Scrive docs/MAPPA.md: per ogni script a cosa serve e quali funzioni offre. Uso: python3 tools/mappa.py [--controlla]
 - **`tools/versione.py`**: Porta la versione di data/patch_notes.json (prima voce) in project.godot ed export_presets.cfg.

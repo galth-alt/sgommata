@@ -11,8 +11,8 @@ Questo repository è l'unica fonte: non si scambiano APK o zip. Chi modifica par
 | Voglio cambiare | File |
 |---|---|
 | guida, drift, scatti, scia | `data/physics.json` (numeri), `core/kart_sim.gd` (regole) |
-| piste | `data/tracks.json`, scorciatoie in `data/shortcuts.json` |
-| paesaggi | `data/landscapes.json`, modelli in `art/landscape_models.gd` |
+| piste | `data/tracks.json`; Montecarlo si rigenera con `tools/make_montecarlo.py`. Facoltativi: `tunnel`, `mare`, `solo_pista` (senza tagli e ostacoli) |
+| paesaggi | `data/landscapes.json`, modelli in `art/landscape_models.gd` e `art/harbor_models.gd` |
 | piloti e kart | `tools/make_roster.py`, che scrive `data/characters.json` e `data/karts.json` |
 | oggetti | `data/items.json`, `core/item_system.gd`, icone in `game/item_art.gd` |
 | comandi a schermo | `game/touch_controls.gd`, `game/gyro_steer.gd` |
@@ -33,7 +33,7 @@ In gara `RaceWorld` calcola tutto a 60 passi al secondo; `Race`, `TrackView` e `
 - Un aggiornamento dal gioco sostituisce codice, dati, immagini e suoni. **Non** può cambiare motore, permessi, icona o `project.godot`: in quel caso aumenta `SHELL` in `boot/updater.gd`, così il gioco manda a scaricare l'APK nuovo.
 - Il nome del pacchetto `it.sgommata.gioco` e la chiave di firma non si cambiano: Android rifiuterebbe l'aggiornamento.
 - Mai mettere nel repository chiavi, password, APK o dati personali.
-- Niente materiale di terzi senza licenza libera. Font: Barlow Condensed e DM Sans (OFL, licenze in `art/menu/`).
+- Niente materiale di terzi senza licenza libera. Font: Barlow Condensed e DM Sans (OFL); forma di Montecarlo da bacinger/f1-circuits (MIT). Licenze in `art/menu/`.
 
 ## Pubblicare una versione
 1. Fai le modifiche.
