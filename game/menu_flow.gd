@@ -33,10 +33,10 @@ var sector := 0
 var sector_buttons: Array[Button] = []
 var districts: Dictionary = {}
 const LABELS := ["Velocità", "Acceleraz.", "Sterzo", "Peso", "Miniturbo", "Trazione"]
-const TRACK_COLORS: Array[Color] = [Color("ffc373"), Color("67d1ff"), Color("97e6a3"), Color("c2e9ff"), Color("ff8b57"), Color("ff6b78"), Color("f0915a"), Color("5fe8dc"), Color("b7dc7a")]
+const TRACK_COLORS: Array[Color] = [Color("ffc373"), Color("67d1ff"), Color("97e6a3"), Color("c2e9ff"), Color("ff8b57"), Color("ff6b78"), Color("f0915a"), Color("5fe8dc"), Color("b7dc7a"), Color("f2c230"), Color("ff7f78")]
 const STEPS := ["CONFIGURA", "PILOTA", "KART", "CIRCUITO"]
 const HEADINGS := ["IMPOSTA LA GARA", "SCEGLI IL PILOTA", "SCEGLI IL KART", "SCEGLI IL CIRCUITO"]
-const SHORT_STEP := ["Modalità e comandi", "20 piloti disponibili", "20 veicoli disponibili", "9 circuiti disponibili"]
+const SHORT_STEP := ["Modalità e comandi", "20 piloti disponibili", "20 veicoli disponibili", "11 circuiti disponibili"]
 const KEYS := ["velocita", "accelerazione", "maneggevolezza", "peso", "miniturbo", "trazione"]
 
 func _ready() -> void:
@@ -122,7 +122,7 @@ func _footer() -> void:
 	if step == 0: summary.text = "PC: frecce · Spazio drift · X oggetto · Esc pausa" if web_mode else "Scegli la tua modalità e le preferenze di guida."
 	elif step == 1: summary.text = "Seleziona un pilota per esaminarlo in 3D."
 	elif step == 2: summary.text = "Le prestazioni in gara combinano pilota e kart."
-	else: summary.text = "Giallo: scorciatoie  ·  Quadrato: partenza"
+	else: summary.text = "Quadrato: partenza  ·  Punti: scorci"
 	foot.add_child(summary)
 	summary.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	MenuStyle.spacer(foot)
@@ -215,6 +215,7 @@ Amici in rete locale"""][i]
 	right.add_child(checkrow)
 	_toggle(checkrow, "Gas automatico", "auto_gas")
 	_toggle(checkrow, "Aiuto in curva", "assist")
+	_toggle(checkrow, "Classifica in gara", "standings")
 	var sound := HBoxContainer.new()
 	sound.add_theme_constant_override("separation", 20)
 	right.add_child(sound)

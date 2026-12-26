@@ -1,11 +1,10 @@
 class_name HudView
 extends Control
-## Posizione, giri, tempo, minimappa, linee di velocita e lampi.
+## Posizione, classifica, giri, tempo, minimappa, linee di velocita e lampi.
 
 var race: Race
 var font := ThemeDB.fallback_font
 var rows: Array = [] ## punti della pista gia in scala
-var cuts: Array = []
 var overpasses: Array[PackedVector2Array] = []
 var origin := Vector2.ZERO
 var k := 1.0
@@ -16,6 +15,10 @@ var wake_fx := 0.0
 var wake_burst := 0.0
 var flash := Color(1, 1, 1, 0)
 var _t := 0.0
+const ROW_TOP := 212.0
+const ROW := 31.0
+var names: Array[String] = []
+var row_y := PackedFloat32Array() ## dove sta ora la riga di ogni kart
 const MAP := Vector2(230, 170)
 var map := Control.new() ## il disegno della pista: non cambia mai, quindi si fa una volta sola
 
@@ -27,18 +30,18 @@ func setup(r: Race) -> void:
 	var box := Rect2(t.main.pts[0].x, t.main.pts[0].z, 0, 0)
 	for p in t.main.pts:
 		box = box.expand(Vector2(p.x, p.z))
-	for b in t.branches:
-		for p in b.pts: box = box.expand(Vector2(p.x, p.z))
 	k = minf(MAP.x / box.size.x, MAP.y / box.size.y)
 	origin = box.position
 	rows = _line(t.main.pts)
 	rows.append(rows[0])
-	for b in t.branches:
-		cuts.append(PackedVector2Array(_line(b.pts)))
 	for bridge in r.track_view.bridge_decks:
 		var line := PackedVector2Array()
 		for p in bridge: line.append((Vector2(p.x, p.z) - origin) * k)
 		if line.size() > 1: overpasses.append(line)
+	for i in r.grid_info.size():
+		var who: String = "TU" if i == r.mine else str(r.grid_info[i].nome)
+		names.append(who if who.length() <= 14 else who.left(13) + "…")
+		row_y.append(i)
 	map.mouse_filter = MOUSE_FILTER_IGNORE
 	map.show_behind_parent = true # i pallini dei kart stanno sopra
 	map.draw.connect(_draw_map)
@@ -51,8 +54,6 @@ func _place_map() -> void:
 
 func _draw_map() -> void:
 	map.draw_polyline(PackedVector2Array(rows), Color(0.08, 0.05, 0.14, 0.75), 13, true)
-	for q: PackedVector2Array in cuts:
-		map.draw_polyline(q, Color("ffc93c", 0.7), 4, true)
 	map.draw_polyline(PackedVector2Array(rows), Color(1, 1, 1, 0.92), 6, true)
 	for bridge in overpasses:
 		map.draw_polyline(bridge, Color("263445"), 10, true)
@@ -74,6 +75,9 @@ func tick(dt: float, place: int, boost: bool, draft := 0.0) -> void:
 	wake_fx = move_toward(wake_fx, clampf(draft, 0.0, 1.0), dt * 4.0)
 	wake_burst = maxf(wake_burst - dt, 0.0)
 	flash.a = maxf(flash.a - dt * 2.2, 0.0)
+	for q in race.world.order.size():
+		var i := race.world.order[q]
+		row_y[i] = lerpf(row_y[i], q, 1.0 - exp(-12.0 * dt))
 	queue_redraw()
 
 func slipstream_burst() -> void:
@@ -136,6 +140,8 @@ func _draw() -> void:
 	var c := cols[rank - 1] if rank >= 1 and rank <= 3 else Color("8fd0ff")
 	words("%d°" % rank, Vector2(48, 190 + pop * 8.0), int(104 + pop * 46.0), c, 20)
 	words("/%d" % w.karts.size(), Vector2(150 + pop * 30.0, 190), 36, Color.WHITE, 10)
+	if Settings.v.standings:
+		_draw_standings()
 	# minimappa, in alto al centro-destra
 	draw_set_transform(map.position)
 	for i in w.karts.size():
@@ -143,6 +149,21 @@ func _draw() -> void:
 			_dot(i, 7)
 	_dot(race.mine, 11)
 	draw_set_transform(Vector2.ZERO)
+
+## Classifica in tempo reale: una riga per kart, che scorre quando le posizioni cambiano.
+func _draw_standings() -> void:
+	var w := race.world
+	for place in w.order.size():
+		var i := w.order[place]
+		var y := ROW_TOP + row_y[i] * ROW
+		var own := i == race.mine
+		draw_rect(Rect2(40, y, 236, ROW - 3), Color("ffc93c", 0.88) if own else Color(0.08, 0.05, 0.14, 0.55))
+		var ink := Color("1d1430") if own else Color.WHITE
+		draw_string(font, Vector2(48, y + 20), str(place + 1), HORIZONTAL_ALIGNMENT_CENTER, 22, 19, ink)
+		draw_circle(Vector2(86, y + ROW * 0.5 - 1.5), 7, Color(Catalog.characters[race.grid_info[i].character].colori[0]))
+		draw_string(font, Vector2(102, y + 20), names[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 19, ink)
+		if w.karts[i].finish_time >= 0.0:
+			draw_rect(Rect2(256, y + 7, 12, 12), Color("35c46a")) # gia' al traguardo
 
 func _dot(i: int, r: float) -> void:
 	var p := race.world.karts[i].pos

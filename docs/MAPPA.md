@@ -35,7 +35,7 @@ Generata da `python3 tools/mappa.py`: non modificarla a mano. Le funzioni che in
 
 - **`game/gyro_steer.gd`** (`GyroSteer`): Telefono come volante. La gravita da l'angolo assoluto, il giroscopio la prontezza (filtro complementare).
   - `update`, `calibrate`
-- **`game/hud_view.gd`** (`HudView`): Posizione, giri, tempo, minimappa, linee di velocita e lampi.
+- **`game/hud_view.gd`** (`HudView`): Posizione, classifica, giri, tempo, minimappa, linee di velocita e lampi.
   - `setup`, `tick`, `slipstream_burst`, `words`
 - **`game/item_art.gd`** (`ItemArt`): Disegni degli oggetti: icone 2D per il pulsante e volumi 3D in pista. Tutto originale e generato dal codice.
   - `icon`, `box`, `update_box`, `pickup_atlas`, `thing`
@@ -44,7 +44,7 @@ Generata da `python3 tools/mappa.py`: non modificarla a mano. Le funzioni che in
 - **`game/main.gd`**: Menu: gara da soli, oppure stanza con gli amici vicini.
   - `profile`, `end_race`, `leave_race`, `clear`, `screen`, `menu`, `names_tracks`, `driver_picks`, `friends`, `show_rooms`, `enter`, `room`, `text`, `button`, `pick`, `go`
 - **`game/menu_backdrop.gd`** (`MenuBackdrop`): Sfondo disegnato dei menu.
-- **`game/menu_circuit.gd`** (`MenuCircuit`): Mappa del tracciato nel menu: disegna pista, scorciatoie, partenza e il punto dello scorcio scelto.
+- **`game/menu_circuit.gd`** (`MenuCircuit`): Mappa del tracciato nel menu: disegna pista, partenza e il punto dello scorcio scelto.
   - `set_course`, `select_sector`
 - **`game/menu_flow.gd`** (`MenuFlow`): Menu principale in 4 passi (0 configura, 1 pilota, 2 kart, 3 circuito). Scrive le scelte in Settings; emette solo o multi_selected alla fine.
   - `show_step`, `advance`, `previous`, `race_menu_active`
@@ -80,6 +80,8 @@ Generata da `python3 tools/mappa.py`: non modificarla a mano. Le funzioni che in
 
 ## `art/` Modelli, shader, paesaggi, effetti
 
+- **`art/circuit_models.gd`** (`CircuitModels`): Modelli per Spa e Shanghai: case di pietra delle Ardenne, balle di gomme, pagode, lanterne, torre a sfere, tettoie a fiore. Li richiama LandscapeModels.make.
+  - `make`
 - **`art/course_relief.gd`** (`CourseRelief`): Terreno collinare: una griglia di altezze che sale verso i tratti alti della pista restando sempre sotto la strada.
   - `build`, `height_at`, `footprint`
 - **`art/fx.gd`** (`Fx`): Particelle: fumo, polvere, scintille, braci, esplosioni, coriandoli.
@@ -134,6 +136,7 @@ Generata da `python3 tools/mappa.py`: non modificarla a mano. Le funzioni che in
 
 - **`tools/render_icon.gd`**: Converte gli SVG di tools/make_icon.py nei PNG richiesti da Android (icona adattiva + icona classica).
 - **`tools/make_audio.py`**: Sintetizza tutti i suoni in audio/*.wav (nessun campione di terzi). Uso: python3 tools/make_audio.py
+- **`tools/make_circuiti.py`**: Converte i tracciati reali di Spa e Shanghai nel formato di data/tracks.json. Uso: python3 tools/make_circuiti.py
 - **`tools/make_icon.py`**: Disegna l'icona del gioco (SVG) in art/icona/. Poi tools/render_icon.gd la converte nei PNG per Android.
 - **`tools/make_montecarlo.py`**: Converte il tracciato reale di Monaco nel formato di data/tracks.json (pista "montecarlo"). Uso: python3 tools/make_montecarlo.py
 - **`tools/make_roster.py`**: Scrive data/characters.json e data/karts.json. Uso: python3 tools/make_roster.py (poi i JSON si possono ritoccare a mano).

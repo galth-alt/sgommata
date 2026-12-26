@@ -199,11 +199,12 @@ func step(inp: KartInput, dt: float) -> void:
 			_end_drift(false)
 		elif not inp.drift:
 			_end_drift(true)
-	elif is_zero_approx(drift_amt) and inp.drift and eligible and absf(requested_steer) > float(p.drift_min_steer) and absf(steer) > float(p.drift_min_steer) and requested_steer * steer > 0.0:
+	elif inp.drift and eligible and absf(requested_steer) > float(p.drift_min_steer) and absf(steer) > float(p.drift_min_steer) and requested_steer * steer > 0.0:
+		# si riparte anche mentre il kart si sta ancora raddrizzando dal drift precedente, dalla stessa parte o dall'altra
 		drift_dir = 1 if steer > 0.0 else -1 # la carica resta: una esse vale come un drift lungo
 		events |= Ev.DRIFT
 	var signed_target := float(drift_dir)
-	var ease := float(p.drift_ease) if drift_dir != 0 else float(p.drift_release_ease)
+	var ease := float(p.drift_ease) if drift_dir != 0 and drift_amt * drift_dir >= 0.0 else float(p.drift_release_ease)
 	drift_amt = move_toward(drift_amt, signed_target, ease * dt)
 
 	# --- sterzo ---

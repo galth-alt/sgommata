@@ -1,5 +1,17 @@
 [
   {
+    "versione": "0.8.0",
+    "data": "2026-12-27",
+    "titolo": "Spa e Shanghai",
+    "novita": [
+      "Due piste nuove sui tracciati veri di Formula 1: Spa, con salita del Raidillon e foresta (2 giri, è la più lunga), e Shanghai, con la curva a chiocciola fra i grattacieli",
+      "Classifica in tempo reale sotto la tua posizione: si accende e si spegne dalle impostazioni",
+      "Drift uno dietro l'altro: il successivo parte subito, dalla stessa parte o dall'altra",
+      "I cubi oggetto tornano dopo 1,5 secondi invece di 3",
+      "Le scorciatoie non si vedono più nella mappa: tocca a te trovarle"
+    ]
+  },
+  {
     "versione": "0.7.1",
     "data": "2026-12-26",
     "titolo": "Più leggero",

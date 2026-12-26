@@ -12,8 +12,9 @@ func _init() -> void:
 	Catalog.ensure()
 	print("== cataloghi")
 	var e := Catalog.validate()
-	check(e.is_empty(), "9 piste, 20 piloti, 20 kart validi %s" % [e])
+	check(e.is_empty(), "11 piste, 20 piloti, 20 kart validi %s" % [e])
 	test_driving()
+	test_chain()
 	test_feel()
 	test_items()
 	test_input()
@@ -87,6 +88,35 @@ func test_driving() -> void:
 	for q in 30:
 		fast.step(i, RaceWorld.DT)
 	check(fast.speed > k.specs.vmax * 1.12 and fast.speed < k.specs.vmax * 1.2, "velocita nello scatto %.1f su %.1f (fungo %.1f)" % [fast.speed, k.specs.vmax, k.specs.vmax * 1.28])
+
+## Cinque drift di fila, con il pulsante lasciato per soli 3 passi: ognuno deve partire e dare il suo scatto.
+func test_chain() -> void:
+	print("== drift consecutivi")
+	for swap in [false, true]:
+		var w := world(0)
+		var t := KartSim.new(w.karts[0].specs, w.track)
+		t.place(8.0, 0.0)
+		var i := KartInput.new()
+		i.gas = true
+		var good := 0
+		var slowest := 0
+		for n in 5:
+			var side := -1 if swap and n % 2 else 1
+			i.steer = 0.7 * side
+			i.drift = true
+			var wait := 0
+			for q in 90:
+				t.speed = 25.0
+				t.step(i, RaceWorld.DT)
+				t.pos = w.track.point(8.0); t.loc = w.track.loc_at(8.0)
+				wait += int(t.drift_dir != side)
+			slowest = maxi(slowest, wait)
+			i.drift = false
+			t.mini = 0.0
+			t.step(i, RaceWorld.DT)
+			good += int(t.mini > 0.0)
+			for q in 2: t.step(i, RaceWorld.DT)
+		check(good == 5 and slowest <= 15, "%s: %d scatti su 5, il drift riparte al massimo dopo %.2f s" % ["alternando i lati" if swap else "stesso lato", good, slowest / 60.0])
 
 func test_feel() -> void:
 	print("== drift proporzionale e aiuto in curva")

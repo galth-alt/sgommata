@@ -3,7 +3,7 @@ extends SceneTree
 
 func _init() -> void:
 	Catalog.ensure()
-	var img := Image.create(1750, 760, false, Image.FORMAT_RGB8)
+	var img := Image.create(1750, 1140, false, Image.FORMAT_RGB8)
 	img.fill(Color("15182a"))
 	var idx := 0
 	var bad := 0

@@ -22,7 +22,7 @@
   "slip_charge_min": 0.60, "slip_decay": 1.9, "slip_boost": 1.25,
   "rocket_window": [0.35, 1.0], "rocket_boost": 1.2, "stall_before": 1.9, "stall_time": 1.0,
   "kart_radius": 1.0,
-  "item_box_respawn": 3.0,
+  "item_box_respawn": 1.5,
   "surfaces": {
     "asfalto":  {"speed": 1.0,  "grip": 9.0},
     "terra":    {"speed": 0.95, "grip": 6.0},

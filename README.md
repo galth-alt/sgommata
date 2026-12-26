@@ -2,7 +2,7 @@
 
 <img src="docs/icona.png" width="120" alt="Icona di Sgommata!">
 
-Gioco di kart arcade per Android: 9 piste, 20 piloti, 20 kart, oggetti, drift e gare con amici sulla stessa rete Wi-Fi.
+Gioco di kart arcade per Android: 11 piste, 20 piloti, 20 kart, oggetti, drift e gare con amici sulla stessa rete Wi-Fi.
 
 ## Giocare
 1. Dalla pagina **Releases** scarica `Sgommata.apk` e installalo (solo la prima volta).

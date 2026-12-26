@@ -75,5 +75,17 @@
    {"name": "Ponte antico", "near": ["fern", "muro_rotto", "torcia"], "mid": ["albero_giungla", "colonna", "volto"], "far": ["albero_giungla", "piramide"]},
    {"name": "Via dei totem", "near": ["colonna", "torcia", "fern"], "mid": ["albero_giungla", "volto", "muro_rotto"], "far": ["piramide", "albero_giungla"]}
   ]
- }
+ },
+ "spa": {"densita": 1.9, "simboli": [{"kind": "tribuna", "at": 0.985, "lato": 1, "distanza": 0}, {"kind": "tabellone", "at": 0.97, "lato": 1, "distanza": 0}, {"kind": "tribuna", "at": 0.045, "lato": -1, "distanza": 0}, {"kind": "tribuna", "at": 0.15, "lato": 1, "distanza": 4}, {"kind": "tabellone", "at": 0.31, "lato": -1, "distanza": 0}, {"kind": "tribuna", "at": 0.47, "lato": -1, "distanza": 3}], 
+  "districts": [
+   {"name": "La Source e Raidillon", "near": ["gomme", "bandiere", "fern"], "mid": ["abete", "casa_ardenne", "faggio"], "far": ["abete", "faggio"]},
+   {"name": "Bosco di Les Combes", "near": ["fern", "log", "fern"], "mid": ["abete", "faggio", "abete"], "far": ["abete", "faggio"]},
+   {"name": "Valle di Stavelot", "near": ["fern", "gomme"], "mid": ["faggio", "casa_ardenne", "abete"], "far": ["casa_ardenne", "abete"]},
+   {"name": "Blanchimont", "near": ["gomme", "fern", "bandiere"], "mid": ["abete", "abete", "faggio"], "far": ["abete", "faggio"]}]},
+ "shanghai": {"densita": 1.35, "simboli": [{"kind": "torre_sfere", "at": 0.3, "lato": -1, "distanza": 60}, {"kind": "tettoia_fiore", "at": 0.985, "lato": 1, "distanza": 0}, {"kind": "tettoia_fiore", "at": 0.965, "lato": 1, "distanza": 0}, {"kind": "tabellone", "at": 0.02, "lato": -1, "distanza": 0}, {"kind": "tettoia_fiore", "at": 0.75, "lato": -1, "distanza": 3}], 
+  "districts": [
+   {"name": "La chiocciola", "near": ["lanterne", "gomme", "bambu"], "mid": ["tettoia_fiore", "vetro", "pagoda"], "far": ["vetro", "grattacielo"]},
+   {"name": "Giardini", "near": ["bambu", "lanterne", "planter"], "mid": ["pagoda", "bambu", "vetro"], "far": ["vetro", "pagoda"]},
+   {"name": "Rettilineo della metropoli", "near": ["lanterne", "bandiere"], "mid": ["vetro", "grattacielo", "tettoia_fiore"], "far": ["vetro", "grattacielo"]},
+   {"name": "Ultima curva", "near": ["bambu", "gomme", "lanterne"], "mid": ["tettoia_fiore", "vetro", "pagoda"], "far": ["vetro", "grattacielo"]}]}
 }

@@ -51,14 +51,18 @@ def build():
             z0, z1 = height(j), height((37 - START) % n)
             pts += [(x, y, z0 + (z1 - z0) * k / len(HAIRPIN)) for k, (x, y) in enumerate(HAIRPIN)]
         elif not 14 < i < 37: pts.append((*REAL[i], height(j)))
-    p = ring([(x * SCALE, y * SCALE, z) for x, y, z in pts], 3.0)
+    return refine([(x * SCALE, y * SCALE, z) for x, y, z in pts], STEP)
+
+def refine(pts, step):
+    """Allarga le curve troppo strette, addolcisce le quote e porta il primo punto in (0, 0). La usa anche make_circuiti.py."""
+    p = ring(pts, 3.0)
     for _ in range(4000): # ammorbidisce solo dove il raggio e' troppo piccolo
         tight = {(i + d) % len(p) for i in range(len(p)) if radius(p, i) < MIN_R for d in range(-3, 4)}
         if not tight: break
         p = [tuple(v * .5 + (a + b) * .25 for v, a, b in zip(p[i], p[i - 1], p[(i + 1) % len(p)])) if i in tight else p[i] for i in range(len(p))]
     for _ in range(12): p = [(p[i][0], p[i][1], p[i][2] * .5 + (p[i - 1][2] + p[(i + 1) % len(p)][2]) * .25) for i in range(len(p))]
     x0, y0 = p[0][:2]
-    return [[round(x - x0, 1), round(y - y0, 1), round(z, 1)] for x, y, z in ring(p, STEP)]
+    return [[round(x - x0, 1), round(y - y0, 1), round(z, 1)] for x, y, z in ring(p, step)]
 
 if __name__ == '__main__':
     f = pathlib.Path(__file__).resolve().parent.parent / 'data/tracks.json'; tracks = json.loads(f.read_text(encoding='utf-8'))

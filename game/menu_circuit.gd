@@ -1,6 +1,6 @@
 class_name MenuCircuit
 extends Control
-## Mappa del tracciato nel menu: disegna pista, scorciatoie, partenza e il punto dello scorcio scelto.
+## Mappa del tracciato nel menu: disegna pista, partenza e il punto dello scorcio scelto.
 
 var path: TrackPath
 var sector := 0
@@ -47,10 +47,6 @@ func _draw() -> void:
 		var y := path.main.pts[i].y
 		var c := accent.lightened(clampf((y - lo) / maxf(hi - lo, 0.1), 0, 1) * 0.54)
 		draw_line(pts[i], pts[j], c, 5.0, true)
-	for branch in path.branches:
-		for i in range(0, branch.pts.size() - 1, 6):
-			var a := branch.pts[i]; var b := branch.pts[mini(i + 3, branch.pts.size() - 1)]
-			draw_line(Vector2(a.x, a.z) * scale_fit + offset, Vector2(b.x, b.z) * scale_fit + offset, MenuStyle.ACCENT, 3.0, true)
 	var start := pts[0]
 	draw_circle(start, 8, Color("0c1928"))
 	draw_rect(Rect2(start - Vector2(5, 5), Vector2(10, 10)), Color.WHITE)

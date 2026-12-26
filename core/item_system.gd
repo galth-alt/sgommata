@@ -3,7 +3,7 @@ extends RefCounted
 ## Cubi, oggetti in mano, trappole e colpi in volo. Decide solo l'host; i client ricevono lo stato gia deciso.
 
 const PICK_R := 1.9
-const RESPAWN := 3.0
+const RESPAWN := 1.5
 const ROULETTE := 1.2
 const MAX_TRAPS := 24
 

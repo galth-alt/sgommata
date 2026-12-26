@@ -12,7 +12,7 @@ func run() -> void:
 		var r := Race.new()
 		root.add_child(r)
 		var t0 := Time.get_ticks_msec()
-		r.start({"track": t, "character": t * 2, "kart": 19 - t * 2, "cc": "150"})
+		r.start({"track": t, "character": t * 2 % 20, "kart": 19 - t * 2 % 20, "cc": "150"})
 		var ms := Time.get_ticks_msec() - t0
 		var tris := 0
 		for n: MeshInstance3D in r.track_view.find_children("*", "MeshInstance3D", true, false):

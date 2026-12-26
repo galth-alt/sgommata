@@ -37,6 +37,7 @@ func setup(t: TouchControls, in_race: bool) -> void:
 	slider(v, "Sensibilita sterzo touch", "touch_sens", 0.6, 1.8)
 	toggle(v, "Aiuto in curva", "assist")
 	toggle(v, "Acceleratore automatico", "auto_gas")
+	toggle(v, "Classifica durante la gara", "standings")
 	slider(v, "Volume effetti", "vol_fx", 0.0, 1.0)
 	slider(v, "Volume musica", "vol_music", 0.0, 1.0)
 	button(v, "Riprendi" if in_race else "Chiudi", func() -> void: closed.emit())
@@ -55,7 +56,7 @@ func row(v: Control, text: String, c: Control) -> void:
 	l.text = text
 	l.custom_minimum_size.x = 380
 	c.size_flags_horizontal = SIZE_EXPAND_FILL
-	c.custom_minimum_size.y = 42
+	c.custom_minimum_size.y = 39
 	h.add_child(l)
 	h.add_child(c)
 	v.add_child(h)
@@ -76,6 +77,6 @@ func slider(v: Control, text: String, key: String, a: float, b: float) -> void:
 func button(v: Control, text: String, f: Callable) -> void:
 	var b := Button.new()
 	b.text = text
-	b.custom_minimum_size.y = 50
+	b.custom_minimum_size.y = 47
 	b.pressed.connect(f)
 	v.add_child(b)

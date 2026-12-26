@@ -11,8 +11,8 @@ Questo repository è l'unica fonte: non si scambiano APK o zip. Chi modifica par
 | Voglio cambiare | File |
 |---|---|
 | guida, drift, scatti, scia | `data/physics.json` (numeri), `core/kart_sim.gd` (regole) |
-| piste | `data/tracks.json`; Montecarlo si rigenera con `tools/make_montecarlo.py`. Facoltativi: `tunnel`, `mare`, `solo_pista` (senza tagli e ostacoli) |
-| paesaggi | `data/landscapes.json`, modelli in `art/landscape_models.gd`, `art/harbor_models.gd`, `art/theme_models.gd` (anche ostacoli) |
+| piste | `data/tracks.json`; Montecarlo si rigenera con `tools/make_montecarlo.py`, Spa e Shanghai con `tools/make_circuiti.py`. Facoltativi: `tunnel`, `mare`, `solo_pista` (senza tagli e ostacoli) |
+| paesaggi | `data/landscapes.json`, modelli in `art/landscape_models.gd`, `art/harbor_models.gd`, `art/theme_models.gd` (anche ostacoli), `art/circuit_models.gd` |
 | piloti e kart | `tools/make_roster.py`, che scrive `data/characters.json` e `data/karts.json` |
 | oggetti | `data/items.json`, `core/item_system.gd`, icone in `game/item_art.gd` |
 | comandi a schermo | `game/touch_controls.gd`, `game/gyro_steer.gd` |
@@ -34,7 +34,7 @@ In gara `RaceWorld` calcola tutto a 60 passi al secondo; `Race`, `TrackView` e `
 - Il nome del pacchetto `it.sgommata.gioco` e la chiave di firma non si cambiano: Android rifiuterebbe l'aggiornamento.
 - Il gioco deve restare leggero: dopo aver toccato piste, paesaggi o modelli confronta i numeri di `tests/misure.gd` (Godot con `--headless --path . -s tests/misure.gd`) prima e dopo. Se cambia la colonna "impronta" è cambiata la guida o la gara.
 - Mai mettere nel repository chiavi, password, APK o dati personali.
-- Niente materiale di terzi senza licenza libera. Font: Barlow Condensed e DM Sans (OFL); forma di Montecarlo da bacinger/f1-circuits (MIT). Licenze in `art/menu/`.
+- Niente materiale di terzi senza licenza libera. Font: Barlow Condensed e DM Sans (OFL); forma di Montecarlo, Spa e Shanghai da bacinger/f1-circuits (MIT). Licenze in `art/menu/`.
 
 ## Pubblicare una versione
 1. Fai le modifiche.

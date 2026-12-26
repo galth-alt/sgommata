@@ -34,7 +34,7 @@ static func by_id(list: Array, id: String) -> Dictionary:
 static func validate() -> PackedStringArray:
 	ensure()
 	var err := PackedStringArray()
-	for pair: Array in [["piste", tracks, 9], ["personaggi", characters, 20], ["kart", karts, 20], ["oggetti", items, 8]]:
+	for pair: Array in [["piste", tracks, 11], ["personaggi", characters, 20], ["kart", karts, 20], ["oggetti", items, 8]]:
 		if pair[1].size() < pair[2]:
 			err.append("%s: %d su %d" % [pair[0], pair[1].size(), pair[2]])
 		var seen := {}

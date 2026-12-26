@@ -1,4 +1,4 @@
-Forma del circuito di Monaco: https://github.com/bacinger/f1-circuits
+Forma dei circuiti di Monaco, Spa e Shanghai: https://github.com/bacinger/f1-circuits
 
 MIT License
 

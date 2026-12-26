@@ -101,6 +101,8 @@ static func make(kind: String, variant: int) -> Dictionary:
 		HarborModels.make(k, g, kind, v)
 	elif kind in ThemeModels.KINDS:
 		ThemeModels.make(k, g, kind, v)
+	elif kind in CircuitModels.KINDS:
+		CircuitModels.make(k, g, kind, v)
 	match kind:
 		"townhouse", "villa", "cafe", "beach_house", "chalet", "cabin":
 			if kind == "townhouse": house(k, Vector3.ZERO, 7.2, 6.6, 3 + v, wall, roof_col)
