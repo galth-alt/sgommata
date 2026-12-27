@@ -22,6 +22,7 @@ Questo repository è l'unica fonte: non si scambiano APK o zip. Chi modifica par
 | menu | `game/menu_flow.gd`, stile in `game/menu_style.gd` |
 | schermata iniziale e aggiornamenti | `boot/` |
 | multiplayer locale | `net/`, chat della stanza in `game/lobby_chat.gd` |
+| quando suonano e si vedono gli effetti in gara (urti, turbo, conto, giri, vibrazioni) | `game/race_effects.gd` |
 | suoni e musiche | `tools/make_audio.py`, `tools/make_music.py`; il campo `brano` di ogni pista sceglie la musica (importarle con `compress/mode=2`) |
 | icona | `tools/make_icon.py`, poi `tools/render_icon.gd` |
 

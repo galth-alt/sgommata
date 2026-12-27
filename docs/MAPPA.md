@@ -60,6 +60,8 @@ Generata da `python3 tools/mappa.py`: non modificarla a mano. Le funzioni che in
   - `setup`, `row`, `toggle`, `slider`, `button`
 - **`game/race.gd`** (`Race`): Schermata di gara: fa avanzare RaceWorld a 60 Hz e ne disegna lo stato.
   - `start`, `begin`, `me`, `show_results`, `clock`, `toggle_pause`
+- **`game/race_effects.gd`** (`RaceEffects`): Suoni, scintille, vibrazioni e scritte dei giri durante la gara. Legge lo stato della gara e non cambia mai la simulazione.
+  - `play`
 - **`game/settings.gd`** (`Settings`): Preferenze del telefono, salvate in user://settings.cfg.
   - `load_file`, `put`
 - **`game/sound.gd`** (`Sound`): Motore, effetti e musica. I volumi stanno nelle impostazioni.
@@ -134,6 +136,7 @@ Generata da `python3 tools/mappa.py`: non modificarla a mano. Le funzioni che in
 - **`tests/preview_title.gd`**: Immagine approssimata della schermata iniziale e delle novita' (docs/titolo_N.png) senza scheda grafica: ricalca title.gd in SVG.
 - **`tests/run_tests.gd`**: Suite senza grafica: godot --headless --path . -s tests/run_tests.gd   (exit code = prove fallite)
 - **`tests/smoke_scene.gd`**: Costruisce davvero le scene di gara di tutte le piste (senza schermo): trova errori di script, non difetti visivi.
+- **`tests/test_menu.gd`**: Percorre i menu come chi gioca: avanti, indietro, scelte che restano, gara e stanza che le ricevono. Il layout lo prova test_touch.
 - **`tests/test_touch.gd`**: Comandi a schermo: devono stare dentro lo schermo e rispondere a dita vere (eventi touch), a varie proporzioni.
 - **`tests/update_test.gd`**: Una fase della prova di aggiornamento; la lancia tests/update_test.sh sul gioco esportato.
 - **`tests/check_generatori.py`**: Rigenera tutte le piste in una copia e controlla che data/tracks.json resti identico: scopre i ritocchi a mano che andrebbero persi. Uso: python3 tests/check_generatori.py

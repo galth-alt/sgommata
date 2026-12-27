@@ -29,7 +29,7 @@ Scegli dalla tabella, poi leggi l'esito: conta l'assenza di `FALLITA`, non solo 
 | dati scritti da un generatore | la sorgente contiene la modifica e rigenerare ridà lo stesso file |
 | piloti, kart | `run_tests` (equilibrio e somma delle statistiche); gli altri elementi identici |
 | paesaggi, modelli | `smoke_scene`, `misure` prima e dopo: l'"impronta" deve restare uguale |
-| menu, comandi a schermo | `test_touch` (layout e tocchi); percorri a mano o con uno script avanti, indietro e scelte conservate: le prove attuali non lo coprono |
+| menu, comandi a schermo | `test_touch` (layout e tocchi), `test_menu` (avanti, indietro, scelte conservate, arrivo a gara e stanza) |
 | rete, chat | `tests/net_test.sh 0.05 0.04` |
 | `boot/`, versione | `tests/update_test.sh`; `SHELL` se cambia qualcosa che l'aggiornamento non può sostituire |
 | solo riordino del codice | stessi input, stessi risultati: impronta di `misure` identica prima e dopo |

@@ -14,7 +14,6 @@ var heard: Array[int] = [] ## eventi da spedire a ogni giocatore
 var waited := 0.0
 var end_wait := -1.0
 var results: Control
-var last_lap := 0
 var pilot := Callable() ## solo prove: guida al posto delle dita
 var chat := Label.new()
 var chat_t := 0.0
@@ -27,17 +26,12 @@ var touch := TouchControls.new()
 var gui := HudView.new()
 var sound := Sound.new()
 var skids := SkidMarks.new()
-var shake := 0.0
+var effects := RaceEffects.new(self)
+var shake := 0.0 ## scossone della camera, 0..1: lo accende RaceEffects
 var res := 1.0 ## risoluzione 3D attuale: scende da sola se il telefono fatica
 var res_max := 1.0
 var slow_t := 0.0
 var fast_t := 0.0
-var seen := {} ## contatori gia mostrati, per kart
-var box_on: Array[bool] = []
-var beep := 4
-var was_item := -1
-var was_n := 0
-var was_roll := false
 var big := Label.new()
 var pause_box: Control
 var cam_yaw := 0.0
@@ -143,7 +137,7 @@ func _physics_process(dt: float) -> void:
 		racer.step(inp, net.last_snap)
 		net.last_snap = PackedByteArray()
 		views[mine].offset = racer.shift
-		_feedback(racer.events)
+		effects.play(racer.events)
 	else:
 		if net and not net.all_ready() and waited < 10.0:
 			waited += dt
@@ -163,7 +157,7 @@ func _physics_process(dt: float) -> void:
 		world.step(ins)
 		if net:
 			_broadcast()
-		_feedback(me().events)
+		effects.play(me().events)
 		_check_end(dt)
 	for v in views:
 		v.push()
@@ -261,102 +255,6 @@ func _exit_tree() -> void:
 	get_viewport().scaling_3d_scale = 1.0
 	if world:
 		world.free_refs()
-
-## Suoni ed esplosioni: si ricavano dai cambi di stato, quindi valgono uguali per host e ospiti.
-func _effects(e: int) -> void:
-	for i in views.size():
-		var v := views[i]
-		var old: Array = seen.get(i, [0, 0, 0, 0])
-		var own := i == mine
-		var loud := 1.0 if own else clampf(1.0 - v.sim.pos.distance_to(me().pos) / 40.0, 0, 1) * 0.6
-		if v.hits != old[0]:
-			Fx.burst(self, "urto", v.sim.pos + Vector3(0, 0.9, 0))
-			sound.play("urto", loud)
-			if own:
-				shake = 1.0
-		if v.boosts != old[1]:
-			sound.play("turbo", loud)
-			if own:
-				shake = maxf(shake, 0.45)
-		if v.lands != old[2] and own:
-			sound.play("atterra", 0.5)
-		if v.exits != old[3]:
-			sound.play("turbo", loud * 0.55, 1.35)
-			if own:
-				shake = maxf(shake, 0.25)
-		seen[i] = [v.hits, v.boosts, v.lands, v.exits]
-		if v.near and v.sim.drift_dir != 0 and v.sim.grounded and world.tick % 2 == 0:
-			skids.add(v.sim)
-	for i in world.items.boxes.size():
-		var on: bool = world.items.boxes[i].wait <= 0.0
-		if i >= box_on.size():
-			box_on.append(on)
-		if box_on[i] and not on:
-			var p: Vector3 = world.items.boxes[i].pos
-			var d := p.distance_to(me().pos)
-			if d < 60.0:
-				Fx.burst(self, "cubo", p + Vector3(0, 1.0, 0))
-				sound.play("cubo", clampf(1.0 - d / 40.0, 0, 1))
-		box_on[i] = on
-	var k := me()
-	if e & KartSim.Ev.WALL:
-		shake = maxf(shake, 0.6)
-		sound.play("urto", 0.6, 0.8)
-	if e & KartSim.Ev.FALL:
-		sound.play("caduta", 0.9)
-		Input.vibrate_handheld(180)
-	if e & KartSim.Ev.RESPAWN and world.track.open:
-		sound.play("lanterne", 0.8)
-		gui.flash = Color(0.02, 0.05, 0.16, 1.0)
-		cam_yaw = me().yaw
-	if e & KartSim.Ev.HOP:
-		sound.play("salto", 0.4)
-	if e & KartSim.Ev.BLOCK:
-		sound.play("scudo", 0.9, 1.4)
-		gui.flash = Color(0.5, 0.9, 1.0, 0.35)
-	# oggetto in mano: pronto, usato
-	if was_roll and k.roulette <= 0.0 and k.item >= 0:
-		sound.play("pronto", 0.6)
-	if was_item >= 0 and not was_roll and (k.item != was_item or k.item_n < was_n) and k.finish_time < 0.0:
-		match Catalog.items[was_item].uso:
-			"scudo": sound.play("scudo")
-			"rallenta":
-				sound.play("tuono")
-				gui.flash = Color(0.95, 0.95, 1.0, 0.8)
-			"trappola", "colpo", "inseguitore": sound.play("lancio")
-	was_roll = k.roulette > 0.0
-	was_item = k.item
-	was_n = k.item_n
-	if k.slow > 3.4:
-		gui.flash = Color(0.95, 0.95, 1.0, 0.8)
-		sound.play("tuono", 0.3)
-	var left := int(ceilf(-world.time))
-	if world.time < 0.0 and left < beep and left > 0 and left <= 3:
-		beep = left
-		sound.play("conto", 0.7)
-	elif world.time >= 0.0 and beep > 0:
-		beep = 0
-		sound.play("via", 0.8)
-	if k.finish_time >= 0.0 and beep == 0:
-		beep = -1
-		sound.play("arrivo")
-		Fx.burst(self, "coriandoli", k.pos + Vector3(0, 5, 0) + KartSim.dir(k.yaw) * 6.0)
-
-func _feedback(e: int) -> void:
-	_effects(e)
-	if e & KartSim.Ev.SLIP and me().boost > 0.0:
-		gui.slipstream_burst()
-	if e & (KartSim.Ev.SPIN | KartSim.Ev.WALL):
-		Input.vibrate_handheld(120)
-	elif e & (KartSim.Ev.TURBO | KartSim.Ev.PAD | KartSim.Ev.TRICK | KartSim.Ev.BLOCK | KartSim.Ev.SLIP):
-		Input.vibrate_handheld(35)
-	if me().lap > last_lap and me().finish_time < 0.0:
-		last_lap = me().lap
-		big.text = "ULTIMO GIRO" if last_lap == world.laps() - 1 else "GIRO %d" % (last_lap + 1)
-		flash = 1.4
-		sound.play("giro")
-		if last_lap == world.laps() - 1:
-			sound.hurry()
 
 func _process(dt: float) -> void:
 	if world == null or results:
