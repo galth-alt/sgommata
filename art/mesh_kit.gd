@@ -6,8 +6,8 @@ var p := PackedVector3Array()
 var n := PackedVector3Array()
 var c := PackedColorArray()
 var idx := PackedInt32Array()
-static var _toon: StandardMaterial3D
-static var _toon_far: StandardMaterial3D
+static var _toon: ShaderMaterial
+static var _toon_far: ShaderMaterial
 static var _line: StandardMaterial3D
 static var _glow: StandardMaterial3D
 static var _flame: StandardMaterial3D
@@ -170,30 +170,24 @@ func node(mat: Material) -> MeshInstance3D:
 	m.material_override = mat
 	return m
 
-## Luce a gradoni con contorno scuro: kart, piloti, oggetti.
-static func toon() -> StandardMaterial3D:
+## Kart, piloti, oggetti: materiali di Materia.KART con contorno scuro.
+static func toon() -> ShaderMaterial:
 	if _toon == null:
 		_line = StandardMaterial3D.new()
 		_line.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		_line.albedo_color = Color("1a1220")
 		_line.cull_mode = BaseMaterial3D.CULL_FRONT
 		_line.grow = true
-		_line.grow_amount = 0.022
-		_toon = matte().duplicate()
-		_toon.diffuse_mode = BaseMaterial3D.DIFFUSE_TOON
-		_toon.specular_mode = BaseMaterial3D.SPECULAR_TOON
-		_toon.roughness = 0.45
-		_toon.rim_enabled = true
-		_toon.rim = 0.35
-		_toon.rim_tint = 0.4
+		_line.grow_amount = 0.018
+		_toon = Materia.kart()
 		_toon.next_pass = _line
 	return _toon
 
 ## Lo stesso senza contorno, che da lontano e' piu' sottile di un pixel e raddoppierebbe il lavoro.
-static func toon_far() -> StandardMaterial3D:
+static func toon_far() -> ShaderMaterial:
 	if _toon_far == null:
-		_toon_far = toon().duplicate()
-		_toon_far.next_pass = null
+		_toon_far = Materia.make(Materia.KART)
+		Materia._mats.append(_toon_far)
 	return _toon_far
 
 static func matte() -> StandardMaterial3D:

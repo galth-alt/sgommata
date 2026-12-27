@@ -1,10 +1,14 @@
 [
- {"id": "fungo", "nome": "Fungo", "pesi": [10, 30, 12], "uso": "turbo", "n": 1},
- {"id": "tre_funghi", "nome": "Tre funghi", "pesi": [0, 15, 30], "uso": "turbo", "n": 3},
- {"id": "fungo_dorato", "nome": "Fungo dorato", "pesi": [0, 3, 20], "uso": "dorato", "n": 1, "durata": 6.0},
- {"id": "buccia", "nome": "Buccia", "pesi": [40, 12, 0], "uso": "trappola", "n": 1},
- {"id": "pigna", "nome": "Pigna", "pesi": [25, 22, 5], "uso": "colpo", "n": 1, "velocita": 42.0, "durata": 5.0},
- {"id": "calabrone", "nome": "Calabrone", "pesi": [2, 18, 15], "uso": "inseguitore", "n": 1, "velocita": 44.0, "durata": 7.0},
- {"id": "bolla", "nome": "Bolla", "pesi": [25, 10, 5], "uso": "scudo", "n": 1, "durata": 7.0},
- {"id": "temporale", "nome": "Temporale", "pesi": [0, 0, 14], "uso": "rallenta", "n": 1, "durata": 3.5}
+ {"id": "peperino", "nome": "Peperino", "uso": "turbo", "n": 1, "forza": 1, "pesi": [8, 28, 18, 5], "suono": "turbo"},
+ {"id": "tris", "nome": "Tris piccante", "uso": "turbo", "n": 3, "forza": 2, "pesi": [0, 10, 24, 20], "suono": "turbo"},
+ {"id": "peperino_oro", "nome": "Peperino d'oro", "uso": "dorato", "n": 1, "forza": 3, "pesi": [0, 0, 10, 20], "durata": 6.0, "suono": "turbo"},
+ {"id": "saponetta", "nome": "Saponetta", "uso": "trappola", "n": 1, "forza": 1, "pesi": [42, 16, 4, 0], "raggio": 0.6, "alto": 0.7, "suono": "lancio", "fine": "bolle"},
+ {"id": "copertone", "nome": "Copertone", "uso": "colpo", "n": 1, "forza": 1, "pesi": [26, 22, 8, 2], "velocita": 42.0, "durata": 5.0, "raggio": 0.62, "alto": 1.25, "suono": "gomma", "fine": "gomma"},
+ {"id": "calabrone", "nome": "Calabrone", "uso": "inseguitore", "n": 1, "forza": 2, "pesi": [0, 18, 16, 6], "velocita": 44.0, "durata": 7.0, "raggio": 0.6, "alto": 1.5, "suono": "ronzio", "fine": "urto"},
+ {"id": "bolla", "nome": "Bolla", "uso": "scudo", "n": 1, "forza": 1, "pesi": [22, 14, 6, 2], "durata": 7.0, "suono": "scudo"},
+ {"id": "temporale", "nome": "Temporale", "uso": "rallenta", "n": 1, "forza": 4, "pesi": [0, 0, 3, 10], "durata": 3.5, "attesa": 30.0, "dal": 0.12, "suono": "tuono"},
+ {"id": "girandola", "nome": "Girandola", "uso": "caccia", "n": 1, "forza": 4, "pesi": [0, 1, 8, 6], "velocita": 52.0, "durata": 45.0, "raggio": 0.8, "alto": 1.6, "aggancio": 9.0, "quota": 3.6, "mira": 1.1, "caduta": 0.65, "scoppio": 3.2, "danno": 1.5, "attesa": 25.0, "dal": 0.12, "suono": "miccia", "fine": "fuochi"},
+ {"id": "gazzosa", "nome": "Gazzosa", "uso": "razzo", "n": 1, "forza": 4, "pesi": [0, 0, 3, 20], "durata": 5.0, "attesa": 8.0, "dal": 0.05, "suono": "gazzosa"},
+ {"id": "discosfera", "nome": "Discosfera", "uso": "lucente", "n": 1, "forza": 3, "pesi": [0, 2, 10, 15], "durata": 7.0, "dal": 0.05, "suono": "disco"},
+ {"id": "torta", "nome": "Torta in faccia", "uso": "torta", "n": 1, "forza": 2, "pesi": [0, 9, 10, 4], "durata": 5.0, "attesa": 10.0, "suono": "torta"}
 ]

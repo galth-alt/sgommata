@@ -13,6 +13,7 @@ var time := -COUNTDOWN ## 0 = via
 var tick := 0
 var gas_since: PackedFloat32Array = [] ## da quando ogni pilota tiene il gas prima del via
 var items: ItemSystem
+var pace := 1.0 ## quanto si va piu' forte della 200 cc: oggetti lanciati e colpo d'occhio dei bot si adeguano
 var _ahead := PackedVector3Array() ## ostacoli fra 0.4 s, calcolati una volta per passo per tutti i bot
 var _ahead_tick := -1
 
@@ -21,6 +22,7 @@ func _init(track_data: Dictionary, sd := 1) -> void:
 	items = ItemSystem.new(self, sd)
 
 func add_kart(character: Dictionary, kart: Dictionary, cc: String) -> int:
+	pace = maxf(pace, float(Catalog.phys.cc[cc]) / float(Catalog.phys.cc["200"]))
 	var i := karts.size()
 	var k := KartSim.new(KartSpecs.make(character, kart, cc), track)
 	var back := 6.0 + i * 3.5
@@ -103,6 +105,9 @@ func _contacts() -> void:
 				continue
 			var nrm := near / l if l > 0.001 else a.loc.right
 			var share := b.specs.mass / (a.specs.mass + b.specs.mass)
+			if a.mighty() != b.mighty(): # Gazzosa o Discosfera: chi le ha non si sposta, l'altro va in testacoda
+				share = 0.0 if a.mighty() else 1.0
+				(b if a.mighty() else a).hit()
 			a.pos -= nrm * (r - l) * share
 			b.pos += nrm * (r - l) * (1.0 - share)
 			var rel := (KartSim.dir(a.vyaw) * a.speed - KartSim.dir(b.vyaw) * b.speed).dot(nrm)
@@ -154,7 +159,7 @@ func _slipstream(inputs: Array) -> void:
 	for i in karts.size():
 		var a := karts[i]
 		var inp: KartInput = inputs[i]
-		var disqualified: bool = not p.slip_enabled or a.finish_time >= 0.0 or a.lost() or a.spin > 0.0 or a.stall > 0.0 or a.slow > 0.0 or a.boost > 0.0 or a.mini > 0.0 or (a.events & (KartSim.Ev.WALL | KartSim.Ev.SPIN | KartSim.Ev.RESPAWN)) != 0
+		var disqualified: bool = not p.slip_enabled or a.finish_time >= 0.0 or a.lost() or a.spin > 0.0 or a.stall > 0.0 or a.slow > 0.0 or a.mighty() or a.boost > 0.0 or a.mini > 0.0 or (a.events & (KartSim.Ev.WALL | KartSim.Ev.SPIN | KartSim.Ev.RESPAWN)) != 0
 		if disqualified or inp.brake:
 			a.slip = 0.0
 			continue
@@ -190,7 +195,35 @@ func _obstacles() -> void:
 			var d := k.pos - op
 			if absf(d.x) < 5.0 and absf(d.z) < 5.0 and d.y > -1.5 and d.y < float(o.h) \
 					and Vector2(d.x, d.z).length() < float(o.r) + float(Catalog.phys.kart_radius):
-				k.hit()
+				if k.mighty():
+					_shove(k, d, float(o.r) + float(Catalog.phys.kart_radius))
+				else:
+					k.hit()
+			elif k.rocket > 0.0: # la Gazzosa si sposta in anticipo e passa di fianco
+				var along := d.dot(k.loc.tan)
+				if along < 0.0 and along > -16.0 and absf(d.y) < 4.0:
+					var side := d.dot(k.loc.right)
+					if absf(side) < float(o.r) + float(Catalog.phys.kart_radius) + 0.4:
+						k.pos += k.loc.right * (1.0 if side >= 0.0 else -1.0) * float(Catalog.phys.rocket_dodge) * DT
+						track.locate(k.loc, k.pos)
+
+## Un ostacolo resta solido anche per chi e' invulnerabile: lo si costeggia, perdendo la velocita' con cui ci si andava contro.
+func _shove(k: KartSim, d: Vector3, reach: float) -> void:
+	d.y = 0.0
+	var n := d.normalized() if d.length() > 0.01 else k.loc.right
+	if k.rocket > 0.0: # solo di lato: spinta indietro resterebbe ferma contro l'ostacolo
+		n = k.loc.right * (1.0 if d.dot(k.loc.right) >= 0.0 else -1.0)
+	k.pos += n * (reach - d.length())
+	track.locate(k.loc, k.pos)
+	if k.rocket <= 0.0:
+		var into := -KartSim.dir(k.vyaw).dot(n) * k.speed
+		if into > 0.0:
+			var v := KartSim.dir(k.vyaw) * k.speed + n * into
+			k.speed = v.length()
+			if k.speed > 0.5:
+				k.vyaw = atan2(-v.x, -v.z)
+			if into > 5.0:
+				k.events |= KartSim.Ev.WALL
 
 func _laps(k: KartSim) -> void:
 	if k.finish_time >= 0.0:

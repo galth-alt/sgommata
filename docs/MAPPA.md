@@ -16,12 +16,16 @@ Generata da `python3 tools/mappa.py`: non modificarla a mano. Le funzioni che in
   - `set_level`, `think`
 - **`core/catalog.gd`** (`Catalog`): Carica e valida i contenuti da data/*.json. Aggiungere una pista, un pilota o un kart = aggiungere una voce al JSON.
   - `ensure`, `by_id`, `validate`
-- **`core/item_system.gd`** (`ItemSystem`): Cubi, oggetti in mano, trappole e colpi in volo. Decide solo l'host; i client ricevono lo stato gia deciso.
-  - `step`, `roll`, `drop`, `use`
+- **`core/item_hit.gd`** (`ItemHit`): Forme di collisione degli oggetti. Kart = due cerchi (muso e coda) alti TALL; oggetto = cilindro con raggio e altezza di data/items.json.
+  - `kart`, `sweep`
+- **`core/item_odds.gd`** (`ItemOdds`): Probabilita' degli oggetti. Quattro pesi per oggetto (dal primo all'ultimo) in data/items.json, corretti da distacchi, fase della gara e potenza.
+  - `need`, `weights`, `pick`
+- **`core/item_system.gd`** (`ItemSystem`): Cubi, oggetti in mano e corpi in pista (trappole, colpi, girandola). Decide solo l'host; i client ricevono lo stato gia' deciso.
+  - `step`, `roll`, `give`, `drop`, `use`, `flying`
 - **`core/kart_input.gd`** (`KartInput`): Comandi di un singolo passo. In rete viaggia impacchettato in 2 byte.
   - `pack`, `unpack`
 - **`core/kart_sim.gd`** (`KartSim`): Fisica arcade di un kart: deterministica e senza nodi. La usano host, client (predizione), bot e test.
-  - `dir`, `place`, `respawn`, `lost`, `add_boost`, `mushroom`, `strike`, `hit`, `slip_progress`, `exit_time`, `charge`, `step`, `snapshot`, `restore`
+  - `dir`, `place`, `respawn`, `lost`, `add_boost`, `mighty`, `ride`, `shine`, `pie`, `mushroom`, `strike`, `hit`, `slip_progress`, `exit_time`, `charge`, `step`, `wheels_on`, `snapshot`, `restore`
 - **`core/kart_specs.gd`** (`KartSpecs`): Parametri fisici finali di una coppia pilota + kart.
   - `make`
 - **`core/race_world.gd`** (`RaceWorld`): Gara completa e autorevole: via, contatti, scia, ostacoli, checkpoint, giri, classifica. Gira sull'host.
@@ -29,22 +33,30 @@ Generata da `python3 tools/mappa.py`: non modificarla a mano. Le funzioni che in
 - **`core/steer_assist.gd`** (`SteerAssist`): Aiuto leggero: vicino al bordo e puntando fuori, aggiunge un po' di sterzo verso la strada. Agisce sui comandi, quindi vale uguale in rete.
   - `apply`
 - **`core/track_path.gd`** (`TrackPath`): Tracciato campionato a passo costante. Fonte unica di: altezza, bordi, superficie, avanzamento, linea IA.
-  - `make_branch`, `ramp_height`, `on_pad`, `surface_at`, `locate`, `loc_at`, `point`, `obstacle_pos`
+  - `make_branch`, `ramp_height`, `on_pad`, `surface_at`, `locate`, `loc_at`, `point`, `along`, `branch_point`, `walled`, `obstacle_pos`
 
 ## `game/` Schermo, comandi, menu
 
+- **`game/engine_sound.gd`** (`EngineSound`): La voce del motore di un kart: due registrazioni, bassi e alti giri, che si danno il cambio. Le marce fanno salire e scendere i giri come in una macchina vera.
+  - `setup`, `top`, `drive`
 - **`game/gyro_steer.gd`** (`GyroSteer`): Telefono come volante. La gravita da l'angolo assoluto, il giroscopio la prontezza (filtro complementare).
   - `update`, `calibrate`
+- **`game/hitbox_view.gd`** (`HitboxView`): Strumento per chi sviluppa: disegna le forme di collisione vere sopra la gara. F3 oppure -- --hitbox. Nelle versioni distribuite non esiste:
+  - `asked`, `draw`
 - **`game/hud_view.gd`** (`HudView`): Posizione, classifica, giri, tempo, minimappa, linee di velocita e lampi.
   - `setup`, `tick`, `slipstream_burst`, `words`
-- **`game/item_art.gd`** (`ItemArt`): Disegni degli oggetti: icone 2D per il pulsante e volumi 3D in pista. Tutto originale e generato dal codice.
-  - `icon`, `box`, `update_box`, `pickup_atlas`, `thing`
+- **`game/item_art.gd`** (`ItemArt`): Modelli 3D degli oggetti: cubo da raccogliere e corpi in pista, con la loro animazione. Una funzione _<id> per oggetto. Icone in item_icons.gd.
+  - `box`, `update_box`, `pickup_atlas`, `has_model`, `thing`, `animate`
+- **`game/item_icons.gd`** (`ItemIcons`): Icone degli oggetti in stile adesivo: forme piene con un solo contorno scuro attorno a tutto. Stessi colori dei modelli 3D di item_art.gd.
+  - `has`, `shapes`, `draw`
+- **`game/kart_powers.gd`** (`KartPowers`): Cio' che gli oggetti fanno vedere addosso a un kart: Bolla, Gazzosa, Discosfera, nuvola del Temporale, panna. Legge KartSim e non lo cambia.
+  - `setup`, `draw`
 - **`game/kart_view.gd`** (`KartView`): Un kart in gara: modello, interpolazione, particelle, segni delle gomme.
-  - `setup`, `set_distance`, `falling`, `rescued`, `label`, `push`, `draw_at`, `surface`
+  - `setup`, `set_distance`, `falling`, `rescued`, `label`, `push`, `draw_at`, `dust`, `contact`, `surface`
 - **`game/lobby_chat.gd`** (`LobbyChat`): Chat scritta della stanza. Resta aperta mentre il resto della stanza si aggiorna, cosi' chi scrive non perde il testo.
   - `setup`, `send`, `refresh`
-- **`game/main.gd`**: Menu: gara da soli, oppure stanza con gli amici vicini.
-  - `profile`, `end_race`, `leave_race`, `clear`, `screen`, `menu`, `names_tracks`, `driver_picks`, `friends`, `show_rooms`, `enter`, `room`, `text`, `button`, `pick`, `go`
+- **`game/main.gd`**: Menu: gara da soli, oppure stanza con gli amici vicini. Da ogni schermata si torna indietro di una, fino a quella iniziale.
+  - `back`, `leave_room`, `home`, `profile`, `end_race`, `leave_race`, `clear`, `screen`, `menu`, `names_tracks`, `driver_picks`, `friends`, `show_rooms`, `enter`, `room`, `text`, `button`, `pick`, `go`
 - **`game/menu_backdrop.gd`** (`MenuBackdrop`): Sfondo disegnato dei menu.
 - **`game/menu_circuit.gd`** (`MenuCircuit`): Mappa del tracciato nel menu: disegna pista, partenza e il punto dello scorcio scelto.
   - `set_course`, `select_sector`
@@ -59,15 +71,17 @@ Generata da `python3 tools/mappa.py`: non modificarla a mano. Le funzioni che in
 - **`game/options_panel.gd`** (`OptionsPanel`): Pausa e impostazioni. Ogni modifica vale subito.
   - `setup`, `row`, `toggle`, `slider`, `button`
 - **`game/race.gd`** (`Race`): Schermata di gara: fa avanzare RaceWorld a 60 Hz e ne disegna lo stato.
-  - `start`, `begin`, `me`, `show_results`, `clock`, `toggle_pause`
+  - `start`, `begin`, `me`, `things`, `show_results`, `clock`, `toggle_pause`
 - **`game/race_effects.gd`** (`RaceEffects`): Suoni, scintille, vibrazioni e scritte dei giri durante la gara. Legge lo stato della gara e non cambia mai la simulazione.
   - `play`
 - **`game/settings.gd`** (`Settings`): Preferenze del telefono, salvate in user://settings.cfg.
   - `load_file`, `put`
 - **`game/sound.gd`** (`Sound`): Motore, effetti e musica. I volumi stanno nelle impostazioni.
-  - `wav`, `song_of`, `hurry`, `play`, `drive`
+  - `wav`, `song_of`, `hurry`, `play`, `power`, `drive`
+- **`game/splat_view.gd`** (`SplatView`): Torta in faccia: la panna copre quasi tutta la visuale, sotto a comandi e informazioni. Le chiazze colano
+  - `layout`, `throw`, `tick`
 - **`game/touch_controls.gd`** (`TouchControls`): Comandi a schermo: slider mobile a sinistra, pulsanti a destra. Il giroscopio sostituisce solo lo sterzo.
-  - `buttons`, `release`, `clear`, `toggle_gyro`, `calibrate`, `sample`, `arrow`
+  - `buttons`, `looking`, `release`, `clear`, `toggle_gyro`, `calibrate`, `sample`, `arrow`
 - **`game/track_view.gd`** (`TrackView`): Costruisce la pista visibile dai dati. FASE 1: volumi semplici; modelli e scenari definitivi in fase 3.
   - `build`, `mat`, `quad`, `tri4`, `update_items`, `lit`, `update`
 
@@ -79,19 +93,23 @@ Generata da `python3 tools/mappa.py`: non modificarla a mano. Le funzioni che in
   - `own_input`, `step`
 - **`net/room_code.gd`** (`RoomCode`): Il codice stanza e l'indirizzo locale dell'host scritto corto: 4 caratteri sulle reti 192.168.x.x, 7 altrove.
   - `encode`, `decode`, `local_ips`
-- **`net/snap.gd`** (`Snap`): Fotografia compatta della gara spedita dall'host. ~36 byte per kart, piu lo stato completo del kart di chi riceve.
+- **`net/snap.gd`** (`Snap`): Fotografia compatta della gara spedita dall'host. ~37 byte per kart, piu lo stato completo del kart di chi riceve.
   - `write`, `read`
 
 ## `art/` Modelli, shader, paesaggi, effetti
 
 - **`art/aurora.gd`** (`Aurora`): Scena di "Nastro d'Aurora": cielo stellato, veli di luce, mare di nuvole, isole sospese e lanterne lungo i bordi. Tutto originale.
   - `sky`, `build`, `lanterns`
+- **`art/cielo.gd`** (`Cielo`): Cielo con sole, stelle e nuvole a volume. Il volume si attraversa a passi (raymarching) in un'immagine piccola, rifatta solo ogni tanto: il cielo poi la legge e basta.
+  - `build`
 - **`art/circuit_models.gd`** (`CircuitModels`): Modelli per Spa e Shanghai: case di pietra delle Ardenne, balle di gomme, pagode, lanterne, torre a sfere, tettoie a fiore. Li richiama LandscapeModels.make.
   - `make`
 - **`art/course_relief.gd`** (`CourseRelief`): Terreno collinare: una griglia di altezze che sale verso i tratti alti della pista restando sempre sotto la strada.
   - `build`, `height_at`, `footprint`
-- **`art/fx.gd`** (`Fx`): Particelle: fumo, polvere, scintille, braci, esplosioni, coriandoli.
-  - `make`, `burst`
+- **`art/forme.gd`** (`Forme`): Forme organiche per il paesaggio: rocce scolpite, chiome, conifere, fronde, scarpate a strati. Tutte sono funzioni pure: stesso seme, stessa forma.
+  - `noise`, `stone`, `outward`, `foliage`, `tier`, `frond`, `trunk`, `crag`, `block`
+- **`art/fx.gd`** (`Fx`): Particelle: fumo, polvere, scintille, detriti, schizzi, braci, foglie al vento. Le muove tutte la scheda grafica (GPUParticles3D).
+  - `make`, `own`, `tint`, `burst`, `air`
 - **`art/harbor.gd`** (`Harbor`): Mare e banchine accanto alla pista (dati "mare" in tracks.json: tratto {from, to} con il mare a sinistra, larghezza della riva).
   - `flat`, `area`, `wet`, `side`, `node`, `lift`, `both`
 - **`art/harbor_models.gd`** (`HarborModels`): Modelli di Montecarlo: palazzi con balconi, casino', tribune, yacht, bandiere. Li richiama LandscapeModels.make.
@@ -99,23 +117,32 @@ Generata da `python3 tools/mappa.py`: non modificarla a mano. Le funzioni che in
 - **`art/hideout.gd`** (`Hideout`): Nasconde le scorciatoie: ciuffi che si attraversano davanti all'ingresso e all'uscita, e altri identici lungo la pista per confondere.
   - `build`
 - **`art/kart_model.gd`** (`KartModel`): Kart + pilota animabili: corpo, 4 ruote, testa, coda, fiamme. Il davanti e -Z.
-  - `build`, `animate`
+  - `build`, `ride`, `animate`
 - **`art/landscape.gd`** (`Landscape`): Riempie i lati della pista con gli elementi di data/landscapes.json (4 zone per pista, 3 distanze). Controlla che nulla finisca sulla strada e fonde tutto in pochi blocchi per zona: ogni blocco e' una sola chiamata di disegno.
   - `build`, `clear_of_path`
-- **`art/landscape_ground.gd`** (`LandscapeGround`): Shader di terreno e mare per i paesaggi.
-  - `terrain`, `water`
+- **`art/landscape_ground.gd`** (`LandscapeGround`): Shader del mare. Il terreno sta in Materia.
+  - `water`
 - **`art/landscape_models.gd`** (`LandscapeModels`): Modelli del paesaggio costruiti dal codice (case, alberi, rocce, cristalli...). make(tipo, variante) restituisce {body, light}: forma opaca e forma luminosa (MeshKit).
   - `box`, `ball`, `col`, `roof`, `tree`, `window`, `house`, `crystal`, `mushroom`, `rock`, `make`
+- **`art/luci.gd`** (`Luci`): Cose che si illuminano da sole: fari e stop dei kart, aloni sull'asfalto, rampe, bordi al neon. Il bagliore (bloom) fa il resto, ma solo dove il colore supera il bianco.
+  - `kart`, `halo`, `light`, `ramp`
+- **`art/materia.gd`** (`Materia`): Di che cosa e' fatta una superficie. Ogni vertice porta un codice nell'alfa del colore: cosi' un solo shader (e una sola chiamata) veste roccia, foglie, legno e intonaco.
+  - `di`, `make`, `scene`, `kart`, `sky`, `terrain`, `ground`
 - **`art/mesh_kit.gd`** (`MeshKit`): Costruisce modelli morbidi da cartone animato fondendo tante forme in una sola mesh con colori per vertice.
   - `blob`, `lathe`, `tube`, `ring`, `tri`, `quad`, `plate`, `add`, `bounds`, `mesh`, `node`, `toon`, `toon_far`, `matte`, `flame`, `glow`
 - **`art/obstacle_models.gd`** (`ObstacleModels`): Modelli originali degli ostacoli di Corso Tramonto, Scogliera, Bosco, Vetta e Nastro d'Aurora. Centrati a meta' altezza, muso verso -Z.
   - `make`
+- **`art/prato.gd`** (`Prato`): Erba, fiori, sassi, foglie cadute e cespi: migliaia di copie disegnate dalla scheda grafica con pochissime chiamate (MultiMesh).
+  - `shape`, `build`
+- **`art/raggi.gd`** (`Raggi`): Luce che si vede nell'aria. Due pezzi leggeri: lame di luce fra gli alberi (qualita' media e alta) e raggi che partono dal sole e si spezzano dietro le sagome (solo alta, solo quando il sole e' davanti).
+  - `build`
+- **`art/raggi_sole.gd`**: Spegne i raggi dal sole quando il sole e' alle spalle: a schermo non costano nulla.
 - **`art/road_grid.gd`** (`RoadGrid`): Risponde in fretta a "c'e' strada entro r metri da qui?": i punti della pista stanno in caselle, cosi' si guardano solo quelli vicini.
   - `near`
 - **`art/shaders.gd`** (`Shaders`): Materiali con shader. La trama di rumore e una sola, generata all'avvio e condivisa.
   - `noise`, `make`
-- **`art/skid_marks.gd`** (`SkidMarks`): Segni delle gomme: gli ultimi 400 pezzetti, riusati in cerchio.
-  - `add`
+- **`art/skid_marks.gd`** (`SkidMarks`): Tracce delle ruote che restano in pista: gomma sull'asfalto, solchi su terra, sabbia, neve ed erba. Una sola chiamata di disegno per tutti i kart.
+  - `mark`, `step`
 - **`art/theme_models.gd`** (`ThemeModels`): Modelli originali di Canyon Rosso, Fabbrica Neon e Rovine Perdute, piu' i loro ostacoli. Li richiama LandscapeModels.make.
   - `make`, `obstacle`
 - **`art/tunnel.gd`** (`Tunnel`): Galleria sopra la strada (dati "tunnel" in tracks.json: lista di {at, to}): muro a destra, colonne aperte sul mare a sinistra, luci sul soffitto.
@@ -128,16 +155,23 @@ Generata da `python3 tools/mappa.py`: non modificarla a mano. Le funzioni che in
 - **`tests/check_tracks.gd`**: Geometria: raggio minimo, distanza fra tratti vicini, pendenza. Disegna docs/piste.png.
 - **`tests/drift_table.gd`**: Raggio di curva a 25 m/s al variare dello sterzo, normale e in drift.
 - **`tests/find_shortcuts.gd`**: Cerca per ogni pista con tagli la scorciatoia migliore e scrive data/shortcuts.json; poi python3 tools/make_curve.py --tagli la mette in data/tracks.json.
+- **`tests/foto.gd`**: Fotografa la gara vera (serve uno schermo, anche finto). Uso: -s tests/foto.gd -- cartella qualita pista:secondi[:dietro|alto|lato] ...
 - **`tests/misure.gd`**: Misura il peso di ogni pista: tempi di costruzione e di calcolo, e quanto la scheda grafica deve disegnare lungo un giro. Uso: -s tests/misure.gd
 - **`tests/net_test.gd`**: Partita vera fra processi separati. Uso: tests/net_test.sh [perdita] [ritardo]
 - **`tests/preview.gd`** (`Preview`): Disegnatore minimo su CPU: serve a controllare forme, colori e inquadrature senza scheda grafica. Niente particelle, ombre o bagliore.
+- **`tests/preview_items.gd`**: Tavola degli oggetti senza scheda grafica: docs/oggetti.png (icone, modelli in pista, effetti addosso al kart). Uso: -s tests/preview_items.gd
 - **`tests/preview_models.gd`**: Provini dei modelli: docs/modelli.png (davanti e dietro)
 - **`tests/preview_race.gd`**: Fotogrammi di gara senza scheda grafica: docs/gara_N.png. Uso: -- pista secondi...
 - **`tests/preview_title.gd`**: Immagine approssimata della schermata iniziale e delle novita' (docs/titolo_N.png) senza scheda grafica: ricalca title.gd in SVG.
 - **`tests/run_tests.gd`**: Suite senza grafica: godot --headless --path . -s tests/run_tests.gd   (exit code = prove fallite)
 - **`tests/smoke_scene.gd`**: Costruisce davvero le scene di gara di tutte le piste (senza schermo): trova errori di script, non difetti visivi.
+- **`tests/test_cc.gd`**: Cilindrate 500 e 1000: si va davvero piu' forte, i bot finiscono ogni pista e gli oggetti lanciati restano piu' veloci dei kart. Uso: -s tests/test_cc.gd
+- **`tests/test_items.gd`**: Oggetti: ogni uso, chi vince fra gli effetti, urti a ogni velocita' e quota, probabilita', fotografia di rete. Uso: -s tests/test_items.gd
+- **`tests/test_limits.gd`**: Bordi, quote, cadute e rientri di tutte le piste: cio' che si vede deve essere cio' che si tocca. Uso: -s tests/test_limits.gd
 - **`tests/test_menu.gd`**: Percorre i menu come chi gioca: avanti, indietro, scelte che restano, gara e stanza che le ricevono. Il layout lo prova test_touch.
+- **`tests/test_motori.gd`**: Voci dei motori: una per kart, cicli chiusi, marce che non balbettano, giri che seguono la velocita'. Uso: -s tests/test_motori.gd
 - **`tests/test_touch.gd`**: Comandi a schermo: devono stare dentro lo schermo e rispondere a dita vere (eventi touch), a varie proporzioni.
+- **`tests/test_view.gd`**: Cio' che si vede in gara: guardare dietro, panna sulla visuale, avvisi, trasformazioni. Nulla di questo deve cambiare la simulazione. Uso: -s tests/test_view.gd
 - **`tests/update_test.gd`**: Una fase della prova di aggiornamento; la lancia tests/update_test.sh sul gioco esportato.
 - **`tests/check_generatori.py`**: Rigenera tutte le piste in una copia e controlla che data/tracks.json resti identico: scopre i ritocchi a mano che andrebbero persi. Uso: python3 tests/check_generatori.py
 - **`tests/net_test.sh`**: Tre copie del gioco in partita fra loro. $1 = pacchetti persi (0..1), $2 = ritardo in secondi
@@ -146,13 +180,15 @@ Generata da `python3 tools/mappa.py`: non modificarla a mano. Le funzioni che in
 
 ## `tools/` Strumenti
 
+- **`tools/make_trame.gd`**: Disegna le trame originali di terreno, strada, rocce e foglie in un'unica tavola: art/trame/trame.png (8 riquadri da 512). Uso: godot --headless --path . -s tools/make_trame.gd
 - **`tools/render_icon.gd`**: Converte gli SVG di tools/make_icon.py nei PNG richiesti da Android (icona adattiva + icona classica).
-- **`tools/make_audio.py`**: Sintetizza motore ed effetti in audio/*.wav (nessun campione di terzi). Le musiche sono in tools/make_music.py. Uso: python3 tools/make_audio.py
-- **`tools/make_aurora.py`**: Disegna "Nastro d'Aurora", la pista sospesa originale: un nastro senza bordi, tutto curve, che passa sotto se stesso. Uso: python3 tools/make_aurora.py
+- **`tools/make_audio.py`**: Sintetizza gli effetti in audio/*.wav (nessun campione di terzi). I motori sono in tools/make_motori.py. Le musiche sono in tools/make_music.py. Uso: python3 tools/make_audio.py
+- **`tools/make_aurora.py`**: Disegna "Nastro d'Aurora", la pista sospesa originale: un nastro senza bordi, con rettilinei e curve larghe, che passa sotto se stesso. Uso: python3 tools/make_aurora.py
 - **`tools/make_circuiti.py`**: Converte i tracciati reali di Spa e Shanghai nel formato di data/tracks.json. Uso: python3 tools/make_circuiti.py
-- **`tools/make_curve.py`**: Rende tortuose le otto piste originali: aggiunge serpentine e tornanti ai tratti dolci di tools/piste_base.json. Uso: python3 tools/make_curve.py, poi tests/find_shortcuts.gd
+- **`tools/make_curve.py`**: Costruisce le otto piste originali dal disegno in tools/piste_base.json: rettilinei uniti da curve di raggio scelto. Uso: python3 tools/make_curve.py, poi tests/find_shortcuts.gd
 - **`tools/make_icon.py`**: Disegna l'icona del gioco (SVG) in art/icona/. Poi tools/render_icon.gd la converte nei PNG per Android.
 - **`tools/make_montecarlo.py`**: Converte il tracciato reale di Monaco nel formato di data/tracks.json (pista "montecarlo"). Uso: python3 tools/make_montecarlo.py
+- **`tools/make_motori.py`**: Sintetizza la voce di ogni kart da data/motori.json in audio/motori/<kart>_{basso,alto}.wav (nessun campione di terzi). Uso: python3 tools/make_motori.py [kart...]
 - **`tools/make_music.py`**: Compone e sintetizza le musiche di gara in audio/musica_*.wav, piu' i suoni di caduta e lanterne. Uso: python3 tools/make_music.py [brano...]
 - **`tools/make_roster.py`**: Scrive data/characters.json e data/karts.json. Uso: python3 tools/make_roster.py (poi i JSON si possono ritoccare a mano).
 - **`tools/mappa.py`**: Scrive docs/MAPPA.md: per ogni script a cosa serve e quali funzioni offre. Uso: python3 tools/mappa.py [--controlla]

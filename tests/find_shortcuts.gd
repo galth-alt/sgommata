@@ -18,7 +18,7 @@ func _init() -> void:
 				var b := t.make_branch(a / 100.0, (a + w) / 100.0, "taglio", false)
 				var gain := b.span - b.length
 				var ratio := b.length / b.span
-				if ratio > 0.8 or ratio < 0.5 or gain < score or gain > 130.0 or not bends(b) or not ok(t, t.make_branch(a / 100.0, (a + w) / 100.0, "taglio")):
+				if ratio > 0.8 or ratio < 0.6 or gain < score or gain > 130.0 or not bends(b) or not ok(t, t.make_branch(a / 100.0, (a + w) / 100.0, "taglio")):
 					continue
 				score = gain
 				best = {"from": a / 100.0, "to": (a + w) / 100.0, "surface": "taglio"}

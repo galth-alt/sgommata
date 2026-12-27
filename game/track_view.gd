@@ -11,6 +11,8 @@ var things := {} ## tipo -> nodi riusati
 var bridge_decks: Array[PackedVector3Array] = []
 var bridge_piers: Array[Vector3] = []
 var grid: RoadGrid
+const WALL := 0.85 ## il centro del kart si ferma a limit: il muretto sta mezzo kart piu' in la', cosi' la fiancata lo tocca senza entrarci
+const KERB := 1.0 / 95.0 ## curvatura da cui compare il cordolo
 const CHUNK := 40 ## la strada e' divisa in tratti: quelli fuori inquadratura non si disegnano
 
 func build(w: RaceWorld) -> void:
@@ -22,6 +24,7 @@ func build(w: RaceWorld) -> void:
 	for p in t.main.pts:
 		floor_y = minf(floor_y, p.y)
 	floor_y -= 46.0 if t.open else 0.6
+	Materia.sky(look)
 	_environment(look)
 	var ground := MeshInstance3D.new()
 	var pm := PlaneMesh.new()
@@ -37,8 +40,8 @@ func build(w: RaceWorld) -> void:
 	ground.position.z = center.y
 	ground.mesh = pm
 	var volcano: bool = look.scenario == "rocce"
-	ground.material_override = LandscapeGround.terrain(Color("32232e") if volcano else Color(look.suolo))
-	road_mat = Shaders.make(Aurora.ROAD if t.open else Shaders.ROAD, Color.WHITE)
+	ground.material_override = Materia.terrain(Color("32232e") if volcano else Color(look.suolo), look.scenario)
+	road_mat = Shaders.make(Aurora.ROAD, Color.WHITE) if t.open else Materia.make(Materia.ROAD)
 	if t.open:
 		ground.material_override = Shaders.make(Aurora.CLOUDS, Color("17405a"), false)
 	road_mat.set_shader_parameter("cracks", 1.0 if volcano else 0.0)
@@ -46,12 +49,13 @@ func build(w: RaceWorld) -> void:
 	if look.scenario in ["scogli", "porto"]:
 		ground.material_override = LandscapeGround.water()
 	add_child(ground)
-	_strip(0, Color(look.strada), Color(look.suolo).lightened(0.12), Color(look.bordo))
+	var soil := Materia.di(Color(look.suolo), Materia.ground(look.scenario)) # l'alfa dice di che materia e' fatto
+	_strip(0, Materia.di(Color(look.strada), Materia.ROADS.get(t.data.surface, Materia.ASFALTO)), soil.lightened(0.12), Color(look.bordo))
 	for b in t.branches.size():
-		_strip(b + 1, Color(look.suolo).lerp(Color(look.strada), 0.3).lightened(0.04), Color(look.suolo), Color(look.suolo).darkened(0.12)) # stesso colore del terreno: non deve farsi notare
+		_strip(b + 1, Materia.di(Color(look.suolo).lerp(Color(look.strada), 0.3).lightened(0.04), soil.a8), soil, soil.darkened(0.12)) # stesso colore del terreno: non deve farsi notare
 	add_child(Hideout.build(t, grid, look.scenario))
 	for r: Dictionary in t.ramps:
-		_patch(r.s - r.len, r.len, 0.0, t.main.half, Color("30d060"), 6)
+		add_child(Luci.ramp(t, r.s - r.len, r.len, t.main.half - 0.3))
 	for p: Dictionary in (t.pads if Catalog.phys.free_boosts else []):
 		_patch(p.s, p.len, p.lat, p.w, Color("19c0ff"), 3)
 	_patch(-1.0, 2.0, 0.0, t.main.half, Color.WHITE, 1)
@@ -82,6 +86,8 @@ func build(w: RaceWorld) -> void:
 	landscape.name = "Landscape"
 	add_child(landscape)
 	landscape.build(world.track, floor_y, int(Settings.v.quality), grid)
+	if not t.open:
+		add_child(Raggi.build(landscape, (get_node("Sole") as Node3D).basis.z, look, clampi(int(Settings.v.quality), 0, 2)))
 	for b: Dictionary in w.items.boxes:
 		var m := ItemArt.box()
 		add_child(m)
@@ -98,39 +104,54 @@ static func mat(c: Color, vertex := false) -> StandardMaterial3D:
 	return m
 
 func _environment(look: Dictionary) -> void:
-	var sky := ProceduralSkyMaterial.new()
-	sky.sky_top_color = Color(look.cielo)
-	sky.sky_horizon_color = Color(look.orizzonte)
-	sky.ground_horizon_color = Color(look.orizzonte)
-	sky.ground_bottom_color = Color(look.suolo)
+	var sun := DirectionalLight3D.new()
+	sun.name = "Sole"
+	sun.rotation_degrees = Vector3(look.sole[0], look.sole[1], 0)
 	var e := Environment.new()
 	e.background_mode = Environment.BG_SKY
-	e.sky = Sky.new()
-	e.sky.sky_material = Aurora.sky(look) if world.track.open else sky
+	if world.track.open:
+		e.sky = Sky.new()
+		e.sky.sky_material = Aurora.sky(look)
+	else:
+		var clouds := Cielo.new()
+		add_child(clouds)
+		e.sky = clouds.build(look, sun.basis.z, clampi(int(Settings.v.quality), 0, 2))
+	e.fog_sky_affect = 0.0 # la foschia all'orizzonte e' gia' nel cielo: qui coprirebbe nuvole e stelle
+	e.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
 	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	e.ambient_light_color = Color(look.orizzonte).lerp(Color.WHITE, 0.5)
-	e.ambient_light_energy = 0.55
+	var day := Color(look.orizzonte).get_luminance()
+	e.ambient_light_color = Color(look.orizzonte).lerp(Color(look.cielo), 0.35).lerp(Color.WHITE, 0.25) # le ombre prendono il colore del cielo
+	e.ambient_light_energy = lerpf(0.66, 0.36, smoothstep(0.2, 0.8, day))
 	e.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	e.fog_enabled = true
 	e.fog_light_color = Color(look.orizzonte)
-	e.fog_density = look.nebbia
+	e.fog_density = float(look.nebbia) * 0.72
 	if int(Settings.v.quality) > 0: # bagliore attorno a lava, neon, fiamme
 		e.glow_enabled = true
-		e.glow_intensity = 0.7
-		e.glow_strength = 1.0
-		e.glow_bloom = 0.02
-		e.glow_hdr_threshold = 1.05
-		e.glow_blend_mode = Environment.GLOW_BLEND_MODE_ADDITIVE
+		e.glow_intensity = 0.85
+		e.glow_strength = 0.95
+		e.glow_bloom = 0.0
+		e.glow_hdr_threshold = 1.22 # sopra il bianco in pieno sole: muretti e neve non devono sbavare
+		e.glow_hdr_scale = 1.6
+		e.glow_blend_mode = Environment.GLOW_BLEND_MODE_SCREEN
+		for i in 7: # alone stretto attorno alla luce, poco velo largo
+			e.set_glow_level(i, [0.0, 0.9, 1.0, 0.55, 0.2, 0.0, 0.0][i])
 	var we := WorldEnvironment.new()
 	we.environment = e
 	add_child(we)
-	var sun := DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(look.sole[0], look.sole[1], 0)
 	sun.light_color = Color(look.luce)
-	sun.light_energy = 1.1
+	sun.light_energy = lerpf(1.25, 1.12, smoothstep(0.2, 0.8, day))
 	sun.shadow_enabled = int(Settings.v.quality) > 0
-	sun.directional_shadow_max_distance = 70.0
+	var fine := int(Settings.v.quality) == 2
+	RenderingServer.directional_shadow_atlas_set_size(4096 if fine else 2048, true)
+	RenderingServer.directional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_SOFT_LOW)
+	# una passata sola, senza fasce: niente giunture che si muovono sulla strada, e meta' del lavoro
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
+	sun.directional_shadow_max_distance = 92.0 if fine else 60.0
+	sun.directional_shadow_fade_start = 0.92
+	sun.shadow_bias = 0.05
+	sun.shadow_normal_bias = 1.0
+	sun.shadow_blur = 0.7
 	add_child(sun)
 
 ## Vero se sotto p, ben piu' in basso, passa un'altra strada.
@@ -169,6 +190,7 @@ func _strip(index: int, road: Color, side: Color, edge: Color) -> void:
 	for i in st.n:
 		bridge.append(_bridge(st.pts[i], st))
 	var piers := MeshKit.new()
+	var neon := Materia.di(edge, 24) if world.track.data.look.scenario == "fabbrica" and index == 0 else Color.WHITE # orlo luminoso del muretto
 	var segment := PackedVector3Array()
 	for i in last:
 		if i > 0 and i % CHUNK == 0:
@@ -187,7 +209,7 @@ func _strip(index: int, road: Color, side: Color, edge: Color) -> void:
 			if segment.is_empty(): segment.append(a)
 			segment.append(b)
 			var under := Vector3(0, -1.3, 0)
-			quad(g, a + under, b + under, ra, rb, -st.limit - 0.5, st.limit + 0.5, side.darkened(0.35))
+			quad(g, a + under, b + under, ra, rb, -st.limit - WALL, st.limit + WALL, side.darkened(0.35))
 			if i % 10 == 0 or not bridge[st.wrap_i(i - 1)]:
 				_bridge_pier(piers, a, side.darkened(0.2))
 		elif not segment.is_empty():
@@ -195,31 +217,45 @@ func _strip(index: int, road: Color, side: Color, edge: Color) -> void:
 			segment = PackedVector3Array()
 		if onto: # il taglio si disegna a fasce, solo dove e' uscito dalla strada: niente strisce che ne tradiscano l'ingresso
 			for band in 8:
-				var l0 := lerpf(-st.limit, st.limit, band / 8.0)
-				var l1 := lerpf(-st.limit, st.limit, (band + 1) / 8.0)
+				var l0 := lerpf(-st.limit, st.limit, band / 8.0) - (WALL if band == 0 else 0.0)
+				var l1 := lerpf(-st.limit, st.limit, (band + 1) / 8.0) + (WALL if band == 7 else 0.0)
 				if not grid.near(0, (a + b) * 0.5 + ra * (l0 + l1) * 0.5, onto.limit - 0.7, -3.0, 3.0):
 					quad(g, a, b, ra, rb, l0, l1, c if band in [2, 3, 4, 5] else c.lerp(side, 0.6))
 		else:
 			quad(g, a, b, ra, rb, -st.half + 0.5, st.half - 0.5, c)
 		for s: float in [-1.0, 1.0]:
 			if not onto:
-				quad(g, a, b, ra, rb, s * (st.half - 0.5), s * st.half, edge if i / 2 % 2 == 0 else edge.darkened(0.45))
-				quad(g, a, b, ra, rb, s * st.half, s * st.limit, side)
-			var pa := a + ra * s * (st.limit + 0.5)
-			var pb := b + rb * s * (st.limit + 0.5)
-			var open := false
-			if onto:
-				open = grid.near(0, pa, onto.limit + 1.0, -3.0, 3.0)
-			else:
-				for br in range(1, grid.strips.size()):
-					open = open or grid.near(br, pa, grid.strips[br].limit + 1.0, -3.0, 3.0)
+				var bend := false
+				for q in range(-6, 7, 3):
+					bend = bend or absf(st.curv[st.wrap_i(i + q)]) > KERB
+				bend = bend and not world.track.open # sulla pista sospesa il bordo e' sempre una riga di luce: segna il vuoto
+				if bend: # cordolo vero, a dorso arrotondato: solo in curva, dove serve a leggere il bordo
+					var kc := (Color("d8433b") if edge.s < 0.15 else edge) if i % 2 == 0 else Color("f6f3ec")
+					var rail := [Vector2(-0.55, 0.0), Vector2(-0.36, 0.07), Vector2(-0.02, 0.08), Vector2(0.14, 0.0)]
+					for q in 3:
+						var r0: Vector2 = rail[q]; var r1: Vector2 = rail[q + 1]
+						tri4(g, a + ra * s * (st.half + r0.x) + Vector3.UP * r0.y, a + ra * s * (st.half + r1.x) + Vector3.UP * r1.y, b + rb * s * (st.half + r1.x) + Vector3.UP * r1.y, b + rb * s * (st.half + r0.x) + Vector3.UP * r0.y, kc)
+				else:
+					quad(g, a, b, ra, rb, s * (st.half - 0.5), s * (st.half - (0.0 if world.track.open else 0.18)), edge)
+				if not world.track.open:
+					quad(g, a, b, ra, rb, s * (st.half - (0.55 if bend else 0.18)), s * st.half, c)
+				quad(g, a, b, ra, rb, s * st.half, s * (st.limit + (0.0 if world.track.open else WALL)), side)
+			var pa := a + ra * s * (st.limit + WALL)
+			var pb := b + rb * s * (st.limit + WALL)
+			var open := not world.track.walled(index - 1, i, s)
 			if world.track.open: # niente muretti: solo lo spessore del nastro
 				tri4(g, a + ra * s * st.limit, b + rb * s * st.limit, b + rb * s * st.limit * 0.9 - Vector3(0, 0.9, 0), a + ra * s * st.limit * 0.9 - Vector3(0, 0.9, 0), edge.darkened(0.35))
 				continue
 			if not open:
 				var up := Vector3(0, 0.5 if onto else 0.9, 0)
 				var wc := edge if onto or i / 3 % 2 == 0 else Color("f4f4f4")
-				tri4(g, pa, pb, pb + up, pa + up, wc)
+				if onto:
+					tri4(g, pa, pb, pb + up, pa + up, wc)
+				else: # barriera con piede inclinato, cima e retro
+					var rail := [Vector2(0, 0), Vector2(0.1, 0.3), Vector2(0.14, 0.86), Vector2(0.2, 0.92), Vector2(0.3, 0.92), Vector2(0.34, -0.1)]
+					for q in 5:
+						var r0: Vector2 = rail[q]; var r1: Vector2 = rail[q + 1]
+						tri4(g, pa + ra * s * r0.x + Vector3.UP * r0.y, pb + rb * s * r0.x + Vector3.UP * r0.y, pb + rb * s * r1.x + Vector3.UP * r1.y, pa + ra * s * r1.x + Vector3.UP * r1.y, neon if q in [2, 3] and neon.a < 1.0 else (wc.darkened(0.2) if q == 0 else wc))
 			if deck:
 				var under := Vector3(0, -1.3, 0)
 				tri4(g, pa, pb, pb + under, pa + under, side.darkened(0.28))
@@ -230,7 +266,7 @@ func _strip(index: int, road: Color, side: Color, edge: Color) -> void:
 			quad(g, a + Vector3(0, 0.02, 0), b + Vector3(0, 0.02, 0), ra, rb, -0.12, 0.12, Color(1, 1, 1))
 	if not segment.is_empty(): bridge_decks.append(segment)
 	if not piers.idx.is_empty():
-		var supports := piers.node(MeshKit.matte())
+		var supports := piers.node(Materia.scene())
 		supports.name = "ViaductSupports"
 		add_child(supports)
 	_commit(g)
@@ -262,21 +298,30 @@ func _near_road(p: Vector3, d: float) -> bool:
 				return true
 	return false
 
-func update_items(list: Array, time: float) -> void:
+func update_items(list: Array, time: float, dt := 0.016) -> void:
 	for i in boxes.size():
 		ItemArt.update_box(boxes[i], world.items.boxes[i].pos, world.items.boxes[i].wait <= 0.0, time, i)
 	var used := {}
 	for t: Dictionary in list:
+		var id: String = Catalog.items[t.kind].id
 		if not things.has(t.kind):
 			things[t.kind] = []
 		var pool: Array = things[t.kind]
 		var n: int = used.get(t.kind, 0)
 		if n >= pool.size():
-			pool.append(ItemArt.thing(Catalog.items[t.kind].id))
+			pool.append(ItemArt.thing(id))
 			add_child(pool[-1])
-		pool[n].visible = true
-		pool[n].position = t.pos
-		pool[n].rotation.y = time * 9.0 if Catalog.items[t.kind].uso != "trappola" else 0.0
+		var node: Node3D = pool[n]
+		var same: bool = node.visible and node.get_meta("id", -1) == t.id
+		if not same: # un modello riusato riparte dritto
+			node.rotation = Vector3.ZERO
+			node.position = t.pos
+			node.set_meta("id", t.id)
+		node.visible = true
+		var goal: Vector3 = t.pos
+		var old := node.position
+		node.position = old.lerp(goal, 1.0 - exp(-45.0 * dt)) if same and old.distance_to(goal) < 4.0 else goal
+		ItemArt.animate(node, id, t, node.position - old, time)
 		used[t.kind] = n + 1
 	for k: int in things:
 		for i in range(used.get(k, 0), things[k].size()):
@@ -291,7 +336,7 @@ func _lights(o: Vector3, r: Vector3, f: Vector3) -> void:
 	k.blob(o + Vector3(0, 4.75, 0), Vector3(4.6, 1.5, 0.7), Color("1c1a28"), 0.3, face, 20, 10)
 	for x: float in [-1.6, 1.6]:
 		k.tube(o + r * x + Vector3(0, 5.3, 0), o + r * x + Vector3(0, 5.7, 0), 0.08, 0.08, Color("8a8a96"), 8)
-	add_child(k.node(MeshKit.matte()))
+	add_child(k.node(Materia.scene()))
 	for i in 3:
 		var m := StandardMaterial3D.new()
 		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -350,7 +395,7 @@ func _gantry() -> void:
 					k.quad(a, d, d + up, a + up, c)
 	k.blob(o + Vector3(0, 7.45, 0), Vector3(hw * 2, 0.24, 0.5), edge, 0.3, b)
 	k.blob(o + Vector3(0, 5.42, 0), Vector3(hw * 2, 0.24, 0.5), edge, 0.3, b)
-	add_child(k.node(MeshKit.matte()))
+	add_child(k.node(Materia.scene()))
 	_lights(o, r, f)
 
 ## Frecce luminose all'esterno delle curve strette.
@@ -387,5 +432,5 @@ func _arrows() -> void:
 				else:
 					g.quad(a, tip, tip + w, a + w, Color("ffc93c"))
 	if not k.idx.is_empty():
-		add_child(k.node(MeshKit.matte()))
+		add_child(k.node(Materia.scene()))
 		add_child(g.node(MeshKit.glow()))

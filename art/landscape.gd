@@ -54,7 +54,7 @@ func build(t: TrackPath, y: float, q: int, g: RoadGrid = null) -> void:
 		var relief_node := MeshInstance3D.new()
 		relief_node.name = "CourseRelief"
 		relief_node.mesh = relief.mesh
-		relief_node.material_override = LandscapeGround.terrain(scenery_color, true)
+		relief_node.material_override = Materia.terrain(scenery_color, track.data.look.scenario, true)
 		relief_node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(relief_node)
 	_landmarks(profiles[track.data.id].get("simboli", []))
@@ -105,6 +105,7 @@ func build(t: TrackPath, y: float, q: int, g: RoadGrid = null) -> void:
 						_terrace(candidate, raise, radius - 1.2, platform_bottom)
 					break
 	_flush()
+	add_child(Prato.build(self))
 	set_meta("decorations", placements.size())
 	set_meta("triangles", total_triangles)
 
@@ -175,7 +176,7 @@ func _terrace(p: Vector3, h: float, r: float, bottom: float) -> void:
 	const KEY := "terrain_support"
 	if not models.has(KEY):
 		var m := MeshKit.new()
-		m.lathe([Vector2(0, 0), Vector2(1.0, 0), Vector2(0.96, 0.35), Vector2(0.86, 0.94), Vector2(0.74, 1), Vector2(0, 1)], scenery_color.darkened(0.05), Transform3D.IDENTITY, 12)
+		m.lathe([Vector2(0, 0), Vector2(1.0, 0), Vector2(0.96, 0.35), Vector2(0.86, 0.94), Vector2(0.74, 1), Vector2(0, 1)], Materia.di(scenery_color.darkened(0.05), Materia.ground(track.data.look.scenario)), Transform3D.IDENTITY, 12)
 		models[KEY] = { "body": m, "light": MeshKit.new(), "small": false }
 	var depth := 3.0 if track.data.id == "scogliera_azzurra" else 0.0
 	_queue(models[KEY], Transform3D(Basis.IDENTITY.scaled_local(Vector3(r, h + depth, r)), Vector3(p.x, bottom - depth, p.z)))
@@ -204,7 +205,7 @@ func _flush() -> void:
 	WorkerThreadPool.wait_for_group_task_completion(job)
 	for id: String in blocks:
 		var b: Dictionary = blocks[id]
-		var node: MeshInstance3D = b.kit.node(MeshKit.glow() if b.group == "luci" else MeshKit.matte())
+		var node: MeshInstance3D = b.kit.node((Materia.make(Materia.MAGMA) if track.data.look.scenario == "rocce" else MeshKit.glow()) if b.group == "luci" else Materia.scene())
 		node.name = id
 		var shadow: bool = quality > 0 and b.group == "grandi" or quality == 2 and b.group == "piccoli"
 		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadow else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -233,11 +234,11 @@ func _island() -> void:
 		rings.append(ring)
 	for i in 64:
 		var n := (i + 1) % 64
-		kit.quad(rings[0][i], rings[0][n], rings[1][n], rings[1][i], Color("cdb88e"))
-		kit.quad(rings[1][i], rings[1][n], rings[2][n], rings[2][i], Color("f2d9a0"))
+		kit.quad(rings[0][i], rings[0][n], rings[1][n], rings[1][i], Materia.di(Color("cdb88e"), Materia.SABBIA))
+		kit.quad(rings[1][i], rings[1][n], rings[2][n], rings[2][i], Materia.di(Color("f2d9a0"), Materia.SABBIA))
 		kit.tri(Vector3(center.x, floor_y + 0.02, center.y), rings[2][i], rings[2][n], scenery_color)
-	var beach := kit.node(MeshKit.matte())
-	beach.material_override = LandscapeGround.terrain(scenery_color, true)
+	var beach := kit.node(Materia.scene())
+	beach.material_override = Materia.terrain(scenery_color, track.data.look.scenario, true)
 	beach.name = "CoastalIsland"
 	beach.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(beach)

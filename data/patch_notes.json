@@ -1,5 +1,26 @@
 [
  {
+  "versione": "0.10.0",
+  "data": "2026-12-27",
+  "titolo": "Grafica nuova, oggetti nuovi e 1000 cc",
+  "novita": [
+   "Grafica rifatta: superfici più ricche, erba, nuvole, ombre, raggi di sole, luci che brillano, scintille e segni delle gomme",
+   "Due cilindrate nuove: 500 e 1000 cc",
+   "Ogni kart ha la sua voce: motori rifatti da capo, con marce e giri",
+   "La panna della Torta in faccia ora copre quasi tutto lo schermo",
+   "Il gioco usa molta meno memoria",
+   "Quattro oggetti nuovi: la Girandola insegue chi è in testa, la Gazzosa ti porta avanti da sola, la Discosfera ti rende invulnerabile, la Torta in faccia sporca la visuale agli avversari davanti",
+   "Tutti gli altri oggetti ridisegnati, con icone, effetti e suoni nuovi: Peperino, Tris piccante, Peperino d'oro, Saponetta, Copertone, Calabrone, Bolla, Temporale",
+   "Chi è indietro trova gli oggetti più forti; chi è in testa riceve un avviso prima di essere colpito",
+   "Pulsante per guardare dietro: tienilo premuto, lascialo per tornare subito avanti",
+   "Nastro d'Aurora: non si cade più con mezzo kart ancora sulla strada",
+   "Nove piste ridisegnate con più rettilinei e curve più varie (Montecarlo, Spa e Shanghai restano com'erano)",
+   "Via i muri invisibili e gli strattoni agli imbocchi delle scorciatoie",
+   "Dal menu si torna alla schermata iniziale, e il tasto indietro del telefono torna di una schermata alla volta",
+   "Gli oggetti lanciati non attraversano più i kart a tutta velocità"
+  ]
+ },
+ {
   "versione": "0.9.0",
   "data": "2026-12-27",
   "titolo": "Curve, stelle e semafori",

@@ -21,6 +21,7 @@ var bar: ProgressBar
 var popup: Control
 var mode := "controllo" ## cosa fa il pulsante AGGIORNA: controllo, nuova, apk, scarica
 var _t := 0.0
+var reopen := false ## aggiornato dopo aver gia' giocato: le classi vecchie sono in memoria, serve riaprire il gioco
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
@@ -75,6 +76,9 @@ func _notification(what: int) -> void:
 # ---------- pulsanti ----------
 
 func _play() -> void:
+	if reopen:
+		get_tree().quit()
+		return
 	Updater.begin("gioco") # main.gd lo azzera quando il menu e' aperto
 	get_tree().change_scene_to_file("res://game/main.tscn")
 
@@ -131,6 +135,11 @@ func _finished(error: String) -> void:
 	mode = "controllo"
 	update.text = "CONTROLLA AGGIORNAMENTI"
 	status.text = "Aggiornato!"
+	if get_tree().root.has_meta("gioco_aperto"):
+		reopen = true
+		update.disabled = true
+		play.text = "CHIUDI IL GIOCO"
+		status.text = "Aggiornato! Chiudi e riapri Sgommata! per usare la versione nuova."
 	version.text = "Versione " + Updater.current_version()
 	show_news()
 
@@ -168,7 +177,7 @@ func show_news() -> void:
 		var gap := Control.new()
 		gap.custom_minimum_size.y = 14
 		list.add_child(gap)
-	v.add_child(_button("OK, SI CORRE!", 66, 30, YELLOW, INK, _close_news))
+	v.add_child(_button("OK" if reopen else "OK, SI CORRE!", 66, 30, YELLOW, INK, _close_news))
 
 func _close_news() -> void:
 	if not is_instance_valid(popup):

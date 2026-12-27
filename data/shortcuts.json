@@ -1,58 +1,58 @@
 {
  "bosco_lucciole": [
   {
-   "from": 0.33,
+   "from": 0.54,
    "surface": "taglio",
-   "to": 0.47
+   "to": 0.71
   }
  ],
  "canyon_rosso": [
   {
-   "from": 0.74,
-   "surface": "taglio",
-   "to": 0.9
-  }
- ],
- "corso_tramonto": [
-  {
-   "from": 0.65,
-   "surface": "taglio",
-   "to": 0.82
-  }
- ],
- "cuore_vulcano": [
-  {
-   "from": 0.59,
-   "surface": "taglio",
-   "to": 0.75
-  }
- ],
- "fabbrica_neon": [
-  {
-   "from": 0.54,
+   "from": 0.51,
    "surface": "taglio",
    "to": 0.66
   }
  ],
+ "corso_tramonto": [
+  {
+   "from": 0.21,
+   "surface": "taglio",
+   "to": 0.37
+  }
+ ],
+ "cuore_vulcano": [
+  {
+   "from": 0.17,
+   "surface": "taglio",
+   "to": 0.32
+  }
+ ],
+ "fabbrica_neon": [
+  {
+   "from": 0.3,
+   "surface": "taglio",
+   "to": 0.53
+  }
+ ],
  "rovine_perdute": [
   {
-   "from": 0.72,
+   "from": 0.58,
    "surface": "taglio",
-   "to": 0.85
+   "to": 0.8
   }
  ],
  "scogliera_azzurra": [
   {
-   "from": 0.63,
+   "from": 0.78,
    "surface": "taglio",
-   "to": 0.73
+   "to": 0.93
   }
  ],
  "vetta_cristallo": [
   {
-   "from": 0.5,
+   "from": 0.53,
    "surface": "taglio",
-   "to": 0.6
+   "to": 0.66
   }
  ]
 }

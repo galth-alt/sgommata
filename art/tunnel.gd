@@ -32,6 +32,6 @@ static func build(t: TrackPath, at: float, to: float, floor_y: float) -> Node3D:
 			LandscapeModels.box(k, p + r * s * (w + 0.7) + Vector3.UP * 3.0, Vector3(1.5, HEIGHT + 3.0, 1.2), Color("f7efdf"), yaw)
 	var root := Node3D.new()
 	root.name = "Tunnel"
-	root.add_child(k.node(MeshKit.matte()))
+	root.add_child(k.node(Materia.scene()))
 	root.add_child(g.node(MeshKit.glow()))
 	return root

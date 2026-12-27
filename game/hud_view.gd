@@ -17,6 +17,7 @@ var flash := Color(1, 1, 1, 0)
 var _t := 0.0
 const ROW_TOP := 212.0
 const ROW := 31.0
+var threat := {} ## {id, near}: oggetto che sta puntando chi gioca
 var names: Array[String] = []
 var row_y := PackedFloat32Array() ## dove sta ora la riga di ogni kart
 const MAP := Vector2(230, 170)
@@ -138,7 +139,10 @@ func _draw() -> void:
 	# posizione
 	var cols: Array[Color] = [Color("ffd23f"), Color("dfe6f2"), Color("e79a5b")]
 	var c := cols[rank - 1] if rank >= 1 and rank <= 3 else Color("8fd0ff")
-	words("%d°" % rank, Vector2(48, 190 + pop * 8.0), int(104 + pop * 46.0), c, 20)
+	# si ingrandisce il disegno, non il carattere: ogni misura di carattere usata resta in memoria per sempre
+	draw_set_transform(Vector2(48, 190 + pop * 8.0), 0.0, Vector2.ONE * (1.0 + pop * 46.0 / 104.0))
+	words("%d°" % rank, Vector2.ZERO, 104, c, 20)
+	draw_set_transform(Vector2.ZERO)
 	words("/%d" % w.karts.size(), Vector2(150 + pop * 30.0, 190), 36, Color.WHITE, 10)
 	if Settings.v.standings:
 		_draw_standings()
@@ -149,7 +153,21 @@ func _draw() -> void:
 			_dot(i, 7)
 	_dot(race.mine, 11)
 	draw_set_transform(Vector2.ZERO)
+	_draw_threat()
 	_draw_lights()
+
+## Avviso di pericolo: icona, freccia verso il basso (arriva da dietro) e anello che pulsa piu' in fretta quando e' vicino.
+func _draw_threat() -> void:
+	if threat.is_empty():
+		return
+	var near: float = threat.near
+	var beat := 0.5 + 0.5 * sin(_t * lerpf(8.0, 26.0, near))
+	var p := Vector2(size.x * 0.5, 146.0)
+	var r := 38.0 + beat * 6.0 * near
+	draw_circle(p, r + 9.0, Color(0.95, 0.12, 0.2, 0.35 + 0.45 * beat))
+	draw_circle(p, r, Color(0.08, 0.05, 0.14, 0.85))
+	draw_arc(p, r + 9.0, -PI / 2, -PI / 2 + TAU * near, 40, Color("ffd23f"), 6.0, true)
+	ItemIcons.draw(self, threat.id, p, 27.0)
 
 ## Semaforo: tre rosse una alla volta, poi tutte verdi; resta un secondo dopo il via e sale fuori dallo schermo.
 func _draw_lights() -> void:

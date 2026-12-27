@@ -3,6 +3,9 @@ extends RefCounted
 ## Modelli del paesaggio costruiti dal codice (case, alberi, rocce, cristalli...). make(tipo, variante) restituisce {body, light}: forma opaca e forma luminosa (MeshKit).
 
 static func box(k: MeshKit, p: Vector3, s: Vector3, c: Color, yaw := 0.0) -> void:
+	if minf(s.x, minf(s.y, s.z)) > 1.0:
+		Forme.block(k, p, s, c, yaw)
+		return
 	var b := Basis(Vector3.UP, yaw)
 	var v: Array[Vector3] = []
 	for n in 8:
@@ -32,16 +35,16 @@ static func tree(k: MeshKit, p: Vector3, h: float, r: float, palette: Array, pin
 	if pine:
 		for i in 4:
 			var width := r * (1.0 - i * 0.19)
-			col(k, p + Vector3(0, h * (0.14 + i * 0.18), 0), h * 0.42, width, 0.06, palette[1 + i % 2], 12)
-			if palette.size() > 3:
-				col(k, p + Vector3(0, h * (0.22 + i * 0.18), 0), h * 0.33, width * 0.79, 0.04, palette[3], 12)
+			var leaf := Color(palette[1 + i % 2])
+			var tip := Color(palette[3]) if palette.size() > 3 else leaf.lightened(0.16)
+			Forme.tier(k, p + Vector3(0, h * (0.16 + i * 0.19), 0), width, h * 0.36, leaf.lerp(tip, 0.45) if palette.size() > 3 else leaf, tip, 8 - i, i * 1.1 + p.x)
 	else:
 		for i in 5:
 			var a := TAU * i / 5
 			var tip := p + Vector3(cos(a) * r * 0.62, h * 0.65 + 0.12 * i, sin(a) * r * 0.62)
 			k.tube(p + Vector3(0, h * 0.28, 0), tip, r * 0.1, r * 0.045, Color(palette[0]), 7)
-			ball(k, tip + Vector3.UP * h * 0.15, Vector3(r * 1.35, h * 0.48, r * 1.32), palette[1 + i % 2])
-		ball(k, p + Vector3.UP * h * 0.92, Vector3(r * 1.45, h * 0.48, r * 1.38), palette[2])
+			Forme.foliage(k, tip + Vector3.UP * h * 0.15, Vector3(r * 1.35, h * 0.48, r * 1.32), Color(palette[1 + i % 2]), 9, 6)
+		Forme.foliage(k, p + Vector3.UP * h * 0.92, Vector3(r * 1.5, h * 0.48, r * 1.44), Color(palette[2]), 10, 6)
 
 static func window(k: MeshKit, p: Vector3, s: float, yaw: float, warm: bool) -> void:
 	var b := Basis(Vector3.UP, yaw)
@@ -76,7 +79,7 @@ static func house(k: MeshKit, p: Vector3, w: float, d: float, floors: int, wall:
 
 static func crystal(k: MeshKit, g: MeshKit, p: Vector3, h: float, r: float, yaw: float) -> void:
 	var t := Transform3D(Basis(Vector3.UP, yaw), p)
-	k.lathe([Vector2(0, 0), Vector2(r, 0.15), Vector2(r, h * 0.73), Vector2(0, h)], Color("63cfea"), t, 5)
+	k.lathe([Vector2(0, 0), Vector2(r, 0.15), Vector2(r, h * 0.73), Vector2(0, h)], Materia.di(Color("63cfea"), Materia.VETRO), t, 5)
 	k.lathe([Vector2(0, h * 0.17), Vector2(r * 0.55, h * 0.19), Vector2(r * 0.55, h * 0.64), Vector2(0, h * 0.8)], Color("b9f4f9"), t, 5)
 	g.lathe([Vector2(0, h * 0.03), Vector2(r * 0.37, h * 0.1), Vector2(0, h * 0.3)], Color("8ce6ff"), t, 5)
 
@@ -89,7 +92,7 @@ static func mushroom(k: MeshKit, g: MeshKit, p: Vector3, h: float, r: float, tin
 		ball(g, p + Vector3(cos(a) * r * 0.45, h * 0.99, sin(a) * r * 0.45), Vector3.ONE * r * 0.25, "f5e3a8")
 
 static func rock(k: MeshKit, p: Vector3, s: Vector3, color: String, yaw := 0.0) -> void:
-	k.blob(p, s, Color(color), 1.2, Basis(Vector3.UP, yaw), 7, 4)
+	Forme.stone(k, p, s, Color(color), yaw, 7 if s.length() < 6.0 else 9, 4 if s.length() < 6.0 else 6)
 
 static func make(kind: String, variant: int) -> Dictionary:
 	var k := MeshKit.new()
@@ -165,15 +168,12 @@ static func make(kind: String, variant: int) -> Dictionary:
 		"palm":
 			var h := 6.2 + v
 			var a := Vector3(0, 0, 0); var b := Vector3(0.72, h, 0)
-			k.tube(a, b, 0.39, 0.19, Color("b28556"), 10)
-			for i in 8:
-				var p := a.lerp(b, 0.12 + i * 0.105)
-				col(k, p, 0.12, 0.36 - i * 0.018, 0.33 - i * 0.018, "d8af76")
-			for i in 7:
-				var ang := i * TAU / 7
-				var q := b + Vector3(cos(ang) * 2.1, -0.27, sin(ang) * 2.1)
-				k.blob(q, Vector3(4.0, 0.44, 0.92), Color("4b9d65" if i % 2 == 0 else "79bb64"), 0.85, Basis(Vector3.UP, -ang), 10, 6)
-			ball(k, b, Vector3.ONE * 0.9, "a88342")
+			Forme.trunk(k, a, b, Vector3(-0.35, 0, 0.12), 0.42, 0.2, Color("b98d5c"))
+			for i in 11:
+				var up := i % 3 # tre corone: ritte, distese, cadenti
+				Forme.frond(k, b, i * TAU / 11 + v, [3.1, 3.9, 3.5][up], 0.62, [1.5, 0.9, 0.2][up], [1.5, 2.1, 2.6][up], Color(["7fc060", "56a862", "3f8f58"][up]))
+			for i in 4:
+				ball(k, b + Vector3(cos(i * 1.7) * 0.32, -0.25, sin(i * 1.7) * 0.32), Vector3.ONE * 0.42, "8a5a34")
 		"beach":
 			col(k, Vector3.ZERO, 0.18, 2.8, 2.7, "eed0a1", 16)
 			for i in 2:
@@ -184,10 +184,9 @@ static func make(kind: String, variant: int) -> Dictionary:
 		"cliff", "sea_stack":
 			var h := 8.0 + v * 3 if kind == "cliff" else 16.0 + v * 5
 			var r := 6.8 if kind == "cliff" else 8.5
-			for i in 3:
-				var rr := r * (1.0 - i * 0.16)
-				col(k, Vector3(0, i * h / 3, 0), h * 0.36, rr, rr * 0.91, ["b6a08b", "d6b694", "e3d0a6"][i], 9 + v)
-			col(k, Vector3(0, h, 0), 0.52, r * 0.64, r * 0.61, "83bd75", 10)
+			Forme.crag(k, Vector3.ZERO, h, r, r * 0.66, ["b39c86", "cdae8c", "d9bf97", "c4a888", "e3d0a6"], 13 + v, 6, 0.15, Color("7db86d"))
+			for i in 4: # erba che trabocca dal ciglio
+				Forme.foliage(k, Vector3(cos(i * 1.6 + v) * r * 0.55, h + 0.1, sin(i * 1.6 + v) * r * 0.55), Vector3(r * 0.42, 1.0, r * 0.42), Color("6fae63"), 8, 5)
 			for i in 3:
 				rock(k, Vector3(cos(i * 2.3) * r * 0.63, 0.8, sin(i * 2.3) * r * 0.63), Vector3(2.8, 2.2, 3), "c4b29e", i)
 		"sailboat":
@@ -214,7 +213,7 @@ static func make(kind: String, variant: int) -> Dictionary:
 			for i in 6:
 				var a := i * TAU / 6
 				var p := Vector3(cos(a) * 1.0, 0.65, sin(a) * 1.0)
-				k.blob(p, Vector3(2.3, 0.23, 0.58), Color("5daa6d" if i % 2 else "82c98a"), 0.85, Basis(Vector3.UP, -a) * Basis(Vector3.FORWARD, 0.25), 8, 5)
+				Forme.frond(k, p * 0.15, a, 2.2, 0.42, 1.25, 0.9, Color("5daa6d" if i % 2 else "82c98a"), 5)
 			ball(k, Vector3(0, 0.4, 0), Vector3.ONE * 0.55, "d7bf6b")
 		"oak", "ancient_tree", "pine_dark", "snow_pine":
 			var h := (18.0 + v * 2 if kind == "ancient_tree" else 9.0 + v * 1.8)
@@ -259,14 +258,13 @@ static func make(kind: String, variant: int) -> Dictionary:
 			for i in 3:
 				var p := Vector3((i - 1) * 11, 0, 2.0 * float(i % 2))
 				var top := h * (1.0 - 0.17 * absf(float(i) - 1.0))
-				col(k, p, top, 15.0, 0.15, "7896ad", 7 + v)
-				col(k, p + Vector3.UP * top * 0.52, top * 0.48, 7.4, 0.05, "e0eef4", 7 + v)
+				Forme.crag(k, p, top, 15.0, 0.1, ["6d8aa3", "7896ad", "8aa7bb", "a3bccb"], 13 + v, 8, 0.2, Color.TRANSPARENT, 0.5)
 				rock(k, p + Vector3(1, 5, 7), Vector3(12, 10, 9), "a2bbcb", i)
 		"basalt", "basalt_group", "ridge", "vent", "lava_pool", "volcano":
 			if kind == "volcano":
 				var h := 40.0 + v * 9
-				k.lathe([Vector2(0, 0), Vector2(24, 0), Vector2(19, h * 0.25), Vector2(12, h * 0.65), Vector2(6.7, h), Vector2(4.4, h * 0.95)], Color("4d3543"), Transform3D.IDENTITY, 13)
-				col(g, Vector3(0, h * 0.94, 0), 0.18, 4.45, 4.2, "ffb43d", 14)
+				Forme.crag(k, Vector3.ZERO, h, 24.0, 6.4, ["3d2a35", "4d3543", "58404c", "463039"], 18, 8, 0.12)
+				col(g, Vector3(0, h * 1.01, 0), 0.3, 5.4, 5.0, "ffb43d", 14)
 				for i in 5:
 					var a := TAU * i / 5
 					var p := Vector3(cos(a) * 5.5, h * 0.98, sin(a) * 5.5)

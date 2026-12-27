@@ -2,10 +2,13 @@ class_name Sound
 extends Node
 ## Motore, effetti e musica. I volumi stanno nelle impostazioni.
 
-var engine := AudioStreamPlayer.new()
+var engine := EngineSound.new()
+var kart := "" ## di chi e' la voce del motore
 var skid := AudioStreamPlayer.new()
 var music := AudioStreamPlayer.new()
 var pool: Array[AudioStreamPlayer] = []
+var aura := AudioStreamPlayer.new() ## suono continuo di un potenziamento (Discosfera, Gazzosa)
+var _aura := ""
 var _n := 0
 var song := "musica_lava"
 static var _cache := {}
@@ -31,18 +34,17 @@ func hurry() -> void:
 	music.pitch_scale = 1.08
 
 func _ready() -> void:
-	for p: AudioStreamPlayer in [engine, skid, music]:
+	for p: AudioStreamPlayer in [skid, music, aura]:
 		add_child(p)
-	engine.stream = wav("motore", true)
+	engine.setup(kart)
+	add_child(engine)
 	skid.stream = wav("derapata", true)
 	music.stream = wav(song, true)
 	for i in 8:
 		var p := AudioStreamPlayer.new()
 		add_child(p)
 		pool.append(p)
-	engine.volume_db = -60
 	skid.volume_db = -60
-	engine.play()
 	skid.play()
 	music.play()
 
@@ -57,9 +59,20 @@ func play(id: String, vol := 1.0, pitch := 1.0) -> void:
 	p.pitch_scale = pitch
 	p.play()
 
+## Accende o cambia il suono continuo; "" lo spegne. ending = sta per finire: sale di tono.
+func power(id: String, ending := false) -> void:
+	if id != _aura:
+		_aura = id
+		if id == "":
+			aura.stop()
+		else:
+			aura.stream = wav(id, true)
+			aura.play()
+	if id != "":
+		aura.pitch_scale = 1.22 if ending else 1.0
+		aura.volume_db = linear_to_db(maxf(0.55 * Settings.v.vol_fx, 0.0001))
+
 func drive(dt: float, speed: float, vmax: float, slide: bool, on: bool) -> void:
-	var f := clampf(absf(speed) / vmax, 0, 1.4)
-	engine.pitch_scale = lerpf(engine.pitch_scale, 0.7 + f * 1.25 + (0.12 if slide else 0.0), 1.0 - exp(-8.0 * dt))
-	engine.volume_db = linear_to_db(maxf((0.16 + 0.1 * f) * Settings.v.vol_fx * float(on), 0.0001))
+	engine.drive(dt, clampf(absf(speed) / vmax, 0.0, 1.4), slide, 0.3 * Settings.v.vol_fx * float(on))
 	skid.volume_db = lerpf(skid.volume_db, linear_to_db(maxf(0.2 * Settings.v.vol_fx * float(slide and on), 0.0001)), 1.0 - exp(-14.0 * dt))
-	music.volume_db = linear_to_db(maxf(0.42 * Settings.v.vol_music, 0.0001))
+	music.volume_db = linear_to_db(maxf(0.42 * Settings.v.vol_music * (0.3 if _aura == "disco" else 1.0), 0.0001)) # la Discosfera ha la sua musica

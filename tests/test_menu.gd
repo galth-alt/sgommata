@@ -52,7 +52,7 @@ func run() -> void:
 	var m: MenuFlow = main.page
 
 	print("== avanti, scegliendo")
-	check(m.step == 0 and find("Back").disabled and by_text("PILOTA").disabled, "si parte dal primo passo: niente indietro, niente salti in avanti")
+	check(m.step == 0 and by_text("‹   SCHERMATA INIZIALE") != null and find("Home") == null and by_text("PILOTA").disabled, "si parte dal primo passo: un solo pulsante per la schermata iniziale, niente salti in avanti")
 	await tap(by_text("150 cc"))
 	await tap(by_text("Classifica in gara"))
 	check(Settings.v.cc == "150" and not Settings.v.standings, "cilindrata e classifica cambiate con un tocco")
@@ -129,6 +129,49 @@ func run() -> void:
 	check(main.page.name == "Stanza" and net.setup.track == 3 and net.setup.cc == "150", "la stanza nasce con circuito e cilindrata scelti")
 	check(net.profile.character == 5 and net.profile.kart == 7, "e con pilota e kart scelti")
 	await tap(by_text("Esci dalla stanza"))
-	check(main.page is MenuFlow and not net.online and Settings.v.track == 3, "uscendo dalla stanza si torna al menu")
+	check(main.page.name == "Amici" and not net.online, "uscendo dalla stanza si torna agli amici, a rete chiusa")
+	await tap(by_text("CREA UNA STANZA"))
+	check(net.online, "e se ne puo' aprire subito un'altra")
+	main.notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
+	await frames()
+	check(main.page.name == "Amici" and not net.online, "tasto indietro di Android dalla stanza: agli amici")
+	await tap(by_text("Indietro"))
+	m = main.page as MenuFlow
+	check(m != null and m.step == 3 and m.local_multi and Settings.v.track == 3, "dagli amici si torna al circuito, ancora in multiplayer")
+
+	print("== schermata iniziale e ritorno")
+	main.queue_free()
+	await frames()
+	for way in ["pulsante in alto", "pulsante in basso", "tasto indietro", "Esc"]:
+		change_scene_to_file("res://game/main.tscn")
+		await frames(4)
+		main = current_scene
+		m = main.page
+		if way == "pulsante in alto":
+			await tap(find("ModeMulti"))
+			for i in 4:
+				await tap(find("Next"))
+			await tap(by_text("CREA UNA STANZA"))
+			main.back(); await frames()
+			main.back(); await frames()
+			await tap(find("Home"))
+		elif way == "pulsante in basso":
+			await tap(find("Back"))
+		elif way == "tasto indietro":
+			main.notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
+		else:
+			root.push_input(esc)
+		await frames(4)
+		check(current_scene != null and current_scene.scene_file_path == "res://boot/title.tscn" and root.find_children("*", "Net", true, false).is_empty(), way + ": schermata iniziale, senza stanze rimaste aperte")
+	var title := current_scene
+	title.updater.manifest = {"versione": "0", "byte": 1}
+	title._finished("")
+	check(title.reopen and "riapri" in title.status.text, "aggiornando dopo aver giocato chiede di riaprire il gioco")
+	title.reopen = false
+	title._close_news()
+	title._play()
+	await frames(4)
+	m = current_scene.page
+	check(m.step == 0 and [Settings.v.character, Settings.v.kart, Settings.v.track, Settings.v.cc] == [5, 7, 3, "150"], "GIOCA riapre il menu con le stesse scelte")
 	print("PROVE FALLITE: %d" % bad)
 	quit(bad)

@@ -4,7 +4,9 @@ extends Control
 
 signal solo
 signal multi_selected
+signal home ## torna alla schermata iniziale
 var step := 0
+var start := 0 ## passo da cui si apre
 var local_multi := false
 var web_mode := false
 var menu_root: VBoxContainer
@@ -47,7 +49,7 @@ func _ready() -> void:
 	Settings.v.kart = clampi(int(Settings.v.kart), 0, Catalog.karts.size() - 1)
 	Settings.v.track = clampi(int(Settings.v.track), 0, Catalog.tracks.size() - 1)
 	if not Catalog.phys.cc.has(Settings.v.cc): Settings.v.cc = "100"
-	show_step(0)
+	show_step(start)
 
 func show_step(i: int) -> void:
 	step = clampi(i, 0, 3)
@@ -88,6 +90,12 @@ func _header() -> void:
 	h.custom_minimum_size.y = 50
 	h.add_theme_constant_override("separation", 16)
 	menu_root.add_child(h)
+	if step > 0: # al primo passo ci pensa il pulsante in basso
+		var start_screen := MenuStyle.button("‹‹  INIZIO", home.emit, false, 45)
+		start_screen.name = "Home"
+		start_screen.custom_minimum_size.x = 130
+		start_screen.add_theme_font_size_override("font_size", 19)
+		h.add_child(start_screen)
 	var logo := MenuStyle.label("SGOMMATA!", 42, MenuStyle.ACCENT, true)
 	h.add_child(logo)
 	MenuStyle.spacer(h)
@@ -113,10 +121,9 @@ func _footer() -> void:
 	foot.custom_minimum_size.y = 54
 	foot.add_theme_constant_override("separation", 12)
 	menu_root.add_child(foot)
-	var back := MenuStyle.button("‹   INDIETRO", previous, false, 54)
+	var back := MenuStyle.button("‹   INDIETRO" if step > 0 else "‹   SCHERMATA INIZIALE", previous, false, 54)
 	back.name = "Back"
 	back.custom_minimum_size.x = 190
-	back.disabled = step == 0
 	foot.add_child(back)
 	var summary := MenuStyle.label("", 20, MenuStyle.MUTED)
 	if step == 0: summary.text = "PC: frecce · Spazio drift · X oggetto · Esc pausa" if web_mode else "Scegli la tua modalità e le preferenze di guida."
@@ -140,12 +147,13 @@ func advance() -> void:
 
 func previous() -> void:
 	if step > 0: show_step(step - 1)
+	else: home.emit()
 
 func _unhandled_key_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo and race_menu_active():
-		if event.keycode == KEY_ESCAPE and step > 0:
+		if event.keycode == KEY_ESCAPE:
+			get_viewport().set_input_as_handled() # prima: previous() puo' togliere il menu dalla scena
 			previous()
-			get_viewport().set_input_as_handled()
 
 func race_menu_active() -> bool:
 	return is_inside_tree() and visible and not is_queued_for_deletion()
@@ -193,7 +201,7 @@ Amici in rete locale"""][i]
 	cc.add_theme_constant_override("separation", 9)
 	right.add_child(cc)
 	var cc_buttons: Array[Button] = []
-	for k in ["50", "100", "150", "200"]:
+	for k: String in Catalog.phys.cc:
 		var b := MenuStyle.button(k + " cc", func() -> void:
 			Settings.put("cc", k)
 			for other in cc_buttons: MenuStyle.select_button(other, other.text == k + " cc")

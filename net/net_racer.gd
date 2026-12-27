@@ -37,7 +37,7 @@ func step(inp: KartInput, data: PackedByteArray) -> void:
 	var ended := k.finish_time >= 0.0
 	w.tick += 1
 	if not data.is_empty():
-		var s := Snap.read(data, w.karts.size())
+		var s := Snap.read(data, w.karts.size(), w.items.boxes.size())
 		if not s.is_empty() and (snaps.is_empty() or s.tick > snaps[-1].tick):
 			_take(s, inp)
 			if k.finish_time < 0.0:
@@ -81,12 +81,30 @@ func _take(s: Dictionary, inp: KartInput) -> void:
 			jolts += int(jump.length() > 0.5)
 			taken += 1
 	for q in w.items.boxes.size():
-		w.items.boxes[q].wait = 0.0 if s.boxes >> q & 1 else 1.0
-	things = s.things
+		w.items.boxes[q].wait = 0.0 if s.boxes[q / 8] >> (q % 8) & 1 else 1.0
+	_take_things(s)
 	for q in s.order.size():
 		w.order[q] = s.order[q]
 
+## Gli oggetti arrivano 30 volte al secondo: dalla posizione di prima si ricava la velocita' e fra due fotografie avanzano da soli.
+func _take_things(s: Dictionary) -> void:
+	var old := {}
+	if snaps.size() > 1:
+		for t: Dictionary in snaps[-2].things:
+			old[t.id] = t
+	things = []
+	for t: Dictionary in s.things:
+		var v := Vector3.ZERO
+		if old.has(t.id) and old[t.id].kind == t.kind:
+			v = (t.pos - old[t.id].pos) / maxf(s.tick - snaps[-2].tick, 1.0)
+		var x := t.duplicate()
+		x.vel = v if v.length() < 2.0 else Vector3.ZERO
+		things.append(x)
+
 func _others() -> void:
+	for t: Dictionary in things:
+		t.pos += t.vel
+		t.vel *= 0.93 # se le fotografie tardano si ferma, non scappa via
 	shift *= 0.86
 	if snaps.is_empty():
 		return
@@ -118,3 +136,5 @@ func _others() -> void:
 			k.loc.main_i = w.track.main.wrap_i(int(fposmod(k.progress, w.track.length) / w.track.main.step))
 		w.track.locate(k.loc, k.pos) # serve per polvere e suoni
 		k.grounded = y.flags & 1 != 0; k.boost = float(y.flags >> 1 & 1); k.mini = float(y.flags >> 5 & 1); k.drift_level = y.flags >> 6; k.shield = float(y.flags >> 2 & 1); k.slow = float(y.flags >> 3 & 1)
+		k.star = (float(Catalog.phys.star_warn) + 1.0 if y.powers & 2 else 0.5) if y.powers & 1 else 0.0
+		k.rocket = float(y.powers >> 2 & 1); k.cream = float(y.powers >> 3 & 1)

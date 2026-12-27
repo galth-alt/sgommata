@@ -2,7 +2,7 @@ class_name KartSim
 extends RefCounted
 ## Fisica arcade di un kart: deterministica e senza nodi. La usano host, client (predizione), bot e test.
 
-enum Ev { HOP = 1, DRIFT = 2, LEVEL = 4, TURBO = 8, WALL = 16, SPIN = 32, PAD = 64, TRICK = 128, LAND = 256, SLIP = 512, LAP = 1024, FINISH = 2048, STALL = 4096, RESPAWN = 8192, ITEM = 16384, BLOCK = 32768, FALL = 65536 }
+enum Ev { HOP = 1, DRIFT = 2, LEVEL = 4, TURBO = 8, WALL = 16, SPIN = 32, PAD = 64, TRICK = 128, LAND = 256, SLIP = 512, LAP = 1024, FINISH = 2048, STALL = 4096, RESPAWN = 8192, ITEM = 16384, BLOCK = 32768, FALL = 65536, CREAM = 131072 }
 
 var specs: KartSpecs
 var track: TrackPath
@@ -34,6 +34,10 @@ var roulette := 0.0
 var golden := 0.0
 var shield := 0.0
 var slow := 0.0
+var rocket := 0.0 ## Gazzosa: secondi di guida automatica che restano
+var star := 0.0 ## Discosfera: secondi di potenziamento che restano
+var cream := 0.0 ## Torta in faccia: secondi di visuale sporca (i bot guidano peggio)
+var handoff := 0.0 ## dopo la Gazzosa: il controllo torna a chi guida un po' alla volta
 var held_item := false
 var fall := 0.0 ## secondi che restano di caduta nel vuoto (solo piste sospese)
 var back := 0.0 ## secondi che restano di discesa con le lanterne
@@ -58,7 +62,7 @@ func place(s: float, lat: float) -> void:
 	speed = 0.0; vy = 0.0; ground_vy = 0.0
 	grounded = true
 	fall = 0.0; back = 0.0; trick = false
-	drift_dir = 0; drift_charge = 0.0; drift_level = 0; boost = 0.0; mini = 0.0; spin = 0.0; slip = 0.0; drift_amt = 0.0; steer_now = 0.0
+	drift_dir = 0; drift_charge = 0.0; drift_level = 0; boost = 0.0; mini = 0.0; spin = 0.0; slip = 0.0; rocket = 0.0; handoff = 0.0; drift_amt = 0.0; steer_now = 0.0
 
 func respawn() -> void:
 	place(progress, 0.0)
@@ -73,7 +77,7 @@ func _drop() -> void:
 	fall = Catalog.phys.fall_time
 	grounded = false
 	trick = false
-	boost = 0.0; mini = 0.0; slip = 0.0; spin = 0.0
+	boost = 0.0; mini = 0.0; slip = 0.0; spin = 0.0; star = 0.0; handoff = 0.0
 	_end_drift(false, true)
 	events |= Ev.FALL
 
@@ -102,16 +106,57 @@ func _lost_step(dt: float) -> void:
 		pos.y = loc.h
 
 func add_boost(t: float) -> void:
+	if boost <= 0.0:
+		_wash()
 	boost = maxf(boost, t)
+
+## Ogni spinta soffia via un po' di panna dalla visuale.
+func _wash() -> void:
+	cream = maxf(cream - float(Catalog.phys.cream_wash), 0.0)
+
+# ---------- effetti degli oggetti ----------
+# Chi vince: caduta > Gazzosa > Discosfera > Bolla > colpo. Con Gazzosa e Discosfera gli attacchi non fanno nulla e la Bolla non si consuma;
+# la Bolla ferma un solo attacco, di qualunque tipo; dopo un colpo si e' intoccabili per spin_invuln secondi.
+
+## Gazzosa o Discosfera attive: nessun attacco ha effetto e chi viene toccato e' travolto.
+func mighty() -> bool:
+	return rocket > 0.0 or star > 0.0
+
+func _heal() -> void:
+	spin = 0.0; stall = 0.0; slow = 0.0; cream = 0.0; slip = 0.0
+
+func ride(t: float) -> void:
+	_heal()
+	_end_drift(false, true)
+	boost = 0.0; mini = 0.0; star = 0.0; handoff = 0.0
+	trick = false
+	rocket = t
+
+func shine(t: float) -> void:
+	_heal()
+	star = t
+
+## La Bolla assorbe un attacco e scoppia.
+func _absorb() -> bool:
+	if shield <= 0.0:
+		return false
+	shield = 0.0
+	invuln = maxf(invuln, 0.8)
+	events |= Ev.BLOCK
+	return true
+
+func pie(t: float) -> void:
+	if mighty() or lost() or _absorb():
+		return
+	cream = t
+	events |= Ev.CREAM
 
 func mushroom() -> void:
 	add_boost(float(Catalog.phys.mushroom_boost) * specs.turbo)
 	events |= Ev.TURBO
 
 func strike(t: float) -> void:
-	if shield > 0.0:
-		shield = 0.0
-		events |= Ev.BLOCK
+	if mighty() or lost() or _absorb():
 		return
 	slow = t
 	boost = 0.0
@@ -120,16 +165,13 @@ func strike(t: float) -> void:
 	_end_drift(false, true)
 	events |= Ev.SPIN
 
-func hit() -> bool:
-	if invuln > 0.0:
+## Testacoda. force > 1 = colpo piu' lungo (Girandola). Vero se ha avuto effetto.
+func hit(force := 1.0) -> bool:
+	if mighty() or invuln > 0.0 or _absorb():
 		return false
-	if shield > 0.0:
-		shield = 0.0
-		invuln = 0.8
-		events |= Ev.BLOCK
-		return false
-	spin = Catalog.phys.spin_time
-	invuln = Catalog.phys.spin_invuln
+	spin = float(Catalog.phys.spin_time) * force
+	invuln = float(Catalog.phys.spin_invuln) + spin - float(Catalog.phys.spin_time)
+	handoff = 0.0
 	speed *= 0.3
 	boost = 0.0
 	mini = 0.0
@@ -159,6 +201,7 @@ func _end_drift(reward: bool, abrupt := false) -> void:
 		var duration := exit_time()
 		if duration > 0.0:
 			mini = maxf(mini, duration)
+			_wash()
 			events |= Ev.TURBO
 	drift_dir = 0
 	drift_charge = 0.0
@@ -175,13 +218,24 @@ func step(inp: KartInput, dt: float) -> void:
 	stall = maxf(stall - dt, 0.0)
 	shield = maxf(shield - dt, 0.0)
 	slow = maxf(slow - dt, 0.0)
+	star = maxf(star - dt, 0.0)
+	cream = maxf(cream - dt, 0.0)
 	if lost():
 		held_drift = inp.drift
 		_lost_step(dt)
 		return
+	if rocket > 0.0:
+		held_drift = inp.drift
+		_rocket_step(dt)
+		return
+	handoff = maxf(handoff - dt, 0.0)
 	var free: bool = p.free_boosts
 	var ctl := spin <= 0.0 and stall <= 0.0
 	var requested_steer := clampf(inp.steer, -1.0, 1.0) if ctl else 0.0
+	if handoff > 0.0: # subito dopo la Gazzosa la strada la tiene ancora il pilota automatico, poi sempre meno
+		var to := track.point(loc.s + 6.0 + speed * 0.4) - pos
+		var auto := clampf(wrapf(vyaw - atan2(-to.x, -to.z), -PI, PI) * 3.0, -1.0, 1.0)
+		requested_steer = lerpf(requested_steer, auto, handoff / float(p.handoff_time))
 	var steer_speed := float(p.steer_speed)
 	var drift_control := (inp.drift and ctl and not inp.brake and speed > specs.vmax * float(p.drift_min_speed)) or absf(drift_amt) > 0.001
 	if drift_control:
@@ -194,8 +248,8 @@ func step(inp: KartInput, dt: float) -> void:
 
 	# --- motore ---
 	var k := float(surf.speed)
-	k += (1.0 - k) * specs.traction
-	var normal_top := specs.vmax * k * (float(p.slow_factor) if slow > 0.0 else 1.0)
+	k += (1.0 - k) * (1.0 if star > 0.0 else specs.traction) # con la Discosfera ogni fondo e' asfalto
+	var normal_top := specs.vmax * k * (float(p.slow_factor) if slow > 0.0 else 1.0) * (float(p.star_speed) if star > 0.0 else 1.0)
 	var top := normal_top
 	var loss_blend := smoothstep(0.0, 1.0, absf(drift_amt))
 	var inside := maxf(0.0, steer * signf(drift_amt))
@@ -203,18 +257,18 @@ func step(inp: KartInput, dt: float) -> void:
 	var drift_top := normal_top * (1.0 - drift_loss)
 	if boost > 0.0:
 		top = specs.vmax * float(p.boost_speed) # il turbo annulla la penalita del fondo
-		speed = move_toward(speed, top, float(p.boost_accel) * dt)
+		speed = move_toward(speed, top, float(p.boost_accel) * specs.push * dt)
 	elif mini > 0.0 and ctl and not inp.brake:
-		top *= float(p.drift_exit_speed)
-		speed = move_toward(speed, top, (float(p.drift_exit_accel) if speed < top else float(p.overspeed_decay)) * dt)
+		top = minf(top * float(p.drift_exit_speed), specs.vmax * float(p.boost_speed))
+		speed = move_toward(speed, top, (float(p.drift_exit_accel) * specs.push if speed < top else float(p.overspeed_decay)) * dt)
 	elif not ctl:
 		speed = move_toward(speed, 0.0, float(p.coast) * dt)
 	elif inp.brake:
-		speed = move_toward(speed, -float(p.reverse_max), (float(p.brake) if speed > 0.0 else specs.accel) * dt)
-	elif inp.gas:
+		speed = move_toward(speed, -float(p.reverse_max), (float(p.brake) * specs.push if speed > 0.0 else specs.accel) * dt)
+	elif inp.gas or handoff > 0.0:
 		top = drift_top
 		if speed < top:
-			speed = minf(speed + specs.accel * maxf(1.15 - speed / top, 0.12) * dt, top)
+			speed = minf(speed + specs.accel * (float(p.star_accel) if star > 0.0 else 1.0) * maxf(1.15 - speed / top, 0.12) * dt, top)
 		else:
 			var decay := float(p.drift_decel) if drift_loss > 0.001 and speed <= normal_top + 0.01 else float(p.overspeed_decay)
 			speed = move_toward(speed, top, decay * dt)
@@ -280,7 +334,7 @@ func step(inp: KartInput, dt: float) -> void:
 	var target := yaw + drift_side * blend * slip_angle
 	if grounded:
 		var grip := float(surf.grip)
-		grip += (9.0 - grip) * specs.traction
+		grip += (9.0 - grip) * (1.0 if star > 0.0 else specs.traction)
 		grip *= lerpf(1.0, float(p.drift_grip), blend)
 		vyaw = lerp_angle(vyaw, target, 1.0 - exp(-grip * dt))
 
@@ -288,10 +342,11 @@ func step(inp: KartInput, dt: float) -> void:
 	var prev_s := loc.s
 	pos += dir(vyaw) * speed * dt
 	track.locate(loc, pos)
-	if track.open and absf(loc.lat) > loc.limit:
+	var adrift := track.open and wheels_on() < 2 # sotto le ruote non c'e' piu' strada
+	if adrift and grounded:
 		_drop()
 		return
-	if absf(loc.lat) > loc.limit:
+	if absf(loc.lat) > loc.limit and not track.open:
 		var side := signf(loc.lat)
 		pos -= loc.right * (loc.lat - side * loc.limit)
 		var v := dir(vyaw) * speed
@@ -325,6 +380,9 @@ func step(inp: KartInput, dt: float) -> void:
 		vy -= float(p.gravity) * dt
 		pos.y += vy * dt
 		if pos.y <= h and vy <= 0.0:
+			if adrift: # in volo si puo' ancora rientrare: si cade solo quando si doveva toccare terra
+				_drop()
+				return
 			pos.y = h
 			grounded = true
 			trick = false
@@ -332,21 +390,88 @@ func step(inp: KartInput, dt: float) -> void:
 			vy = 0.0
 			events |= Ev.LAND
 
-	# --- avanzamento: i salti di posizione impossibili non contano ---
-	var ds := wrapf(loc.s - prev_s, -track.length * 0.5, track.length * 0.5)
-	if absf(ds) > 45.0:
-		respawn()
-		return
-	progress += ds
-	if free and grounded and loc.branch < 0 and track.on_pad(loc.s, loc.lat):
+	if _advance(prev_s) and free and grounded and loc.branch < 0 and track.on_pad(loc.s, loc.lat):
 		if boost < 0.2:
 			events |= Ev.PAD
 		add_boost(p.pad_boost)
 
+## Avanzamento lungo il giro: i salti di posizione impossibili non contano.
+func _advance(prev_s: float) -> bool:
+	var ds := wrapf(loc.s - prev_s, -track.length * 0.5, track.length * 0.5)
+	if absf(ds) > 45.0:
+		respawn()
+		return false
+	progress += ds
+	return true
+
+## Quante ruote poggiano sulla strada, contando dove punta il muso: il centro da solo faceva cadere con mezzo kart ancora in pista.
+func wheels_on() -> int:
+	if absf(loc.lat) < loc.limit - 1.0:
+		return 4
+	var p := Catalog.phys
+	var f := dir(yaw)
+	var along := f.dot(loc.right) * float(p.wheel_base)
+	var across := Vector3(-f.z, 0, f.x).dot(loc.right) * float(p.wheel_track)
+	var n := 0
+	for x: float in [along + across, along - across, across - along, -along - across]:
+		n += int(absf(loc.lat + x) <= loc.limit)
+	return n
+
+## Volo della Gazzosa: segue il centro della strada (o del taglio in cui si trova) metro per metro, quindi nessuna curva puo' buttarla fuori.
+func _rocket_step(dt: float) -> void:
+	var p := Catalog.phys
+	var calm := float(p.rocket_calm)
+	var left := rocket - dt
+	rocket = maxf(left, 0.0) if rocket < calm or left >= calm or _can_land() else calm # aspetta un punto sicuro per finire
+	var top := specs.vmax * lerpf(float(p.rocket_end_speed), float(p.rocket_speed), clampf(rocket / calm, 0.0, 1.0))
+	if rocket == calm: # nell'attesa va piu' piano: finire vicino a una curva non deve essere un premio
+		top = specs.vmax * float(p.rocket_wait_speed)
+	speed = move_toward(speed, top, float(p.rocket_accel) * specs.push * dt)
+	var prev_s := loc.s
+	var go := speed * dt
+	var lat := move_toward(loc.lat, 0.0, (absf(loc.lat) * 3.0 + 0.5) * dt)
+	var goal: Vector3
+	if loc.branch >= 0:
+		var st := track.branches[loc.branch]
+		var d := track.along(loc) + go
+		goal = track.branch_point(st, d, lat) if d < st.length else track.point(st.from_s + st.span + d - st.length, lat)
+	else:
+		goal = track.point(loc.s + go, lat)
+	var step_ := Vector3(goal.x - pos.x, 0, goal.z - pos.z)
+	if step_.length_squared() > 1e-6:
+		vyaw = lerp_angle(vyaw, atan2(-step_.x, -step_.z), 1.0 - exp(-14.0 * dt))
+		yaw = vyaw
+	var y := maxf(goal.y, pos.y - float(p.rocket_sink) * dt) # sale con la strada, dopo una rampa plana
+	ground_vy = lerpf(ground_vy, (y - pos.y) / dt, 0.4)
+	pos = Vector3(goal.x, y, goal.z)
+	grounded = y <= goal.y + 0.02
+	vy = 0.0
+	steer_now = 0.0
+	track.locate(loc, pos)
+	if not _advance(prev_s):
+		return
+	if rocket <= 0.0:
+		handoff = p.handoff_time
+		invuln = maxf(invuln, float(p.handoff_time))
+
+## Si puo' ridare il volante: strada principale, a terra, al centro, e davanti niente rampe ne' curve strette.
+func _can_land() -> bool:
+	var p := Catalog.phys
+	if loc.branch >= 0 or not grounded or absf(loc.lat) > 2.0:
+		return false
+	var m := track.main
+	for q in range(0, int(float(p.rocket_clear) / m.step)):
+		var i := m.wrap_i(loc.main_i + q)
+		if absf(m.curv[i]) > float(p.rocket_land_curv) or track.ramp_height(i * m.step) > 0.0:
+			return false
+	return true
+
 ## Stato completo per rete e verifica di determinismo.
 func snapshot() -> Array:
 	return [pos, yaw, vyaw, speed, vy, grounded, drift_dir, drift_charge, drift_level, boost, spin, invuln, stall, slip, trick, held_drift, ground_vy, progress, best_cp, lap, finish_time, loc.branch, loc.main_i,
-		item, item_n, roulette, golden, shield, slow, held_item, drift_amt, steer_now, mini, fall, back]
+		item, item_n, roulette, golden, shield, slow, held_item, drift_amt, steer_now, mini, fall, back, rocket, star, cream, handoff]
+
+const SNAPSHOT := 39 ## quanti valori: li controlla net/snap.gd
 
 func restore(a: Array) -> void:
 	pos = a[0]; yaw = a[1]; vyaw = a[2]; speed = a[3]; vy = a[4]; grounded = a[5]
@@ -355,4 +480,5 @@ func restore(a: Array) -> void:
 	progress = a[17]; best_cp = a[18]; lap = a[19]; finish_time = a[20]
 	loc.branch = a[21]; loc.main_i = a[22]
 	item = a[23]; item_n = a[24]; roulette = a[25]; golden = a[26]; shield = a[27]; slow = a[28]; held_item = a[29]; drift_amt = a[30]; steer_now = a[31]; mini = a[32]; fall = a[33]; back = a[34]
+	rocket = a[35]; star = a[36]; cream = a[37]; handoff = a[38]
 	track.locate(loc, pos)

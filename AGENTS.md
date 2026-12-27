@@ -11,18 +11,23 @@ Questo repository è l'unica fonte: non si scambiano APK o zip. Chi modifica par
 | Voglio cambiare | File |
 |---|---|
 | guida, drift, scatti, scia | `data/physics.json` (numeri), `core/kart_sim.gd` (regole) |
-| piste | `data/tracks.json`, ma ciò che scrive un generatore (tracciato; nelle otto originali anche ostacoli, rampe, cubi, zone e scorciatoie; tutta Nastro d'Aurora) si cambia nella sua sorgente e si rigenera: `tests/check_generatori.py` segnala i ritocchi che andrebbero persi. Piste nuove in fondo all'elenco. Montecarlo si rigenera con `tools/make_montecarlo.py`, Spa e Shanghai con `tools/make_circuiti.py`, Nastro d'Aurora con `tools/make_aurora.py`. Le altre otto nascono da `tools/piste_base.json` con `tools/make_curve.py` (serpentine), poi `tests/find_shortcuts.gd` e `tools/make_curve.py --tagli`. Facoltativi: `tunnel`, `mare`, `solo_pista` (senza tagli), `sospesa` (senza bordi: si cade) |
+| cilindrate | `cc`, `cc_spinta`, `cc_sterzo` in `data/physics.json`; prova `tests/test_cc.gd` |
+| piste | `data/tracks.json`, ma ciò che scrive un generatore (tracciato; nelle otto originali anche ostacoli, rampe, cubi, zone e scorciatoie; tutta Nastro d'Aurora) si cambia nella sua sorgente e si rigenera: `tests/check_generatori.py` segnala i ritocchi che andrebbero persi. Piste nuove in fondo all'elenco. Montecarlo si rigenera con `tools/make_montecarlo.py`, Spa e Shanghai con `tools/make_circuiti.py`, Nastro d'Aurora con `tools/make_aurora.py`. Le altre otto nascono da `tools/piste_base.json` con `tools/make_curve.py` (vertici `[x, y, quota, raggio]`: rettilinei veri e curve di larghezza diversa, circa 60-70% di dritto e 6-9 curve al km come nei circuiti reali), poi `tests/find_shortcuts.gd` e `tools/make_curve.py --tagli`. Facoltativi: `tunnel`, `mare`, `solo_pista` (senza tagli), `sospesa` (senza bordi: si cade) |
 | difficoltà dei bot | `bot_levels` in `data/physics.json`, guida in `core/bot_driver.gd` |
-| caduta e ritorno in pista | `core/kart_sim.gd` (`_drop`, `_lost_step`), scena in `art/aurora.gd`, animazione in `game/kart_view.gd` |
+| caduta e ritorno in pista | `core/kart_sim.gd` (`wheels_on`, `_drop`, `_lost_step`), scena in `art/aurora.gd`, animazione in `game/kart_view.gd` |
 | scorciatoie nascoste | `art/hideout.gd` |
 | paesaggi | `data/landscapes.json`, modelli in `art/landscape_models.gd`, `art/harbor_models.gd`, `art/theme_models.gd` (anche ostacoli), `art/circuit_models.gd`; ostacoli in `art/obstacle_models.gd` |
 | piloti e kart | `tools/make_roster.py`, che scrive `data/characters.json` e `data/karts.json` |
-| oggetti | `data/items.json`, `core/item_system.gd`, icone in `game/item_art.gd` |
+| oggetti: regole | `data/items.json` (numeri), `core/item_system.gd` (in testa: come aggiungerne uno), probabilità in `core/item_odds.gd`, collisioni in `core/item_hit.gd`, effetti su chi li subisce in `core/kart_sim.gd` |
+| oggetti: aspetto | icone `game/item_icons.gd`, modelli `game/item_art.gd`, effetti sul kart `game/kart_powers.gd`, panna sullo schermo `game/splat_view.gd`; `tests/preview_items.gd` disegna `docs/oggetti.png` |
+| bordi, muretti, passaggi fra strada e scorciatoie | `core/track_path.gd` (`locate`, `walled`), disegno in `game/track_view.gd`. Per vedere le collisioni vere: F3 o `-- --hitbox` nelle build di sviluppo (`game/hitbox_view.gd`) |
+| telecamera, guardare dietro | `game/race.gd` (`_look_back`), pulsante in `game/touch_controls.gd` (tasto C) |
 | comandi a schermo | `game/touch_controls.gd`, `game/gyro_steer.gd` |
-| menu | `game/menu_flow.gd`, stile in `game/menu_style.gd` |
+| menu | `game/menu_flow.gd`, passaggi fra schermate e tasto indietro in `game/main.gd` (`back`, `home`), stile in `game/menu_style.gd` |
 | schermata iniziale e aggiornamenti | `boot/` |
 | multiplayer locale | `net/`, chat della stanza in `game/lobby_chat.gd` |
 | quando suonano e si vedono gli effetti in gara (urti, turbo, conto, giri, vibrazioni) | `game/race_effects.gd` |
+| motori dei kart | `data/motori.json` (una voce per kart), poi `tools/make_motori.py`; marce e giri in `game/engine_sound.gd` |
 | suoni e musiche | `tools/make_audio.py`, `tools/make_music.py`; il campo `brano` di ogni pista sceglie la musica (importarle con `compress/mode=2`) |
 | icona | `tools/make_icon.py`, poi `tools/render_icon.gd` |
 
@@ -32,6 +37,8 @@ In gara `RaceWorld` calcola tutto a 60 passi al secondo; `Race`, `TrackView` e `
 
 ## Regole da non rompere
 - `core/` non usa nodi, grafica né casualità senza seme: il multiplayer richiede risultati identici su ogni telefono.
+- Dove un kart si ferma o cade lo decide solo `core/`; il disegno lo chiede (`TrackPath.walled`), non lo stima: altrimenti nascono muri invisibili.
+- `boot/title.gd` può girare con un `boot/updater.gd` più vecchio (quello dell'APK): non deve usare funzioni aggiunte dopo.
 - In `boot/` non nominare classi del gioco (`Catalog`, `MenuStyle`...): resterebbero in memoria vecchie e l'aggiornamento non le sostituirebbe.
 - Se cambi `KartSim.snapshot()` cambia anche `restore()` e `net/snap.gd`.
 - Un aggiornamento dal gioco sostituisce codice, dati, immagini e suoni. **Non** può cambiare motore, permessi, icona o `project.godot`: in quel caso aumenta `SHELL` in `boot/updater.gd`, così il gioco manda a scaricare l'APK nuovo.

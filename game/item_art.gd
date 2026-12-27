@@ -1,43 +1,6 @@
 class_name ItemArt
-## Disegni degli oggetti: icone 2D per il pulsante e volumi 3D in pista. Tutto originale e generato dal codice.
+## Modelli 3D degli oggetti: cubo da raccogliere e corpi in pista, con la loro animazione. Una funzione _<id> per oggetto. Icone in item_icons.gd.
 
-static func icon(c: CanvasItem, id: String, p: Vector2, r: float) -> void:
-	match id:
-		"fungo", "fungo_dorato":
-			_shroom(c, p, r, Color("ffb81f") if id == "fungo_dorato" else Color("e2543b"))
-		"tre_funghi":
-			for o: Vector2 in [Vector2(0, -0.45), Vector2(-0.5, 0.35), Vector2(0.5, 0.35)]:
-				_shroom(c, p + o * r, r * 0.55, Color("e2543b"))
-		"buccia":
-			for d: float in [-0.9, 0.0, 0.9]:
-				var t := p + Vector2(sin(d), cos(d)) * r * 0.95
-				c.draw_line(p - Vector2(0, r * 0.4), t, Color("ffd93b"), r * 0.38, true)
-			c.draw_circle(p - Vector2(0, r * 0.5), r * 0.22, Color("7a5a1e"))
-		"pigna":
-			for y in 4:
-				c.draw_circle(p + Vector2(0, (y - 1.4) * r * 0.42), r * (0.62 - absf(y - 1.8) * 0.13), Color("8a5a33").lightened(y * 0.08))
-		"calabrone":
-			c.draw_circle(p + Vector2(-0.35, -0.5) * r, r * 0.38, Color(1, 1, 1, 0.7))
-			c.draw_circle(p + Vector2(0.35, -0.5) * r, r * 0.38, Color(1, 1, 1, 0.7))
-			c.draw_circle(p, r * 0.6, Color("ffb81f"))
-			for x: float in [-0.25, 0.15]:
-				c.draw_line(p + Vector2(x, -0.45) * r, p + Vector2(x, 0.45) * r, Color("23202a"), r * 0.18)
-		"bolla":
-			c.draw_circle(p, r * 0.85, Color(0.5, 0.9, 1, 0.45))
-			c.draw_arc(p, r * 0.85, 0, TAU, 32, Color.WHITE, 4, true)
-		"temporale":
-			for o: Vector2 in [Vector2(-0.45, -0.3), Vector2(0.45, -0.3), Vector2(0, -0.5)]:
-				c.draw_circle(p + o * r, r * 0.45, Color("aeb9d6"))
-			c.draw_polyline(PackedVector2Array([p + Vector2(0.1, 0) * r, p + Vector2(-0.25, 0.45) * r, p + Vector2(0.15, 0.45) * r, p + Vector2(-0.15, 0.95) * r]), Color("ffe14d"), r * 0.18, true)
-
-static func _shroom(c: CanvasItem, p: Vector2, r: float, cap: Color) -> void:
-	c.draw_rect(Rect2(p + Vector2(-0.32, 0) * r, Vector2(0.64, 0.8) * r), Color("fff0d6"))
-	var a := PackedVector2Array()
-	for i in 17:
-		a.append(p + Vector2(0, 0.1) * r + Vector2(-cos(PI * i / 16), -sin(PI * i / 16)) * r * 0.95)
-	c.draw_colored_polygon(a, cap)
-	for x: float in [-0.45, 0.4]:
-		c.draw_circle(p + Vector2(x, -0.25) * r, r * 0.16, Color("fff0d6"))
 const BOX_HALF := 0.82
 const BOX_FACE := 0.6
 const FACE_PIXELS := 192
@@ -164,33 +127,112 @@ static func _make_pickup_material() -> StandardMaterial3D:
 	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	return m
 
+static func has_model(id: String) -> bool:
+	return (ItemArt as Script).get_script_method_list().any(func(m: Dictionary) -> bool: return m.name == "_" + id)
+
+## Modello di un corpo in pista. La parte che si anima si chiama "Gira" o "Ali" (vedi animate).
 static func thing(id: String) -> Node3D:
 	var n := Node3D.new()
-	var k := MeshKit.new()
-	match id:
-		"buccia":
-			for i in 4:
-				var b := Basis(Vector3.UP, TAU * i / 4)
-				k.blob(b * Vector3(0, 0.34, 0.28), Vector3(0.34, 0.14, 0.62), Color("ffd93b"), 0.9, b * Basis(Vector3.RIGHT, 0.55), 16, 10)
-				k.blob(b * Vector3(0, 0.11, 0.68), Vector3(0.3, 0.12, 0.56), Color("ffe474"), 0.9, b * Basis(Vector3.RIGHT, 0.15), 16, 10)
-			k.lathe([Vector2(0.24, 0.36), Vector2(0.2, 0.55), Vector2(0.09, 0.74), Vector2(0.08, 0.86), Vector2(0, 0.88)], Color("f2c62c"), Transform3D.IDENTITY, 16)
-			k.blob(Vector3(0, 0.88, 0), Vector3(0.18, 0.1, 0.18), Color("7a5a1e"), 0.9)
-		"pigna":
-			k.blob(Vector3(0, 0.62, 0), Vector3(0.92, 1.2, 0.92), Color("6d4526"), 0.95, Basis.IDENTITY, 20, 14)
-			for y in 5: # squame a file sfalsate
-				var w := 0.5 * sin(PI * (y + 0.9) / 6.0)
-				for i in 9:
-					var b := Basis(Vector3.UP, TAU * (i + 0.5 * (y % 2)) / 9)
-					k.blob(b * Vector3(0, 0.2 + y * 0.21, w), Vector3(0.3, 0.13, 0.24), Color("8a5a33").lightened(0.05 + y * 0.05), 0.9, b * Basis(Vector3.RIGHT, 0.5), 10, 6)
-		_:
-			k.blob(Vector3(0, 0.9, 0), Vector3(0.8, 0.8, 1.15), Color("ffb81f"), 1.0, Basis.IDENTITY, 24, 16)
-			for z: float in [-0.02, 0.24, 0.46]:
-				var w := 0.83 * sqrt(1.0 - pow(z / 0.6, 2.0))
-				k.blob(Vector3(0, 0.9, z), Vector3(w, w, 0.13), Color("23202a"), 1.0, Basis.IDENTITY, 24, 8)
-			for x: float in [-1.0, 1.0]:
-				k.blob(Vector3(x * 0.46, 1.32, 0.05), Vector3(0.85, 0.07, 0.46), Color("e6f3ff"), 1.0, Basis(Vector3.BACK, x * 0.4), 18, 8)
-				k.blob(Vector3(x * 0.17, 1.02, -0.5), Vector3(0.2, 0.26, 0.14), Color("fbf8f2"), 1.0, Basis.IDENTITY, 12, 8)
-				k.blob(Vector3(x * 0.16, 1.02, -0.56), Vector3(0.1, 0.15, 0.1), Color("23202a"), 1.0, Basis.IDENTITY, 10, 7)
-			k.lathe([Vector2(0.09, 0), Vector2(0, 0.3)], Color("23202a"), Transform3D(Basis(Vector3.RIGHT, PI / 2), Vector3(0, 0.9, 0.54)), 10)
-	n.add_child(k.node(MeshKit.toon()))
+	(ItemArt as Script).call("_" + id, n)
 	return n
+
+static func _part(to: Node3D, k: MeshKit, at := Vector3.ZERO, name_ := "", mat: Material = null) -> Node3D:
+	var m := k.node(mat if mat else MeshKit.toon())
+	m.position = at
+	if name_ != "":
+		m.name = name_
+	to.add_child(m)
+	return m
+
+## Movimento proprio di ogni oggetto. t = dati del corpo, vel = spostamento dall'ultimo fotogramma.
+static func animate(n: Node3D, id: String, t: Dictionary, vel: Vector3, time: float) -> void:
+	var flat := Vector2(vel.x, vel.z).length()
+	if flat > 0.02:
+		n.rotation.y = atan2(-vel.x, -vel.z)
+	match id:
+		"saponetta": # scivola appena sul posto: si nota da lontano senza sembrare in corsa
+			n.rotation = Vector3(0, float(t.id) + sin(time * 1.7 + t.id) * 0.35, 0)
+			n.get_node("Bolle").position.y = 0.12 * absf(sin(time * 2.6 + t.id))
+		"copertone":
+			var g: Node3D = n.get_node("Gira")
+			g.rotation.x -= flat / 0.62
+			n.rotation.z = sin(time * 11.0) * 0.1
+		"calabrone":
+			n.get_node("AliS").rotation.z = 0.5 + sin(time * 70.0) * 0.55
+			n.get_node("AliD").rotation.z = -0.5 - sin(time * 70.0) * 0.55
+			n.rotation.x = -0.12
+			n.rotation.z = sin(time * 7.0) * 0.14
+		"girandola":
+			n.get_node("Gira").rotation.z -= 0.35 if int(t.fase) < 2 else 0.8
+			n.rotation.x = 0.0 if int(t.fase) == 0 else lerpf(n.rotation.x, -PI / 2, 0.12) # sul bersaglio si mette in piano, poi si tuffa
+
+static func _saponetta(n: Node3D) -> void:
+	var k := MeshKit.new()
+	k.blob(Vector3(0, 0.26, 0), Vector3(1.3, 0.5, 0.86), Color("ff6fb4"), 0.42, Basis.IDENTITY, 20, 12)
+	k.blob(Vector3(0, 0.44, 0), Vector3(1.0, 0.22, 0.6), Color("ff9ccc"), 0.5, Basis.IDENTITY, 18, 10)
+	k.blob(Vector3(0, 0.535, 0), Vector3(0.66, 0.06, 0.34), Color("ffd0e6"), 0.9, Basis.IDENTITY, 16, 6)
+	for i in 9: # schiuma attorno alla base: chiara, stacca su ogni fondo
+		var a := TAU * i / 9.0
+		k.blob(Vector3(cos(a) * 0.72, 0.09, sin(a) * 0.52), Vector3.ONE * (0.3 + 0.1 * (i % 3)), Color("eafaff"), 1.0, Basis.IDENTITY, 10, 7)
+	_part(n, k)
+	var b := MeshKit.new()
+	for q: Array in [[Vector3(-0.35, 0.8, 0.1), 0.24], [Vector3(0.1, 0.95, -0.12), 0.32], [Vector3(0.42, 0.74, 0.14), 0.2]]:
+		b.blob(q[0], Vector3.ONE * q[1], Color("bfeeff"), 1.0, Basis.IDENTITY, 12, 8)
+	_part(n, b, Vector3.ZERO, "Bolle")
+
+static func _copertone(n: Node3D) -> void:
+	var k := MeshKit.new()
+	var side := Transform3D(Basis(Vector3.FORWARD, PI / 2), Vector3.ZERO)
+	k.lathe([Vector2(0.34, -0.2), Vector2(0.52, -0.25), Vector2(0.62, -0.15), Vector2(0.62, 0.15), Vector2(0.52, 0.25), Vector2(0.34, 0.2)], Color("33313d"), side, 24)
+	k.lathe([Vector2(0.0, -0.13), Vector2(0.3, -0.13), Vector2(0.37, -0.22), Vector2(0.37, 0.22), Vector2(0.3, 0.13), Vector2(0.0, 0.13)], Color("ffc93c"), side, 20)
+	for i in 12: # tasselli
+		var u := Basis(Vector3.RIGHT, TAU * i / 12.0)
+		k.blob(u * Vector3(0, 0.62, 0), Vector3(0.4, 0.09, 0.17), Color("4a4757"), 0.35, u, 8, 4)
+	for i in 5: # razze rosse: si vede che rotola
+		var u := Basis(Vector3.RIGHT, TAU * i / 5.0)
+		k.blob(u * Vector3(0, 0.2, 0), Vector3(0.32, 0.2, 0.1), Color("e2333f"), 0.45, u, 8, 5)
+	_part(n, k, Vector3(0, 0.62, 0), "Gira")
+
+static func _calabrone(n: Node3D) -> void:
+	var k := MeshKit.new()
+	var y := 0.95
+	k.blob(Vector3(0, y, 0.28), Vector3(0.78, 0.74, 1.05), Color("ffb81f"), 1.0, Basis.IDENTITY, 24, 16)
+	for z: float in [0.14, 0.42, 0.66]:
+		var w := 0.8 * sqrt(1.0 - pow((z - 0.28) / 0.54, 2.0))
+		k.blob(Vector3(0, y, z), Vector3(w, w * 0.96, 0.13), Color("2a212b"), 1.0, Basis.IDENTITY, 24, 8)
+	k.blob(Vector3(0, y + 0.02, -0.18), Vector3(0.66, 0.62, 0.42), Color("6b4a1e"), 1.0, Basis.IDENTITY, 18, 12)
+	k.blob(Vector3(0, y + 0.03, -0.52), Vector3(0.66, 0.6, 0.54), Color("ffcf45"), 1.0, Basis.IDENTITY, 20, 14)
+	for x: float in [-1.0, 1.0]:
+		k.blob(Vector3(x * 0.18, y + 0.1, -0.73), Vector3(0.23, 0.26, 0.16), Color("fbf8f2"), 1.0, Basis.IDENTITY, 12, 8)
+		k.blob(Vector3(x * 0.15, y + 0.08, -0.8), Vector3(0.11, 0.15, 0.09), Color("d8202c"), 1.0, Basis.IDENTITY, 10, 7)
+		k.blob(Vector3(x * 0.19, y + 0.24, -0.76), Vector3(0.3, 0.07, 0.12), Color("2a212b"), 0.6, Basis(Vector3.FORWARD, x * 0.5), 8, 5)
+		k.tube(Vector3(x * 0.12, y + 0.28, -0.56), Vector3(x * 0.26, y + 0.56, -0.74), 0.025, 0.025, Color("2a212b"), 6)
+		k.blob(Vector3(x * 0.26, y + 0.57, -0.75), Vector3.ONE * 0.1, Color("2a212b"), 1.0, Basis.IDENTITY, 8, 6)
+	k.lathe([Vector2(0.1, 0), Vector2(0.05, 0.2), Vector2(0, 0.42)], Color("2a212b"), Transform3D(Basis(Vector3.RIGHT, PI / 2), Vector3(0, y, 0.78)), 10)
+	_part(n, k)
+	for x: float in [-1.0, 1.0]:
+		var w := MeshKit.new()
+		w.blob(Vector3(x * 0.5, 0, 0.05), Vector3(0.95, 0.05, 0.46), Color("e8f6ff"), 1.0, Basis(Vector3.UP, x * 0.25), 18, 8)
+		w.blob(Vector3(x * 0.36, 0, 0.34), Vector3(0.6, 0.05, 0.3), Color("cfe9fb"), 1.0, Basis(Vector3.UP, x * -0.2), 14, 6)
+		_part(n, w, Vector3(x * 0.14, y + 0.32, -0.08), "AliS" if x < 0.0 else "AliD")
+
+static func _girandola(n: Node3D) -> void:
+	var hub := Node3D.new()
+	hub.name = "Gira"
+	hub.position.y = 0.8
+	n.add_child(hub)
+	var k := MeshKit.new()
+	var g := MeshKit.new()
+	var cols := [Color("ff3f5f"), Color("ffc93c"), Color("2f9bff"), Color("fbf8f2")]
+	for i in 8:
+		var u := Basis(Vector3.BACK, TAU * i / 8.0)
+		k.blob(u * Vector3(0.12, 0.44, 0), Vector3(0.34, 0.62, 0.16), cols[i % 4], 0.8, u * Basis(Vector3.BACK, -0.45) * Basis(Vector3.UP, 0.5), 12, 8)
+		g.blob(u * Vector3(-0.06, 0.8, 0), Vector3.ONE * 0.17, Color("ffe88a"), 1.0, Basis.IDENTITY, 8, 6)
+	k.blob(Vector3.ZERO, Vector3(0.4, 0.4, 0.34), Color("5c2fb8"), 0.9, Basis.IDENTITY, 14, 10)
+	g.blob(Vector3(0, 0, -0.17), Vector3(0.22, 0.22, 0.08), Color("ffe88a"), 0.9, Basis.IDENTITY, 10, 6)
+	g.blob(Vector3(0, 0, 0.17), Vector3(0.22, 0.22, 0.08), Color("ffe88a"), 0.9, Basis.IDENTITY, 10, 6)
+	_part(hub, k)
+	_part(hub, g, Vector3.ZERO, "", MeshKit.glow())
+	var p := Fx.make("miccia")
+	p.position.y = 0.8
+	n.add_child(p)

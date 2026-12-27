@@ -225,7 +225,10 @@ func locate(loc: Loc, p: Vector3) -> void:
 		var past := (p - st.pts[bi]).dot(st.tan[bi])
 		if (bi == 0 and past < 0.0) or (bi == st.n - 1 and past > 0.0):
 			continue
-		if ex < ex_main + (0.5 if was == b else -0.5):
+		# si passa da una striscia all'altra solo dove sull'altra ci si sta: altrimenti il suo bordo strapperebbe il kart di lato
+		if was != b and ex > st.limit - st.half:
+			continue
+		if ex < ex_main + (0.5 if was == b else -0.5) or (was == b and ex_main > main.limit - main.half):
 			var bs := _fill(loc, st, bi, p)
 			loc.branch = b
 			loc.s = fposmod(st.from_s + clampf(bs / st.length, 0, 1) * st.span, length)
@@ -249,6 +252,28 @@ func point(s: float, lat := 0.0) -> Vector3:
 	var p := main.pts[i].lerp(main.pts[j], f - floorf(f)) + main.right[i].lerp(main.right[j], f - floorf(f)) * lat
 	p.y += ramp_height(fposmod(s, length))
 	return p
+
+## Metri percorsi sul taglio in cui si trova loc.
+func along(loc: Loc) -> float:
+	var st := branches[loc.branch]
+	return fposmod(loc.s - st.from_s, length) / st.span * st.length
+
+func branch_point(st: Strip, d: float, lat := 0.0) -> Vector3:
+	var f := clampf(d / st.step, 0.0, st.n - 1.0)
+	var i := int(f)
+	var j := st.wrap_i(i + 1)
+	return st.pts[i].lerp(st.pts[j], f - i) + st.right[i].lerp(st.right[j], f - i) * lat
+
+## Vero se un kart che spinge verso l'esterno a meta' fra i campioni i e i+1 viene fermato dal bordo.
+## E' la stessa regola della guida: chi disegna i muretti la usa per metterli dove ci si ferma davvero, e solo li'.
+func walled(branch: int, i: int, side: float) -> bool:
+	var st := main if branch < 0 else branches[branch]
+	var j := st.wrap_i(i + 1)
+	var loc := Loc.new()
+	loc.branch = branch
+	loc.main_i = i if branch < 0 else main.wrap_i(int((st.from_s + st.span * (i + 0.5) / (st.n - 1)) / main.step))
+	locate(loc, st.pts[i].lerp(st.pts[j], 0.5) + st.right[i].lerp(st.right[j], 0.5) * side * (st.limit + 0.3))
+	return absf(loc.lat) > loc.limit
 
 ## Posizione di un ostacolo: funzione pura del tempo di gara, quindi identica su tutti i telefoni senza sincronizzarla.
 func obstacle_pos(o: Dictionary, time: float) -> Vector3:

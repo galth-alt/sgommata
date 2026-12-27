@@ -59,7 +59,7 @@ uniform vec3 top : source_color;
 uniform vec3 low : source_color;
 float hash(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
 void sky() {
-	vec3 c = mix(low, top, smoothstep(-0.05, 0.5, EYEDIR.y));
+	vec3 c = mix(low, top, smoothstep(-0.05, 0.32, EYEDIR.y));
 	vec3 g = EYEDIR * 95.0;
 	float s = hash(floor(g));
 	float dot_ = 1.0 - smoothstep(0.0, 0.42, length(fract(g) - 0.5));

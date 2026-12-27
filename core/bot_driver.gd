@@ -32,21 +32,27 @@ func think(k: KartSim, w: RaceWorld) -> KartInput:
 	var f := KartSim.dir(k.vyaw)
 	for o in w.obstacles_ahead():
 		var d := o - k.pos
-		if d.length_squared() > 324.0:
+		if d.length_squared() > 324.0 * w.pace * w.pace:
 			continue
 		var side := d.dot(Vector3(-f.z, 0, f.x))
-		if d.dot(f) > 1.0 and d.length() < 18.0 and absf(side) < 3.4:
+		if d.dot(f) > 1.0 and d.length() < 18.0 * w.pace and absf(side) < 3.4:
 			err += (-0.3 if side > 0.0 else 0.3) * skill
+	if k.cream > 0.0: # torta in faccia: mira peggio e alza il piede, come chi vede poco. Con il finire dell'effetto passa
+		err += sin(w.time * 2.7 + lane) * 0.16 * minf(k.cream, 1.0)
 	# curvatura massima e media in arrivo
 	var peak := 0.0
 	var mean := 0.0
 	var st := tr.main if k.loc.branch < 0 else tr.branches[k.loc.branch]
 	for q in 12:
-		var c := st.curv[st.wrap_i(k.loc.i + q * 2)]
+		var c := st.curv[st.wrap_i(k.loc.i + int(q * 2 * w.pace))] # piu' forte si va, piu' lontano si guarda
 		peak = maxf(peak, absf(c))
 		mean += c / 12.0
 	var vsafe := k.specs.turn * lerpf(1.05, 1.45, skill) / maxf(peak, 0.001)
-	inp.gas = k.speed < minf(vsafe, k.specs.vmax * minf(pace, 1.0) if pace < 1.0 else INF)
+	if k.cream > 0.0:
+		vsafe *= 0.85
+	inp.gas = k.speed < minf(vsafe, k.specs.vmax * minf(pace, 1.0) if pace < 1.0 and k.star <= 0.0 else INF)
+	if k.cream > 0.0 and k.speed > k.specs.vmax * 0.9:
+		inp.gas = false
 	inp.brake = k.speed > vsafe * 1.25
 	if k.drift_dir == 0:
 		inp.steer = clampf(err * 3.0, -1, 1)
@@ -90,6 +96,8 @@ func _item(k: KartSim, w: RaceWorld, bend: float) -> bool:
 	var f := KartSim.dir(k.yaw)
 	match Catalog.items[k.item].uso:
 		"turbo", "dorato":
+			if skill > 0.6 and _targeted(k, w): # scatta mentre la Girandola si tuffa
+				return k.boost <= 0.0
 			return k.boost <= 0.0 and (absf(bend) < 0.012 or k.loc.surface == "fuori" or k.loc.branch >= 0)
 		"trappola":
 			for o in w.karts:
@@ -104,5 +112,15 @@ func _item(k: KartSim, w: RaceWorld, bend: float) -> bool:
 					return true
 			return _hold > 9.0
 		"inseguitore":
-			return w.order[0] >= 0 and w.karts[w.order[0]] != k
+			return w.karts[w.order[0]] != k
+		"caccia", "torta", "rallenta", "razzo":
+			return w.karts[w.order[0]] != k or _hold > 12.0
+		"scudo":
+			return _targeted(k, w) or _hold > lerpf(2.0, 5.0, skill)
 	return _hold > 2.0
+
+func _targeted(k: KartSim, w: RaceWorld) -> bool:
+	for t: Dictionary in w.items.things:
+		if t.fase > 0 and Catalog.items[t.kind].uso == "caccia" and w.karts[t.target] == k:
+			return t.fase == 2 or Catalog.items[k.item].uso == "scudo"
+	return false

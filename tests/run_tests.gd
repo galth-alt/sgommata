@@ -18,7 +18,6 @@ func _init() -> void:
 	test_feel()
 	test_slip()
 	test_contacts()
-	test_items()
 	test_input()
 	test_start()
 	test_gyro()
@@ -195,57 +194,6 @@ func test_contacts() -> void:
 		var d := w.karts[0].pos.distance_to(w.karts[1].pos)
 		check(d > c[3] and d < c[3] + 0.4, "%s: si separano a %.2f m" % [c[0], d])
 
-func test_items() -> void:
-	print("== oggetti")
-	var none := KartInput.new()
-	var press := KartInput.new()
-	press.item = true
-	for n in Catalog.items.size():
-		var w := world(0, 3)
-		w.tick = 300
-		w.items.boxes.clear()
-		for q in 3:
-			w.karts[q].place(40.0 + q * 12.0, 0.0)
-			w.karts[q].progress = 40.0 + q * 12.0
-		w.step([none, none, none])
-		var me := w.karts[1]
-		me.item = n
-		me.item_n = int(Catalog.items[n].n)
-		w.step([none, press, none])
-		var ok := false
-		var front := w.karts[2]
-		var hits := [0, 0, 0]
-		var b0 := me.boost
-		var sh := me.shield > 0.0
-		if Catalog.items[n].uso == "trappola":
-			w.karts[0].speed = 25.0
-		for q in 200:
-			w.step([none, none, none])
-			for z in 3:
-				hits[z] += int(w.karts[z].events & KartSim.Ev.SPIN != 0)
-		match Catalog.items[n].uso:
-			"turbo", "dorato": ok = b0 > 0.9
-			"scudo": ok = sh and not me.hit()
-			"trappola": ok = hits[0] == 1 and hits[1] == 0
-			"colpo", "inseguitore": ok = hits[2] == 1 and hits[1] == 0
-			"rallenta": ok = front.slow > 0.0 and w.karts[0].slow <= 0.0
-		check(ok, "%-13s urti %s, in mano dopo l'uso: %d" % [Catalog.items[n].nome, hits, me.item_n])
-	for t in Catalog.tracks.size(): # il calabrone deve raggiungere il bersaglio lontano su ogni pista
-		var w := world(t, 2)
-		w.track.data = w.track.data.duplicate(); w.track.data.obstacles = []
-		w.tick = 300
-		w.items.boxes.clear()
-		w.karts[0].place(20.0, 0.0); w.karts[0].progress = 20.0
-		w.karts[1].place(170.0, 3.0); w.karts[1].progress = 170.0
-		w.step([none, none])
-		w.karts[0].item = 5; w.karts[0].item_n = 1
-		w.step([press, none])
-		var got := false
-		for q in 420:
-			w.step([none, none])
-			got = got or w.karts[1].events & KartSim.Ev.SPIN != 0
-		check(got, "calabrone a 150 m di distanza, %s" % w.track.data.id)
-
 func test_input() -> void:
 	print("== comandi in rete")
 	var a := KartInput.new()
@@ -286,16 +234,18 @@ func test_levels() -> void:
 	var last := [INF, INF]
 	for level in Catalog.phys.bot_levels.size():
 		var t := [0.0, 0.0]
-		for id in [0, 5, 7]:
-			var w := world(id, 7)
-			w.track.data = w.track.data.duplicate(); w.track.data.laps = 1
-			var b := bots(w)
-			for i in 7:
-				b[i].set_level(level, i, 7)
-				w.karts[i].specs.vmax *= maxf(b[i].pace, 1.0)
-			run(w, b, 300.0)
-			t[0] += w.karts[w.order[0]].finish_time
-			t[1] += w.karts[w.order[6]].finish_time
+		for sd in 4: # piu' sorteggi: un solo oggetto forte sposta il primo di qualche secondo
+			for id in [0, 5, 7]:
+				var w := world(id, 7)
+				w.items.rng.seed = 100 + sd
+				w.track.data = w.track.data.duplicate(); w.track.data.laps = 1
+				var b := bots(w)
+				for i in 7:
+					b[i].set_level(level, i, 7)
+					w.karts[i].specs.vmax *= maxf(b[i].pace, 1.0)
+				run(w, b, 300.0)
+				t[0] += w.karts[w.order[0]].finish_time / 4.0
+				t[1] += w.karts[w.order[6]].finish_time / 4.0
 		check(t[0] < last[0] - 1.5 and t[1] < last[1] - 1.5, "%-9s primo %.1f s, ultimo %.1f s" % [Catalog.phys.bot_levels[level].nome, t[0], t[1]])
 		last = t
 

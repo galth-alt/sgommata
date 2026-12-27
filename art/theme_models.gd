@@ -10,9 +10,7 @@ static func make(k: MeshKit, g: MeshKit, kind: String, v: int) -> void:
 		# ---- canyon ----
 		"mesa":
 			var h := 20.0 + v * 9.0; var r := 13.0 - v
-			for i in 5: # strati di roccia di colore alternato
-				var a := h * i / 5.0; var rr := r * (1.0 - i * 0.07 + (0.05 if i % 2 else 0.0))
-				LandscapeModels.col(k, Vector3(0, a, 0), h / 5.0 + 0.1, rr, rr * 0.95, ["a9512f", "cf7443", "b85d36", "dd8d56", "c4683a"][i], 9)
+			Forme.crag(k, Vector3.ZERO, h, r, r * 0.7, ["a9512f", "cf7443", "b85d36", "dd8d56", "c4683a"], 16, 10, 0.13)
 			for i in 5:
 				LandscapeModels.rock(k, Vector3(cos(i * 1.4) * r, 1.0, sin(i * 1.4) * r), Vector3(4, 3.4, 4), "b0572f", i)
 		"arco_roccia":
@@ -126,9 +124,9 @@ static func make(k: MeshKit, g: MeshKit, kind: String, v: int) -> void:
 			for i in 5:
 				var a := TAU * i / 5
 				k.tube(Vector3(0, 1.6, 0), Vector3(cos(a) * 2.0, 0, sin(a) * 2.0), 0.34, 0.14, Color("6d5138"), 6)
-				LandscapeModels.ball(k, Vector3(0.8 + cos(a) * 2.6, h + 0.3 * (i % 2), sin(a) * 2.6), Vector3(4.6, 2.3, 4.6), "3f8a4a" if i % 2 else "58a552")
+				Forme.foliage(k, Vector3(0.8 + cos(a) * 2.6, h + 0.3 * (i % 2), sin(a) * 2.6), Vector3(4.8, 2.6, 4.8), Color("3f8a4a" if i % 2 else "58a552"))
 				LandscapeModels.box(k, Vector3(0.8 + cos(a) * 3.2, h - 2.4, sin(a) * 3.2), Vector3(0.12, 4.2, 0.12), Color("4c7f3c"))
-			LandscapeModels.ball(k, Vector3(0.8, h + 1.3, 0), Vector3(5.4, 2.6, 5.4), "6bb85c")
+			Forme.foliage(k, Vector3(0.8, h + 1.3, 0), Vector3(5.6, 2.8, 5.6), Color("6bb85c"))
 		"muro_rotto":
 			for i in 5:
 				var h: float = [2.6, 3.4, 1.6, 2.9, 1.0][(i + v) % 5]
@@ -146,10 +144,10 @@ static func obstacle(o: Dictionary) -> Node3D:
 	match o.tipo:
 		"masso":
 			holder = Node3D.new(); holder.name = "Rotola"; n.add_child(holder)
-			k.blob(Vector3.ZERO, Vector3.ONE * r * 2.0, Color("9a7a62"), 0.9, Basis.IDENTITY, 9, 6)
-			for i in 6:
-				var d: Vector3 = [Vector3.UP, Vector3.DOWN, Vector3.LEFT, Vector3.RIGHT, Vector3.FORWARD, Vector3.BACK][i]
-				k.blob(d * r * 0.8, Vector3.ONE * r * 0.75, Color("7f6350"), 1.0, Basis.IDENTITY, 7, 5)
+			var kit := MeshKit.new() # senza base piatta: deve rotolare
+			Forme.stone(kit, Vector3.ZERO, Vector3.ONE * r * 2.1, Color("9a7a62"), 0.0, 12, 9, 0.1)
+			k.add(kit, Transform3D.IDENTITY)
+			k.add(kit, Transform3D(Basis(Vector3.RIGHT, PI), Vector3.ZERO))
 		"carrello":
 			LandscapeModels.box(k, Vector3(0, -h * 0.12, 0), Vector3(r * 1.7, h * 0.5, r * 1.9), Color("f0b429"))
 			LandscapeModels.box(k, Vector3(0, h * 0.3, -0.1), Vector3(r * 1.2, h * 0.36, r * 0.9), Color("2b2e3d"))
@@ -168,7 +166,7 @@ static func obstacle(o: Dictionary) -> Node3D:
 				LandscapeModels.box(k, Vector3(0, -h * 0.33 + i * h * 0.32, 0), Vector3(r * (1.7 - i * 0.2), h * 0.31, r * (1.7 - i * 0.2)), Color(["c58a3f", "4f9a86", "b5524a"][i]))
 				for s: float in [-1.0, 1.0]:
 					LandscapeModels.ball(g, Vector3(s * r * 0.4, -h * 0.3 + i * h * 0.32, r * (0.86 - i * 0.1)), Vector3(0.34, 0.34, 0.14), "fff0a8")
-	holder.add_child(k.node(MeshKit.matte()))
+	holder.add_child(k.node(Materia.scene()))
 	if not g.idx.is_empty():
 		holder.add_child(g.node(MeshKit.glow()))
 	return n

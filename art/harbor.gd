@@ -71,8 +71,8 @@ func node(size: Rect2, ground: Color) -> Node3D:
 			land.tri(lift(piece[id[i]], 0.02), lift(piece[id[i + 1]], 0.02), lift(piece[id[i + 2]], 0.02), ground)
 	for i in land.n.size(): # il verso dei triangoli dipende dal taglio: il suolo guarda sempre in su
 		land.n[i] = Vector3.UP
-	var m := land.node(MeshKit.matte())
-	m.material_override = LandscapeGround.terrain(ground, true)
+	var m := land.node(Materia.scene())
+	m.material_override = Materia.terrain(ground, "porto", true)
 	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	root.add_child(m)
 	var quay := MeshKit.new()
@@ -86,7 +86,7 @@ func node(size: Rect2, ground: Color) -> Node3D:
 		both(quay, lift(a, 0.35), lift(b, 0.35), lift(b, -DEPTH - 1.0), lift(a, -DEPTH - 1.0), Color("cdbfa6"))
 		both(quay, lift(a, 0.35), lift(b, 0.35), lift(b + into, 0.35), lift(a + into, 0.35), Color("f3ead6"))
 		both(quay, lift(a + into, 0.35), lift(b + into, 0.35), lift(b + into, 0.0), lift(a + into, 0.0), Color("d9ccb2"))
-	root.add_child(quay.node(MeshKit.matte()))
+	root.add_child(quay.node(Materia.scene()))
 	return root
 
 func lift(p: Vector2, h: float) -> Vector3:

@@ -29,7 +29,7 @@ static func build(t: TrackPath, grid: RoadGrid, scenario: String) -> Node3D:
 					_row(k, st.pts[j], st.right[j], st.limit + 1.4, look, rng, row * 0.35)
 				break
 			if not k.idx.is_empty():
-				root.add_child(k.node(MeshKit.matte()))
+				root.add_child(k.node(Materia.scene()))
 	# ciuffi finti, fuori dai muretti: visti da lontano sono uguali a quelli veri
 	var fake := MeshKit.new()
 	var count := int(t.length / 105.0)
@@ -47,7 +47,7 @@ static func build(t: TrackPath, grid: RoadGrid, scenario: String) -> Node3D:
 		if clear:
 			_row(fake, p, t.main.tan[i], 4.4, look, rng, 0.0)
 	if not fake.idx.is_empty():
-		root.add_child(fake.node(MeshKit.matte()))
+		root.add_child(fake.node(Materia.scene()))
 	return root
 
 static func _row(k: MeshKit, at: Vector3, across: Vector3, half: float, look: Array, rng: RandomNumberGenerator, lift: float) -> void:
@@ -56,4 +56,8 @@ static func _row(k: MeshKit, at: Vector3, across: Vector3, half: float, look: Ar
 		var h: float = float(look[2]) * rng.randf_range(0.8, 1.15) + lift * 0.4
 		var w := rng.randf_range(1.6, 2.1)
 		var p := at + across * lerpf(-half, half, float(i) / count) + Vector3(0, h * 0.34, 0)
-		k.blob(p, Vector3(w, h, w), Color(look[0][rng.randi() % 3]), look[1], Basis(Vector3.UP, rng.randf() * TAU), 9, 6)
+		var c := Color(look[0][rng.randi() % 3])
+		if look[1] < 0.5:
+			k.blob(p, Vector3(w, h, w), Materia.di(c, Materia.LEGNO), look[1], Basis(Vector3.UP, rng.randf() * TAU), 9, 6)
+		else:
+			Forme.foliage(k, p, Vector3(w, h, w), c, 9, 6)

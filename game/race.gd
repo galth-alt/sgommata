@@ -24,6 +24,7 @@ var cam := Camera3D.new()
 var hud := CanvasLayer.new()
 var touch := TouchControls.new()
 var gui := HudView.new()
+var splat := SplatView.new()
 var sound := Sound.new()
 var skids := SkidMarks.new()
 var effects := RaceEffects.new(self)
@@ -36,6 +37,7 @@ var big := Label.new()
 var pause_box: Control
 var cam_yaw := 0.0
 var flash := 0.0
+var eye := TrackPath.Loc.new() ## strada sotto la telecamera quando si guarda dietro
 var edge := Vector3.ZERO ## ultimo posto della camera prima di una caduta
 
 ## Gara da soli contro i bot.
@@ -90,14 +92,18 @@ func begin(setup: Dictionary, n: int, link: Net = null) -> void:
 	add_child(cam)
 	cam.current = true
 	cam_yaw = me().yaw
+	sound.kart = Catalog.karts[grid_info[mine].kart].id
 	sound.song = Sound.song_of(world.track.data)
 	add_child(sound)
 	add_child(skids)
-	if world.track.data.look.scenario == "rocce" and int(Settings.v.quality) > 0:
-		var em := Fx.make("braci")
-		cam.add_child(em)
-		em.position = Vector3(0, 0, -16)
+	if OS.is_debug_build():
+		add_child(HitboxView.new(self))
+	var wind: GPUParticles3D = Fx.air(world.track.data.look.scenario) if int(Settings.v.quality) > 0 else null
+	if wind:
+		cam.add_child(wind)
+		wind.position = Vector3(0, 1, -16)
 	add_child(hud)
+	hud.add_child(splat) # sotto a tutto: la panna non copre mai comandi e informazioni
 	hud.add_child(gui)
 	gui.setup(self)
 	hud.add_child(touch)
@@ -116,6 +122,10 @@ func begin(setup: Dictionary, n: int, link: Net = null) -> void:
 
 func me() -> KartSim:
 	return world.karts[mine]
+
+## Corpi in pista: dal mondo se si ospita o si gioca da soli, dalle fotografie dell'host altrimenti.
+func things() -> Array:
+	return racer.things if racer else world.items.things
 
 func _physics_process(dt: float) -> void:
 	if world == null or results or (pause_box != null and net == null):
@@ -166,6 +176,16 @@ func _physics_process(dt: float) -> void:
 	touch.charge = k.charge() if k.drift_dir != 0 else 0.0
 	touch.level = k.drift_level
 	touch.item_n = k.item_n if k.roulette <= 0.0 else 0
+	touch.left = _left(k)
+
+## Parte di durata che resta al potenziamento in corso (0..1), per l'anello attorno a OGGETTO.
+func _left(k: KartSim) -> float:
+	for q: Array in [[k.rocket, "razzo"], [k.star, "lucente"], [k.golden, "dorato"], [k.shield, "scudo"]]:
+		if q[0] > 0.0:
+			for it: Dictionary in Catalog.items:
+				if it.uso == q[1]:
+					return clampf(q[0] / float(it.durata), 0.0, 1.0)
+	return 0.0
 
 ## Tiene fluido il gioco: abbassa la risoluzione del 3D se resta sotto 52 fotogrammi, la rialza con calma se c'e margine.
 func _adapt(dt: float) -> void:
@@ -264,7 +284,8 @@ func _process(dt: float) -> void:
 		v.set_distance(v.position.distance_to(cam.position))
 		v.draw_at(f, dt)
 	track_view.update(world.time)
-	track_view.update_items(racer.things if racer else world.items.traps + world.items.shots, world.time)
+	track_view.update_items(things(), world.time, dt)
+	splat.tick(dt, me().cream)
 	_adapt(dt)
 	chat_t -= dt
 	if chat_t <= 0.0:
@@ -283,15 +304,18 @@ func _process(dt: float) -> void:
 	else:
 		cam.position = t.origin + back * 5.6 + Vector3(0, 2.9, 0)
 		edge = cam.position
-		cam.look_at(t.origin - back * 5.0 + Vector3(0, 0.9, 0))
+		if touch.looking():
+			_look_back(t.origin, -back)
+		else:
+			cam.look_at(t.origin - back * 5.0 + Vector3(0, 0.9, 0))
 	shake = maxf(shake - dt * 2.4, 0.0)
 	var sh := shake * shake * 0.35
 	cam.position += Vector3(randf_range(-sh, sh), randf_range(-sh, sh), randf_range(-sh, sh))
-	cam.rotation.z = -views[mine].model._roll * 0.12 + randf_range(-sh, sh) * 0.1
-	cam.fov = lerpf(cam.fov, 82.0 if k.boost > 0.0 else (75.0 if k.mini > 0.0 else 68.0 + k.slip_progress() * 3.0), 1.0 - exp(-6.0 * dt))
+	cam.rotation.z = views[mine].model._roll * (0.12 if touch.looking() else -0.12) + randf_range(-sh, sh) * 0.1
+	cam.fov = lerpf(cam.fov, 86.0 if k.rocket > 0.0 else 82.0 if k.boost > 0.0 or k.star > 0.0 else (75.0 if k.mini > 0.0 else 68.0 + k.slip_progress() * 3.0), 1.0 - exp(-6.0 * dt))
 	flash = maxf(flash - dt, 0.0)
 	var pos := world.order.find(mine) + 1
-	gui.tick(dt, pos, k.boost > 0.0 or k.mini > 0.0, k.slip_progress())
+	gui.tick(dt, pos, k.boost > 0.0 or k.mini > 0.0 or k.rocket > 0.0, k.slip_progress())
 	sound.drive(dt, k.speed, k.specs.vmax, k.drift_dir != 0 and k.grounded, k.finish_time < 0.0 and world.time > -3.5)
 	if net and net.lost_time >= 0.0:
 		big.text = "RICOLLEGAMENTO..."
@@ -307,6 +331,20 @@ func _process(dt: float) -> void:
 		big.text = "CONTROMANO"
 	elif flash <= 0.0:
 		big.text = ""
+
+## Vista all'indietro: la telecamera passa davanti al kart e guarda chi insegue. Resta fra i bordi e sopra la strada, cosi' non entra in muri e salite.
+func _look_back(at: Vector3, fwd: Vector3) -> void:
+	var t := world.track
+	var p := at + fwd * 5.2 + Vector3(0, 2.7, 0)
+	eye.branch = me().loc.branch
+	eye.main_i = me().loc.main_i
+	t.locate(eye, p)
+	var over := absf(eye.lat) - eye.limit
+	if over > 0.0 and not t.open:
+		p -= eye.right * signf(eye.lat) * over
+	p.y = maxf(p.y, eye.h + 1.6)
+	cam.position = p
+	cam.look_at(at - fwd * 6.0 + Vector3(0, 1.0, 0))
 
 static func clock(s: float) -> String:
 	return "%d:%05.2f" % [int(s) / 60, fmod(s, 60.0)]

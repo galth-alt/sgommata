@@ -43,7 +43,7 @@ static func build(v: TrackView) -> void:
 		var mi := MultiMeshInstance3D.new()
 		mi.multimesh = mm
 		mi.set_meta("spots", spots)
-		mi.material_override = MeshKit.matte()
+		mi.material_override = Materia.scene()
 		v.add_child(mi)
 	for at: float in [0.16, 0.565, 0.9]:
 		_arch(v, at * t.length, rng)
@@ -114,7 +114,7 @@ static func _mountain(v: TrackView, at: Vector3, r: float, h: float, rng: Random
 			_out(into, a, b, c, Vector3(0, -h, 0), col)
 			_out(into, a, c, d, Vector3(0, -h, 0), col)
 	g.lathe([Vector2(0, h * 0.965), Vector2(r * 0.19, h * 0.975)], Color("ffb52e"), Transform3D.IDENTITY, 20)
-	for q: Array in [[k, MeshKit.matte()], [g, MeshKit.glow()]]:
+	for q: Array in [[k, Materia.scene()], [g, MeshKit.glow()]]:
 		var m: MeshInstance3D = q[0].node(q[1])
 		m.position = at
 		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -135,7 +135,7 @@ static func _arch(v: TrackView, s: float, rng: RandomNumberGenerator) -> void:
 		var p := o + r * sd * (half + 0.8)
 		var h := p.y - v.floor_y + 3.0
 		_rock(k, Vector3(p.x, p.y - h * 0.5 + 1.0, p.z), Vector3(6, h + 2, 6), Color("4b343a"), rng)
-	v.add_child(k.node(MeshKit.matte()))
+	v.add_child(k.node(Materia.scene()))
 
 ## Ostacoli della pista: roccia incandescente e getto di lava.
 static func lapillo(o: Dictionary) -> Node3D:
@@ -165,7 +165,5 @@ static func geyser(o: Dictionary) -> Node3D:
 	var g := MeshKit.new()
 	g.lathe([Vector2(float(o.r) * 0.62, -h * 0.5 + 0.6), Vector2(float(o.r) * 0.42, 0.2), Vector2(float(o.r) * 0.55, h * 0.4), Vector2(0, h * 0.62)], Color("ff9a2a"), Transform3D.IDENTITY, 14)
 	n.add_child(g.node(MeshKit.glow()))
-	var f := Fx.make("fontana")
-	f.scale_amount_max = 0.7; f.scale_amount_min = 0.3; f.initial_velocity_max = 7.0; f.initial_velocity_min = 4.0
-	n.add_child(f)
+	n.add_child(Fx.make("geyser"))
 	return n

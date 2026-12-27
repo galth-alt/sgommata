@@ -8,6 +8,7 @@ static var tracks: Array = []
 static var characters: Array = []
 static var karts: Array = []
 static var items: Array = []
+static var engines: Dictionary = {} ## kart -> voce del motore
 static var phys: Dictionary = {}
 
 static func ensure() -> void:
@@ -17,6 +18,7 @@ static func ensure() -> void:
 	characters = _read("characters")
 	karts = _read("karts")
 	items = _read("items")
+	engines = _read("motori")
 	phys = _read("physics")
 
 static func _read(file: String) -> Variant:
@@ -34,7 +36,7 @@ static func by_id(list: Array, id: String) -> Dictionary:
 static func validate() -> PackedStringArray:
 	ensure()
 	var err := PackedStringArray()
-	for pair: Array in [["piste", tracks, 12], ["personaggi", characters, 20], ["kart", karts, 20], ["oggetti", items, 8]]:
+	for pair: Array in [["piste", tracks, 12], ["personaggi", characters, 20], ["kart", karts, 20], ["oggetti", items, 12]]:
 		if pair[1].size() < pair[2]:
 			err.append("%s: %d su %d" % [pair[0], pair[1].size(), pair[2]])
 		var seen := {}
@@ -51,6 +53,15 @@ static func validate() -> PackedStringArray:
 			sum += v
 		if sum != STAT_BUDGET:
 			err.append("%s: budget %d" % [e.id, sum])
+	for it: Dictionary in items:
+		for k: String in ["nome", "uso", "n", "forza", "pesi", "suono"]:
+			if not it.has(k):
+				err.append("oggetto %s: manca %s" % [it.id, k])
+		if it.get("pesi", []).size() != 4:
+			err.append("oggetto %s: servono 4 pesi" % it.id)
+	for k: Dictionary in karts:
+		if not engines.has(k.id):
+			err.append("kart %s: manca la voce in motori.json" % k.id)
 	for t: Dictionary in tracks:
 		for k: String in ["points", "width", "surface", "look", "brano", "obstacles", "shortcuts", "laps", "item_rows"]:
 			if not t.has(k):

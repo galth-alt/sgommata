@@ -15,6 +15,7 @@ var countdown := true ## prima del via il gas e sempre manuale: serve per il roc
 var held := {} ## indice dito -> id pulsante
 var item := -1 ## oggetto da mostrare sul pulsante; -1 = vuoto
 var item_n := 0
+var left := 0.0 ## parte che resta del potenziamento in corso, disegnata attorno a OGGETTO
 var charge := 0.0 ## carica dello scatto, disegnata attorno a DRIFT
 var level := 0
 var finger := Vector2.ZERO
@@ -32,11 +33,16 @@ func buttons() -> Dictionary:
 		"drift": [Vector2(s.x - 130, s.y - 130), 92.0, "DRIFT"],
 		"brake": [Vector2(s.x - 330, s.y - 90), 62.0, "FRENO"],
 		"item": [Vector2(s.x - 130, s.y - 330), 66.0, "OGGETTO"],
+		"look": [Vector2(s.x - 252, s.y - 402), 44.0, ""], # nell'arco del pollice fra GAS e OGGETTO: si tiene premuto mentre si guida
 		"gyro": [Vector2(s.x - 210, 60), 42.0, "GYRO"],
 		"pause": [Vector2(s.x - 90, 60), 42.0, "II"],
 	}
 	b["gas"] = [Vector2(s.x - 330, s.y - 250), 72.0, "GAS AUTO" if Settings.v.auto_gas and not countdown else "GAS"]
 	return b
+
+## Guarda dietro finche' si tiene premuto (tasto C sul computer). Riguarda solo la telecamera: non entra in KartInput e non viaggia in rete.
+func looking() -> bool:
+	return is_visible_in_tree() and ("look" in held.values() or Input.is_key_pressed(KEY_C))
 
 func _input(e: InputEvent) -> void:
 	if not is_visible_in_tree():
@@ -112,6 +118,14 @@ func sample(dt: float) -> KartInput:
 	queue_redraw()
 	return inp
 
+## Specchietto retrovisore con una freccia che torna verso chi guarda.
+func _mirror(p: Vector2, lit: bool) -> void:
+	var ink := Color("2a1b4a") if lit else Color.WHITE
+	draw_line(p + Vector2(0, -28), p + Vector2(0, -16), ink, 5.0, true)
+	draw_colored_polygon(ItemIcons._moved(ItemIcons._bar(Vector2(-0.72, 0), Vector2(0.72, 0), 0.86), p + Vector2(0, -7), 21.0), ink)
+	draw_colored_polygon(ItemIcons._moved(ItemIcons._bar(Vector2(-0.72, 0), Vector2(0.72, 0), 0.5), p + Vector2(0, -7), 21.0), Color("ffe27a") if lit else Color("5b6480"))
+	draw_colored_polygon(PackedVector2Array([p + Vector2(-13, 10), p + Vector2(13, 10), p + Vector2(0, 27)]), ink)
+
 ## Frecce: colpetto = piccola correzione, pressione tenuta = sterzo che cresce fino in fondo. Il dito puo scivolare da una all'altra.
 func arrow(d: float) -> Vector2:
 	return Vector2(270 + d * 120, size.y - 135)
@@ -130,15 +144,23 @@ func _draw() -> void:
 	var on := held.values()
 	for id: String in buttons():
 		var b: Array = buttons()[id]
-		var lit: bool = id in on or (id == "gyro" and Settings.v.gyro) or (id == "gas" and inp.gas)
-		var tone: Color = {"drift": Color("38a9ff"), "gas": Color("35c46a"), "brake": Color("ef4b55"), "item": Color("a15cff")}.get(id, Color("5b6480"))
+		var lit: bool = id in on or (id == "gyro" and Settings.v.gyro) or (id == "gas" and inp.gas) or (id == "look" and looking())
+		var tone: Color = {"drift": Color("38a9ff"), "gas": Color("35c46a"), "brake": Color("ef4b55"), "item": Color("a15cff"), "look": Color("ffb020")}.get(id, Color("5b6480"))
 		draw_circle(b[0] + Vector2(0, 6), b[1], Color(0.05, 0.03, 0.1, 0.45))
 		draw_circle(b[0] + (Vector2(0, 4) if lit else Vector2.ZERO), b[1], Color(tone.lightened(0.25), 0.92) if lit else Color(tone, 0.55))
 		draw_arc(b[0], b[1], 0, TAU, 40, Color(1, 1, 1, 0.8), 3, true)
+		if id == "item" and left > 0.0: # negli ultimi istanti l'anello lampeggia
+			var blink := left < 0.28 and fmod(Time.get_ticks_msec() * 0.005, 1.0) < 0.5
+			draw_arc(b[0], b[1] + 9.0, -PI / 2, -PI / 2 + TAU * left, 44, Color("ff4d5e") if blink else Color("ffe27a"), 9.0, true)
 		if id == "item" and item >= 0:
-			ItemArt.icon(self, Catalog.items[item].id, b[0], b[1] * 0.62)
+			draw_circle(b[0], b[1] * 0.9, Color(1, 1, 1, 0.28)) # fondo chiaro: l'icona stacca su ogni pista
+			ItemIcons.draw(self, Catalog.items[item].id, b[0], b[1] * 0.72)
 			if item_n > 1:
-				draw_string(font, b[0] + Vector2(28, 50), "x%d" % item_n, HORIZONTAL_ALIGNMENT_LEFT, -1, 34, Color.WHITE)
+				draw_string_outline(font, b[0] + Vector2(26, 54), "x%d" % item_n, HORIZONTAL_ALIGNMENT_LEFT, -1, 36, 10, Color("150d24"))
+				draw_string(font, b[0] + Vector2(26, 54), "x%d" % item_n, HORIZONTAL_ALIGNMENT_LEFT, -1, 36, Color.WHITE)
+			continue
+		if id == "look":
+			_mirror(b[0], lit)
 			continue
 		var w := font.get_string_size(b[2], HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x
 		draw_string(font, b[0] + Vector2(-w / 2, 8), b[2], HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color.WHITE)

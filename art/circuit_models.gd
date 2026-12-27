@@ -10,13 +10,14 @@ static func make(k: MeshKit, g: MeshKit, kind: String, v: int) -> void:
 			k.lathe([Vector2(0.45, 0), Vector2(0.35, h * 0.25)], Color("6b5140"), Transform3D.IDENTITY, 6)
 			for i in 4:
 				var w := r * (1.0 - i * 0.2)
-				k.lathe([Vector2(0, 0.25), Vector2(w, 0), Vector2(0, h * 0.42)], Color(["2f6b45", "3a7a4c", "347048", "468a55"][i]), Transform3D(Basis(Vector3.UP, i * 0.5), Vector3(0, h * (0.14 + i * 0.16), 0)), 8)
+				var leaf := Color(["2f6b45", "3a7a4c", "347048", "468a55"][i])
+				Forme.tier(k, Vector3(0, h * (0.16 + i * 0.17), 0), w, h * 0.36, leaf, leaf.lightened(0.15), 6 if i < 2 else 5, i * 0.7)
 		"faggio":
 			var h := 8.0 + v * 1.4
 			k.lathe([Vector2(0.5, 0), Vector2(0.3, h * 0.6)], Color("7a6552"), Transform3D.IDENTITY, 6)
 			for i in 4:
 				var p := Vector3(cos(i * 2.1) * 1.6, h * 0.72 + (i % 2) * 0.9, sin(i * 2.1) * 1.6) if i < 3 else Vector3(0, h, 0)
-				k.blob(p, Vector3(4.6, 3.6, 4.6), Color(["5c9a4a", "6fab52", "528c46", "84b85c"][(i + v) % 4]), 0.95, Basis.IDENTITY, 7, 5)
+				Forme.foliage(k, p, Vector3(4.8, 3.7, 4.8), Color(["5c9a4a", "6fab52", "528c46", "84b85c"][(i + v) % 4]), 8, 5, 0.2)
 		"casa_ardenne":
 			LandscapeModels.house(k, Vector3.ZERO, 8.6 + v, 6.8, 2, ["b9ada0", "a89f98", "cfc6b8"][v], "4a525e")
 			LandscapeModels.box(k, Vector3(6.6 + v * 0.5, 1.6, 0), Vector3(4.4, 3.2, 5.4), Color("8f8378"))
@@ -65,7 +66,7 @@ static func make(k: MeshKit, g: MeshKit, kind: String, v: int) -> void:
 			LandscapeModels.col(k, Vector3(0, 62, 0), 17, 0.5, 0.08, "c9ced8", 7)
 		"vetro": # grattacielo di vetro, con la cima diversa per variante
 			var h := 34.0 + v * 12
-			LandscapeModels.box(k, Vector3(0, h * 0.5, 0), Vector3(11, h, 11), Color(["6f9fb8", "7f8fb0", "78b0ac"][v]))
+			LandscapeModels.box(k, Vector3(0, h * 0.5, 0), Vector3(11, h, 11), Materia.di(Color(["6f9fb8", "7f8fb0", "78b0ac"][v]), Materia.VETRO))
 			for i in int(h / 4.0):
 				LandscapeModels.box(k, Vector3(0, 3.0 + i * 4.0, 0), Vector3(11.2, 0.5, 11.2), Color("dfe8ee"))
 			for s: float in [-1.0, 1.0]:

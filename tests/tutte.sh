@@ -7,7 +7,7 @@ python3 tools/versione.py --controlla > $L/log 2>&1; esito $? "versione allineat
 python3 tools/mappa.py --controlla > $L/log 2>&1; esito $? "docs/MAPPA.md aggiornata"
 python3 tests/check_generatori.py > $L/log 2>&1; esito $? "piste rigenerabili senza perdite"
 $GODOT --headless --path . --import > $L/log 2>&1; esito $? "importazione"
-for t in run_tests check_tracks smoke_scene test_touch test_menu; do timeout 300 $GODOT --headless --path . -s tests/$t.gd > $L/log 2>&1; esito $? $t; done
+for t in run_tests test_items test_limits test_view check_tracks smoke_scene test_touch test_menu test_cc test_motori; do timeout 300 $GODOT --headless --path . -s tests/$t.gd > $L/log 2>&1; esito $? $t; done
 tests/net_test.sh 0.05 0.04 > $L/log 2>&1; esito $? "partita in rete"
 tests/update_test.sh > $L/log 2>&1; esito $? "aggiornamento da GitHub (simulato)"
 exit $bad

@@ -1,5 +1,5 @@
 extends Node
-## Menu: gara da soli, oppure stanza con gli amici vicini.
+## Menu: gara da soli, oppure stanza con gli amici vicini. Da ogni schermata si torna indietro di una, fino a quella iniziale.
 
 const Updater := preload("res://boot/updater.gd")
 
@@ -9,8 +9,10 @@ var race: Race
 var page: Control ## contenuto della schermata attuale
 var box: VBoxContainer
 var note := ""
+var multi := false ## modalita' scelta: resta quella tornando al menu
 
 func _ready() -> void:
+	get_tree().root.set_meta("gioco_aperto", true) # boot/title.gd: da qui in poi le classi del gioco sono in memoria
 	Settings.load_file()
 	Catalog.ensure()
 	if Settings.v.uid == "":
@@ -38,14 +40,31 @@ func _ready() -> void:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST and race == null:
-		if page and page.name == "Menu":
-			if page is MenuFlow and page.step > 0:
-				page.previous()
-			else:
-				get_tree().quit()
-		else:
-			net.close()
-			menu()
+		back()
+
+func _unhandled_key_input(e: InputEvent) -> void:
+	if e.is_pressed() and not e.is_echo() and e is InputEventKey and e.keycode == KEY_ESCAPE and race == null and not page is MenuFlow:
+		get_viewport().set_input_as_handled()
+		back()
+
+## Una schermata indietro: stanza -> amici -> circuito -> kart -> pilota -> configurazione -> schermata iniziale.
+func back() -> void:
+	if page is MenuFlow:
+		page.previous()
+	elif page and page.name == "Amici":
+		net.close()
+		menu(3)
+	else:
+		leave_room()
+
+func leave_room() -> void:
+	net.close()
+	friends()
+
+## Chiude la rete prima di cambiare scena: chi e' in stanza deve saperlo subito.
+func home() -> void:
+	net.close()
+	get_tree().change_scene_to_file("res://boot/title.tscn")
 
 func profile() -> Dictionary:
 	return {"uid": Settings.v.uid, "nome": Settings.v.nome, "character": Settings.v.character, "kart": Settings.v.kart}
@@ -98,15 +117,22 @@ func screen(id: String) -> void:
 	var title: String = { "Amici": "MULTIPLAYER LOCALE", "Stanza": "STANZA DI GARA", "Attesa": "CONNESSIONE" }.get(id, id.to_upper())
 	box.add_child(MenuStyle.label(title, 44, MenuStyle.ACCENT, true))
 
-func menu() -> void:
+func menu(step := 0) -> void:
 	clear()
 	var flow := MenuFlow.new()
 	flow.name = "Menu"
+	flow.start = step
+	flow.local_multi = multi
 	page = flow
 	layer.add_child(flow)
 	flow.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	flow.solo.connect(go)
-	flow.multi_selected.connect(friends)
+	flow.home.connect(home)
+	flow.solo.connect(func() -> void:
+		multi = false
+		go())
+	flow.multi_selected.connect(func() -> void:
+		multi = true
+		friends())
 
 func names_tracks() -> Array:
 	return Catalog.tracks.map(func(e: Dictionary) -> String: return "%s - %s" % [e.nome, e.tema])
@@ -161,9 +187,7 @@ func friends() -> void:
 			enter(ip))
 	h.add_child(b)
 	box.add_child(h)
-	button("Indietro", func() -> void:
-		net.close()
-		menu())
+	button("Indietro", back)
 	if not net.rooms_changed.is_connected(show_rooms):
 		net.rooms_changed.connect(show_rooms)
 	net.find()
@@ -250,9 +274,7 @@ func room() -> void:
 		b.pressed.connect(net.say.bind(i))
 		g.add_child(b)
 	box.add_child(g)
-	button("Esci dalla stanza", func() -> void:
-		net.close()
-		menu())
+	button("Esci dalla stanza", leave_room)
 
 # ---------- pezzi ----------
 func text(s: String, c := Color.WHITE) -> Label:

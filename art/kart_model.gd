@@ -3,8 +3,9 @@ extends Node3D
 ## Kart + pilota animabili: corpo, 4 ruote, testa, coda, fiamme. Il davanti e -Z.
 ## Modelli dedicati: Classico, Freccia, Teiera, Forgia; Rada, Magmo, Pinolo, Bruno. Gli altri usano la base comune con orecchie e colori propri.
 
-const DARK := Color("23222b")
-const STEEL := Color("c9d0da")
+# l'alfa e' la materia (Materia.GOMMA, METALLO, VERNICE)
+const DARK := Color(0.137, 0.133, 0.169, Materia.GOMMA / 255.0)
+const STEEL := Color(0.788, 0.816, 0.855, Materia.METALLO / 255.0)
 const INK := Color("17131c")
 const WHITE := Color("fbf8f2")
 
@@ -17,6 +18,7 @@ var tail: Node3D
 var wheels: Array[Node3D] = [] ## AS AD PS PD: nodo che sterza, con dentro quello che gira
 var flames: Array[Node3D] = []
 var exhaust: Array[Vector3] = []
+var lights: MeshInstance3D ## fari e stop
 var _roll := 0.0
 var _t := 0.0
 
@@ -26,8 +28,8 @@ func build(ch: Dictionary, ka: Dictionary, fine := true) -> KartModel:
 	add_child(body)
 	var k := MeshKit.new()
 	var g := MeshKit.new()
-	var a := Color(ka.colori[0])
-	var b := Color(ka.colori[1])
+	var a := Materia.di(Color(ka.colori[0]), Materia.VERNICE)
+	var b := Materia.di(Color(ka.colori[1]), Materia.VERNICE)
 	var seat := Vector3(0, 0.62, 0.22)
 	var kind: String = {"teiera": "teiera", "locomotiva": "forgia", "monoposto": "freccia"}.get(ka.forma, "")
 	if kind == "":
@@ -38,7 +40,10 @@ func build(ch: Dictionary, ka: Dictionary, fine := true) -> KartModel:
 		"forgia": seat = _forgia(k, g, a, b)
 		_: seat = _classico(k, g, a, b, kind)
 	_put(body, k, MeshKit.toon())
-	_put(body, g, MeshKit.glow())
+	if not g.idx.is_empty():
+		lights = g.node(Luci.kart())
+		lights.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		body.add_child(lights)
 	driver.position = seat
 	body.add_child(driver)
 	_driver(ch)
@@ -79,6 +84,11 @@ func _wheel(at: Vector3, r: float, w: float, rim: Color, knob := false) -> void:
 		for i in 9:
 			var u := Basis(Vector3.RIGHT, TAU * i / 9)
 			k.blob(u * Vector3(0, r, 0), Vector3(w * 0.96, r * 0.2, r * 0.26), DARK.lightened(0.06), 0.3, u, 8, 4)
+	if not knob and MeshKit.detail > 1.0: # tasselli del battistrada: solo nel modello da vicino
+		for i in 12:
+			var u := Basis(Vector3.RIGHT, TAU * i / 12)
+			for x: float in [-1.0, 1.0]:
+				k.blob(u * Vector3(x * w * 0.22, r * 0.985, x * r * 0.06), Vector3(w * 0.38, r * 0.1, r * 0.22), DARK.lightened(0.08), 0.3, u * Basis(Vector3.UP, x * 0.35), 6, 2)
 	spin.add_child(k.node(MeshKit.toon()))
 	pivot.set_meta("r", r)
 	body.add_child(pivot)
@@ -101,11 +111,16 @@ func _classico(k: MeshKit, g: MeshKit, a: Color, b: Color, kind: String) -> Vect
 		k.tube(Vector3(x * 0.3, 0.42 + up, 0.85), Vector3(x * 0.3, 0.5 + up, 1.22), 0.1, 0.12, STEEL)
 		k.blob(Vector3(x * 0.3, 0.5 + up, 1.215), Vector3(0.17, 0.17, 0.03), INK, 0.9)
 		exhaust.append(Vector3(x * 0.3, 0.5 + up, 1.22))
-		g.blob(Vector3(x * 0.26, 0.5 + up, -1.06), Vector3(0.17, 0.15, 0.08), Color("fff3c4"), 0.8, Basis.IDENTITY, 10, 6)
-		g.blob(Vector3(x * 0.52 * wd, 0.55 + up, 1.0), Vector3(0.16, 0.1, 0.06), Color("ff3b30"), 0.6, Basis.IDENTITY, 8, 5)
+		g.blob(Vector3(x * 0.26, 0.5 + up, -1.06), Vector3(0.17, 0.15, 0.08), Color(1.0, 0.953, 0.769, Luci.FARO / 255.0), 0.8, Basis.IDENTITY, 10, 6)
+		g.blob(Vector3(x * 0.52 * wd, 0.55 + up, 1.0), Vector3(0.16, 0.1, 0.06), Color(1.0, 0.231, 0.188, Luci.STOP / 255.0), 0.6, Basis.IDENTITY, 8, 5)
 	k.blob(Vector3(0, 0.32 + up, -1.12), Vector3(1.05 * wd, 0.16, 0.2), STEEL, 0.5)
 	k.blob(Vector3(0, 0.8 + up, 0.62), Vector3(0.66, 0.7, 0.2), b.darkened(0.12), 0.5, Basis(Vector3.RIGHT, 0.18))
 	k.blob(Vector3(0, 0.82 + up, 0.715), Vector3(0.4, 0.4, 0.1), a, 0.9, Basis(Vector3.RIGHT, 0.18))
+	for x: float in [-1.0, 1.0]: # specchietti
+		k.tube(Vector3(x * 0.44 * wd, 0.6 + up, -0.32), Vector3(x * 0.6 * wd, 0.82 + up, -0.3), 0.025, 0.02, STEEL, 6)
+		k.blob(Vector3(x * 0.63 * wd, 0.86 + up, -0.3), Vector3(0.2, 0.13, 0.07), a, 0.6, Basis.IDENTITY, 10, 6)
+		k.blob(Vector3(x * 0.63 * wd, 0.86 + up, -0.268), Vector3(0.15, 0.09, 0.03), STEEL.lightened(0.3), 0.6, Basis.IDENTITY, 8, 5)
+	k.tube(Vector3(-0.56, 0.42 + up, -1.0), Vector3(0.56, 0.42 + up, -1.0), 0.045, 0.045, STEEL, 8) # tubo paracolpi
 	if kind == "alto":
 		for x: float in [-0.42, 0.42]:
 			k.tube(Vector3(x, 0.55, 0.72), Vector3(x * 0.85, 1.75, 0.6), 0.05, 0.05, STEEL, 8)
@@ -135,7 +150,7 @@ func _freccia(k: MeshKit, g: MeshKit, a: Color, b: Color) -> Vector3:
 		exhaust.append(Vector3(x * 0.22, 0.54, 1.28))
 		for z: float in [-0.8, 0.72]:
 			k.tube(Vector3(x * 0.2, 0.36, z), Vector3(x * 0.6, 0.36, z), 0.035, 0.035, STEEL, 8)
-		g.blob(Vector3(x * 0.36, 0.52, 1.03), Vector3(0.16, 0.08, 0.06), Color("ff3b30"), 0.5, Basis.IDENTITY, 8, 5)
+		g.blob(Vector3(x * 0.36, 0.52, 1.03), Vector3(0.16, 0.08, 0.06), Color(1.0, 0.231, 0.188, Luci.STOP / 255.0), 0.5, Basis.IDENTITY, 8, 5)
 	k.blob(Vector3(0, 1.17, 1.05), Vector3(1.0, 0.07, 0.42), a, 0.3, Basis(Vector3.RIGHT, -0.15))
 	k.blob(Vector3(0, 1.03, 0.98), Vector3(0.9, 0.05, 0.24), b, 0.3, Basis(Vector3.RIGHT, -0.1))
 	k.blob(Vector3(0, 0.78, 0.66), Vector3(0.4, 0.5, 0.5), a, 0.7)
@@ -161,7 +176,7 @@ func _teiera(k: MeshKit, g: MeshKit, a: Color, b: Color) -> Vector3:
 	for x: float in [-0.42, 0.42]:
 		k.tube(Vector3(x, 0.34, 0.7), Vector3(x, 0.42, 1.12), 0.08, 0.1, STEEL)
 		exhaust.append(Vector3(x, 0.42, 1.12))
-		g.blob(Vector3(x * 0.8, 0.62, -0.7), Vector3(0.17, 0.17, 0.09), Color("fff3c4"), 0.9, Basis.IDENTITY, 10, 6)
+		g.blob(Vector3(x * 0.8, 0.62, -0.7), Vector3(0.17, 0.17, 0.09), Color(1.0, 0.953, 0.769, Luci.FARO / 255.0), 0.9, Basis.IDENTITY, 10, 6)
 	_volante(k, Vector3(0, 1.0, -0.2))
 	for z: float in [-0.55, 0.62]:
 		for x: float in [-0.68, 0.68]:
@@ -169,7 +184,7 @@ func _teiera(k: MeshKit, g: MeshKit, a: Color, b: Color) -> Vector3:
 	return Vector3(0, 0.6, 0.16)
 
 func _forgia(k: MeshKit, g: MeshKit, a: Color, b: Color) -> Vector3:
-	var gold := Color("e8b43a")
+	var gold := Materia.di(Color("e8b43a"), Materia.METALLO)
 	k.blob(Vector3(0, 0.36, 0), Vector3(1.05, 0.26, 2.2), a.lightened(0.08), 0.3)
 	k.lathe([Vector2(0, 0), Vector2(0.36, 0), Vector2(0.43, 0.06), Vector2(0.43, 1.0), Vector2(0.38, 1.06), Vector2(0, 1.06)], a.lightened(0.14), Transform3D(Basis(Vector3.RIGHT, -PI / 2), Vector3(0, 0.82, -0.12)), 20)
 	for z: float in [-0.35, -0.75, -1.1]:
@@ -189,7 +204,7 @@ func _forgia(k: MeshKit, g: MeshKit, a: Color, b: Color) -> Vector3:
 		k.blob(Vector3(x * 0.56, 0.62, 0.35), Vector3(0.12, 0.36, 0.9), b.darkened(0.15), 0.4)
 		k.tube(Vector3(x * 0.42, 0.95, 0.9), Vector3(x * 0.46, 1.28, 1.02), 0.09, 0.12, gold)
 		exhaust.append(Vector3(x * 0.42, 0.5, 1.08))
-		g.blob(Vector3(x * 0.3, 1.02, -1.16), Vector3(0.15, 0.15, 0.08), Color("fff3c4"), 0.9, Basis.IDENTITY, 10, 6)
+		g.blob(Vector3(x * 0.3, 1.02, -1.16), Vector3(0.15, 0.15, 0.08), Color(1.0, 0.953, 0.769, Luci.FARO / 255.0), 0.9, Basis.IDENTITY, 10, 6)
 	_volante(k, Vector3(0, 1.06, 0.02))
 	for z: float in [-0.72, 0.7]:
 		for x: float in [-0.7, 0.7]:
@@ -212,6 +227,8 @@ func _driver(ch: Dictionary) -> void:
 	var h := MeshKit.new()
 	var g := MeshKit.new() # parti luminose del corpo
 	var gh := MeshKit.new() # e della testa
+	if ch.corpo in ["robottino", "robot", "pilota", "astronauta"]: # lamiera e caschi, non pelo
+		c0 = Materia.di(c0, Materia.VERNICE)
 	var suit := c2 if ch.corpo != "golem" else c0
 	k.blob(Vector3(0, 0.26, 0.02), Vector3(0.56, 0.62, 0.44) * big, suit, 0.7)
 	for x: float in [-1.0, 1.0]:
@@ -225,7 +242,7 @@ func _driver(ch: Dictionary) -> void:
 			k.blob(Vector3(0, 0.3, 0.02), Vector3(0.1, 0.64, 0.47), c0, 0.7)
 			h.blob(Vector3(0, 0.3, 0), Vector3(0.72, 0.68, 0.76), c0, 0.85, Basis.IDENTITY, 20, 12)
 			h.blob(Vector3(0, 0.33, 0.02), Vector3(0.2, 0.68, 0.79), WHITE, 0.85, Basis.IDENTITY, 14, 12)
-			h.blob(Vector3(0, 0.3, -0.12), Vector3(0.66, 0.3, 0.58), Color("1f2a44"), 0.75, Basis.IDENTITY, 18, 8)
+			h.blob(Vector3(0, 0.3, -0.12), Vector3(0.66, 0.3, 0.58), Materia.di(Color("1f2a44"), Materia.VETRO), 0.75, Basis.IDENTITY, 18, 8)
 			h.blob(Vector3(0.14, 0.37, -0.385), Vector3(0.2, 0.07, 0.05), Color("9fd4ff"), 0.9, Basis(Vector3.FORWARD, -0.25), 10, 6)
 			h.blob(Vector3(0, 0.05, -0.2), Vector3(0.5, 0.16, 0.4), c0.darkened(0.25), 0.6)
 			for x: float in [-0.36, 0.36]:
@@ -320,6 +337,13 @@ func _generic(h: MeshKit, ch: Dictionary, c0: Color, c1: Color, c2: Color) -> vo
 		"cappello":
 			h.lathe([Vector2(0.38, 0), Vector2(0.34, 0.07), Vector2(0.36, 0.2), Vector2(0, 0.26)], WHITE, Transform3D(Basis.IDENTITY, Vector3(0, 0.5, 0)))
 			h.ring(Transform3D(Basis.IDENTITY, Vector3(0, 0.55, 0)), 0.35, 0.045, c2)
+
+## A cavallo della Gazzosa: resta solo il pilota, piu' in alto.
+func ride(on: bool) -> void:
+	for c: Node3D in body.get_children():
+		if c != driver and not c in flames: # le fiamme le comanda animate
+			c.visible = not on
+	driver.position.y += 0.5 if on else -0.5
 
 ## steer -1..1, lean = inclinazione, tutto gia nel sistema del kart
 func animate(dt: float, speed: float, steer: float, drift: float, boost: bool, cheer: bool) -> void:
