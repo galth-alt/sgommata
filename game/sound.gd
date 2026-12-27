@@ -7,6 +7,7 @@ var skid := AudioStreamPlayer.new()
 var music := AudioStreamPlayer.new()
 var pool: Array[AudioStreamPlayer] = []
 var _n := 0
+var song := "musica_lava"
 static var _cache := {}
 
 static func wav(id: String, loop := false) -> AudioStreamWAV:
@@ -20,12 +21,21 @@ static func wav(id: String, loop := false) -> AudioStreamWAV:
 		_cache[id] = s
 	return _cache[id]
 
+## Brano della pista: campo "brano" di data/tracks.json.
+static func song_of(track: Dictionary) -> String:
+	var id := "musica_" + str(track.get("brano", "lava"))
+	return id if ResourceLoader.exists("res://audio/%s.wav" % id) else "musica_lava"
+
+## Ultimo giro: la musica accelera un poco.
+func hurry() -> void:
+	music.pitch_scale = 1.08
+
 func _ready() -> void:
 	for p: AudioStreamPlayer in [engine, skid, music]:
 		add_child(p)
 	engine.stream = wav("motore", true)
 	skid.stream = wav("derapata", true)
-	music.stream = wav("musica_vulcano", true)
+	music.stream = wav(song, true)
 	for i in 8:
 		var p := AudioStreamPlayer.new()
 		add_child(p)

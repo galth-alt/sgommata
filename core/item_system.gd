@@ -113,7 +113,7 @@ func use(i: int, back: bool) -> void:
 func _near(pos: Vector3, owner: int, arm: float, r: float) -> KartSim:
 	for j in world.karts.size():
 		var k := world.karts[j]
-		if (j != owner or arm <= 0.0) and absf(k.pos.y - pos.y) < 1.6 and Vector2(k.pos.x - pos.x, k.pos.z - pos.z).length() < r:
+		if not k.lost() and (j != owner or arm <= 0.0) and absf(k.pos.y - pos.y) < 1.6 and Vector2(k.pos.x - pos.x, k.pos.z - pos.z).length() < r:
 			return k
 	return null
 

@@ -3,7 +3,7 @@ extends RefCounted
 ## Tracciato campionato a passo costante. Fonte unica di: altezza, bordi, superficie, avanzamento, linea IA.
 
 const STEP := 2.0
-const BRANCH_HALF := 4.0
+const BRANCH_HALF := 3.2
 const BRANCH_SHOULDER := 1.0
 
 ## Una striscia di strada: giro principale (chiuso) o scorciatoia (aperta).
@@ -57,12 +57,14 @@ var data: Dictionary
 var main := Strip.new()
 var branches: Array[Strip] = []
 var length := 0.0
+var open := false ## sospesa nel vuoto: niente bordi, si cade
 var pads: Array = []
 var ramps: Array = []
 
 func _init(d: Dictionary) -> void:
 	data = d
 	main.closed = true
+	open = d.get("sospesa", false)
 	main.half = float(d.width) * 0.5
 	main.limit = main.half + float(d.shoulder)
 	var ctrl := PackedVector3Array()
@@ -70,12 +72,12 @@ func _init(d: Dictionary) -> void:
 		ctrl.append(Vector3(p[0], p[2], p[1]))
 	_resample(main, _smooth_closed(ctrl))
 	length = main.length
+	for r: Dictionary in d.ramps:
+		ramps.append({"s": float(r.at) * length, "h": float(r.h), "len": float(r.len)})
 	for sc: Dictionary in d.shortcuts:
 		branches.append(make_branch(float(sc.from), float(sc.to), sc.get("surface", "taglio")))
 	for p: Dictionary in d.pads:
 		pads.append({"s": float(p.at) * length, "lat": float(p.lat), "w": float(p.w) * 0.5, "len": float(p.len)})
-	for r: Dictionary in d.ramps:
-		ramps.append({"s": float(r.at) * length, "h": float(r.h), "len": float(r.len)})
 
 static func _smooth_closed(c: PackedVector3Array) -> PackedVector3Array:
 	var out := PackedVector3Array()
@@ -109,7 +111,7 @@ static func _flat(a: Vector3, b: Vector3) -> float:
 	return Vector2(a.x - b.x, a.z - b.z).length()
 
 ## Scorciatoia = curva di Hermite fra due punti del giro, tangente all'ingresso e all'uscita.
-func make_branch(from: float, to: float, surface: String) -> Strip:
+func make_branch(from: float, to: float, surface: String, lay := true) -> Strip:
 	var st := Strip.new()
 	var a := main.wrap_i(int(from * main.n))
 	var b := main.wrap_i(int(to * main.n))
@@ -128,7 +130,32 @@ func make_branch(from: float, to: float, surface: String) -> Strip:
 		p.y = lerpf(pa.y, pb.y, smoothstep(0, 1, t))
 		dense.append(p)
 	_resample(st, dense)
+	if lay:
+		_lay(st)
 	return st
+
+## Vicino al giro il taglio deve stare alla sua stessa quota, altrimenti i kart ci passano sotto: si raccorda solo quando e' ormai staccato.
+func _lay(st: Strip) -> void:
+	var a := int(st.from_s / main.step)
+	var steps := int(st.span / main.step)
+	var free := main.limit + st.half + 1.0
+	for i in st.n:
+		var p := st.pts[i]
+		var best := INF
+		var h := p.y
+		for k in range(-6, steps + 7):
+			var q := main.pts[main.wrap_i(a + k)]
+			var d := _flat(p, q)
+			if d < best:
+				best = d
+				h = q.y + ramp_height(main.wrap_i(a + k) * main.step)
+		st.pts[i].y = lerpf(h, p.y, smoothstep(free, free + 14.0, best))
+	for _pass in 3: # toglie gli scalini dove cambia il punto piu' vicino
+		var y := PackedFloat32Array()
+		for i in st.n:
+			y.append((st.pts[st.wrap_i(i - 1)].y + st.pts[i].y * 2.0 + st.pts[st.wrap_i(i + 1)].y) / 4.0)
+		for i in range(1, st.n - 1):
+			st.pts[i].y = y[i]
 
 func ramp_height(s: float) -> float:
 	for r: Dictionary in ramps:

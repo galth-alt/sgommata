@@ -87,5 +87,13 @@
    {"name": "La chiocciola", "near": ["lanterne", "gomme", "bambu"], "mid": ["tettoia_fiore", "vetro", "pagoda"], "far": ["vetro", "grattacielo"]},
    {"name": "Giardini", "near": ["bambu", "lanterne", "planter"], "mid": ["pagoda", "bambu", "vetro"], "far": ["vetro", "pagoda"]},
    {"name": "Rettilineo della metropoli", "near": ["lanterne", "bandiere"], "mid": ["vetro", "grattacielo", "tettoia_fiore"], "far": ["vetro", "grattacielo"]},
-   {"name": "Ultima curva", "near": ["bambu", "gomme", "lanterne"], "mid": ["tettoia_fiore", "vetro", "pagoda"], "far": ["vetro", "grattacielo"]}]}
+   {"name": "Ultima curva", "near": ["bambu", "gomme", "lanterne"], "mid": ["tettoia_fiore", "vetro", "pagoda"], "far": ["vetro", "grattacielo"]}]},
+ "nastro_aurora": {
+  "districts": [
+   {"name": "Porto delle lanterne", "near": [], "mid": [], "far": []},
+   {"name": "Chiocciola di luce", "near": [], "mid": [], "far": []},
+   {"name": "Sotto il nastro", "near": [], "mid": [], "far": []},
+   {"name": "Risalita delle meduse", "near": [], "mid": [], "far": []}
+  ]
+ }
 }

@@ -9,6 +9,10 @@ signal failed(why: String)
 signal race_started(info: Dictionary)
 signal race_over
 signal said(who: String, text: String)
+signal chatted ## e' cambiata la chat della stanza
+const CHAT_LEN := 80
+const CHAT_LINES := 40
+const CHAT_WAIT := 400 ## ms fra due messaggi della stessa persona
 const PORT := 41234
 const FIND_PORT := 41235
 const MAX_PLAYERS := 8
@@ -18,8 +22,10 @@ var hosting := false
 var online := false
 var rooms := {} ## ip -> {nome, giocatori, in_gara, visto}
 var players := {} ## id -> profilo {uid, nome, character, kart}
-var setup := {"track": 0, "cc": "100", "bots": true}
+var setup := {"track": 0, "cc": "100", "bots": true, "bot_level": 1}
 var info := {} ## gara in corso
+var chat: Array = [] ## [nome, testo], dal piu' vecchio
+var _chat_at := {} ## id -> ora dell'ultimo messaggio
 var ready_ids := {}
 var inputs := {} ## id -> {ack, buf, last}
 var last_snap := PackedByteArray()
@@ -93,6 +99,7 @@ func close() -> void:
 		_beacon.close()
 		_beacon = null
 	hosting = false; online = false
+	chat = []; _chat_at = {}
 	players = {}; info = {}; ready_ids = {}; inputs = {}
 	last_snap = PackedByteArray()
 	lost_time = -1.0; _join_t = -1.0
@@ -174,6 +181,43 @@ func lobby(pl: Dictionary, st: Dictionary) -> void:
 		joined.emit()
 	lobby_changed.emit()
 
+## Messaggio scritto. Lo smista chi ospita, che firma con il nome vero: nessuno puo' parlare per un altro.
+func write(text: String) -> void:
+	if hosting:
+		_post(1, text)
+	elif online:
+		chat_up.rpc_id(1, tidy(text))
+
+static func tidy(text: String) -> String:
+	var out := ""
+	for ch in text.left(CHAT_LEN * 4):
+		out += ch if ch.unicode_at(0) >= 32 and ch.unicode_at(0) != 127 else " " # niente a capo ne' caratteri di controllo
+	return out.strip_edges().left(CHAT_LEN)
+
+@rpc("any_peer", "call_remote", "reliable")
+func chat_up(text: String) -> void:
+	if hosting:
+		_post(multiplayer.get_remote_sender_id(), text)
+
+func _post(id: int, text: String) -> void:
+	text = tidy(text)
+	var now := Time.get_ticks_msec()
+	if text == "" or not players.has(id) or now - int(_chat_at.get(id, -CHAT_WAIT)) < CHAT_WAIT:
+		return
+	_chat_at[id] = now
+	chat_down.rpc(players[id].nome, text)
+	_heard(players[id].nome, text)
+
+@rpc("authority", "call_remote", "reliable")
+func chat_down(who: String, text: String) -> void:
+	_heard(who.left(14), tidy(text))
+
+func _heard(who: String, text: String) -> void:
+	chat.append([who, text])
+	if chat.size() > CHAT_LINES:
+		chat.pop_front()
+	chatted.emit()
+
 func say(i: int) -> void:
 	if hosting:
 		_spread(1, i)
@@ -189,10 +233,12 @@ func _spread(id: int, i: int) -> void:
 	if players.has(id):
 		say_down.rpc(players[id].nome, clampi(i, 0, PHRASES.size() - 1))
 		said.emit(players[id].nome, PHRASES[clampi(i, 0, PHRASES.size() - 1)])
+		_heard(players[id].nome, PHRASES[clampi(i, 0, PHRASES.size() - 1)])
 
 @rpc("authority", "call_remote", "reliable")
 func say_down(who: String, i: int) -> void:
 	said.emit(who, PHRASES[clampi(i, 0, PHRASES.size() - 1)])
+	_heard(who, PHRASES[clampi(i, 0, PHRASES.size() - 1)])
 
 # ---------- gara ----------
 func seat(uid: String) -> int:
@@ -221,7 +267,7 @@ func launch() -> void:
 			used[players[id].uid] = true
 	ready_ids = {1: true}
 	inputs = {}
-	info = {"track": setup.track, "cc": setup.cc, "grid": grid, "seed": randi()}
+	info = {"track": setup.track, "cc": setup.cc, "bot_level": int(setup.get("bot_level", 1)), "grid": grid, "seed": randi()}
 	start_race.rpc(info)
 	race_started.emit(info)
 

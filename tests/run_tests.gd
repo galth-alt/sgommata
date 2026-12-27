@@ -12,16 +12,21 @@ func _init() -> void:
 	Catalog.ensure()
 	print("== cataloghi")
 	var e := Catalog.validate()
-	check(e.is_empty(), "11 piste, 20 piloti, 20 kart validi %s" % [e])
+	check(e.is_empty(), "12 piste, 20 piloti, 20 kart validi %s" % [e])
 	test_driving()
 	test_chain()
 	test_feel()
+	test_slip()
+	test_contacts()
 	test_items()
 	test_input()
 	test_start()
 	test_gyro()
 	test_races()
+	test_levels()
 	test_shortcuts()
+	test_branch_height()
+	test_fall()
 	test_cheat()
 	test_determinism()
 	test_balance()
@@ -40,7 +45,7 @@ func bots(w: RaceWorld, skill := 1.0, cut := false) -> Array:
 		var b := BotDriver.new()
 		b.skill = skill - i * 0.06
 		b.lane = [-2.5, 2.5, 0.0, -4.0, 4.0, 1.0, -1.0, 3.0][i % 8] if w.karts.size() > 1 else 0.0
-		b.take_shortcut = cut
+		b.always_cut = cut
 		a.append(b)
 	return a
 
@@ -155,6 +160,41 @@ func test_feel() -> void:
 			run[help] += k.progress
 	check(out[1] < out[0] * 0.75 and run[1] > run[0], "guida imprecisa, tempo fuori strada: %.0f s senza aiuto, %.0f s con aiuto (strada fatta %+.1f%%)" % [out[0] / 60.0, out[1] / 60.0, (run[1] / run[0] - 1.0) * 100.0])
 
+## La scia la prende solo chi insegue: chi ha i rivali alle spalle o di fianco non deve ricevere nulla.
+func test_slip() -> void:
+	print("== scia")
+	for c: Array in [["rivale 8 m davanti", 8.0, 0.0, true], ["rivale 8 m dietro", -8.0, 0.0, false], ["rivale appena dietro", -2.6, 0.6, false], ["rivale di fianco", 0.5, 2.2, false], ["rivale davanti ma in un'altra corsia", 8.0, 5.0, false]]:
+		var w := world(0, 2)
+		w.tick = 300
+		w.items.on = false
+		var i := KartInput.new()
+		i.gas = true
+		var got := false
+		var lamp := 0.0
+		for q in 150:
+			for n in 2:
+				var k := w.karts[n]
+				k.pos = w.track.point(20.0 + (c[1] if n else 0.0), c[2] if n else 0.0)
+				k.loc = w.track.loc_at(20.0 + (c[1] if n else 0.0), c[2] if n else 0.0)
+				k.yaw = atan2(-k.loc.tan.x, -k.loc.tan.z); k.vyaw = k.yaw
+				k.speed = 24.0
+			w.step([i, i])
+			got = got or w.karts[0].events & KartSim.Ev.SLIP != 0
+			lamp = maxf(lamp, w.karts[0].slip)
+		check(got == c[3] and (lamp > 0.0) == c[3], "%s: %s" % [c[0], "scatto" if got else "niente scia"])
+
+## I kart sono piu' lunghi che larghi: in fila si toccano a 2,6 m, affiancati a 1,6 m.
+func test_contacts() -> void:
+	print("== contatti fra kart")
+	for c: Array in [["in fila", 2.2, 0.0, 2.6], ["affiancati", 0.0, 1.3, 1.6]]:
+		var w := world(0, 2)
+		w.tick = 300
+		for n in 2:
+			w.karts[n].place(20.0 + c[1] * n, c[2] * n)
+		w._contacts()
+		var d := w.karts[0].pos.distance_to(w.karts[1].pos)
+		check(d > c[3] and d < c[3] + 0.4, "%s: si separano a %.2f m" % [c[0], d])
+
 func test_items() -> void:
 	print("== oggetti")
 	var none := KartInput.new()
@@ -240,6 +280,25 @@ func test_races() -> void:
 		check(done, "%-18s 1o %5.1f s  8o %5.1f s | muri %3d turbo %3d testacoda %2d oggetti %2d parate %2d respawn %d | %.2f ms/passo" % [
 			w.track.data.id, w.karts[w.order[0]].finish_time, w.karts[w.order[7]].finish_time, st[16], st[8], st[32], st[16384], st[32768], st[8192], us / 1000.0])
 
+## Ogni livello dei bot deve essere davvero piu' veloce del precedente, sia il primo sia l'ultimo del gruppo.
+func test_levels() -> void:
+	print("== difficolta' dei bot (7 bot, 1 giro, 3 piste)")
+	var last := [INF, INF]
+	for level in Catalog.phys.bot_levels.size():
+		var t := [0.0, 0.0]
+		for id in [0, 5, 7]:
+			var w := world(id, 7)
+			w.track.data = w.track.data.duplicate(); w.track.data.laps = 1
+			var b := bots(w)
+			for i in 7:
+				b[i].set_level(level, i, 7)
+				w.karts[i].specs.vmax *= maxf(b[i].pace, 1.0)
+			run(w, b, 300.0)
+			t[0] += w.karts[w.order[0]].finish_time
+			t[1] += w.karts[w.order[6]].finish_time
+		check(t[0] < last[0] - 1.5 and t[1] < last[1] - 1.5, "%-9s primo %.1f s, ultimo %.1f s" % [Catalog.phys.bot_levels[level].nome, t[0], t[1]])
+		last = t
+
 func test_shortcuts() -> void:
 	print("== scorciatoie (percorse in turbo rispetto alla strada)")
 	for t in Catalog.tracks.size():
@@ -269,6 +328,61 @@ func test_shortcuts() -> void:
 				c += 1
 			res.append([c / 60.0, used, k.progress >= end and k.progress < end + 5.0])
 		check(res[1][1] and res[1][2] and not res[0][1] and res[2][1] and res[1][0] < res[0][0] - 1.0, "%-18s strada %.1f s, taglio in turbo %.1f s, senza turbo %.1f s%s" % [Catalog.tracks[t].id, res[0][0], res[1][0], res[2][0], "  (conviene anche senza turbo)" if res[2][0] < res[0][0] - 0.4 else ""])
+
+## Finche' taglio e strada sono vicini devono stare alla stessa quota, altrimenti i kart finiscono sotto il taglio.
+func test_branch_height() -> void:
+	print("== quota delle scorciatoie")
+	for d: Dictionary in Catalog.tracks:
+		var t := TrackPath.new(d)
+		for b in t.branches:
+			var worst := 0.0
+			for i in b.n:
+				var best := INF
+				var h := 0.0
+				for q in t.main.n:
+					var l := Vector2(t.main.pts[q].x - b.pts[i].x, t.main.pts[q].z - b.pts[i].z).length()
+					if l < best and absf(t.main.pts[q].y - b.pts[i].y) < 5.0:
+						best = l
+						h = t.main.pts[q].y + t.ramp_height(q * t.main.step)
+				if best < t.main.limit + b.half:
+					worst = maxf(worst, absf(h - b.pts[i].y))
+			check(worst < 0.35, "%-18s scarto massimo dalla strada %.2f m" % [d.id, worst])
+
+## Pista sospesa: si cade, si torna con le lanterne poco prima del punto di uscita, senza guadagnare strada.
+func test_fall() -> void:
+	print("== caduta nel vuoto e ritorno")
+	for t in Catalog.tracks.size():
+		if not Catalog.tracks[t].get("sospesa", false):
+			continue
+		var w := world(t, 2)
+		w.tick = 300
+		var k := w.karts[0]
+		k.place(60.0, 0.0); k.progress = 60.0; k.speed = 25.0
+		w.karts[1].place(200.0, 0.0); w.karts[1].progress = 200.0
+		var i := KartInput.new()
+		i.gas = true; i.steer = 1.0
+		var none := KartInput.new()
+		var low := INF
+		var fell := 0
+		var landed := -1.0
+		for q in 420:
+			w.step([i, none])
+			if k.events & KartSim.Ev.FALL:
+				fell += 1
+				landed = -1.0
+				i.gas = false; i.steer = 0.0
+			low = minf(low, k.pos.y - k.loc.h)
+			if fell and not k.lost() and landed < 0.0:
+				landed = q / 60.0
+		check(fell == 1 and low < -15.0, "una caduta, fino a %.0f m sotto la pista" % -low)
+		check(not k.lost() and k.grounded and absf(k.loc.lat) < 2.0 and k.progress < 110.0, "di nuovo al centro della pista, avanzamento %.0f m" % k.progress)
+		var again := KartSim.new(k.specs, w.track)
+		k.pos = w.track.point(100.0, w.track.main.limit + 1.0); k.loc = w.track.loc_at(100.0, w.track.main.limit + 1.0)
+		k._drop()
+		again.restore(k.snapshot())
+		for q in 200:
+			k.step(none, RaceWorld.DT); again.step(none, RaceWorld.DT)
+		check(k.pos.distance_to(again.pos) < 0.01, "la caduta si ripete identica in rete")
 
 func test_cheat() -> void:
 	print("== anti-cheat")

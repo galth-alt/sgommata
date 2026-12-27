@@ -1,4 +1,21 @@
 [
+ {
+  "versione": "0.9.0",
+  "data": "2026-12-27",
+  "titolo": "Curve, stelle e semafori",
+  "novita": [
+   "Nuova pista originale Nastro d'Aurora: sospesa nel cielo, senza bordi. Se esci cadi, e un grappolo di lanterne ti riporta in pista",
+   "Otto piste ridisegnate con curve strette e serpentine (Montecarlo, Spa e Shanghai restano com'erano)",
+   "Scorciatoie nascoste dietro la vegetazione e su fondo lento: convengono solo con un fungo",
+   "Cuore del Vulcano: sistemata la scorciatoia, non si finisce più sotto il tracciato",
+   "Scia solo da chi hai davvero davanti, e contatti fra kart più precisi",
+   "Semaforo alla partenza: tre luci rosse, poi verde",
+   "Difficoltà dei bot: Facile, Normale, Difficile, Campione, anche in multiplayer",
+   "Chat scritta nella stanza multiplayer",
+   "Nove musiche nuove, più ritmate; all'ultimo giro accelerano",
+   "Personaggi, kart, oggetti e ostacoli più tondi"
+  ]
+ },
   {
     "versione": "0.8.0",
     "data": "2026-12-27",

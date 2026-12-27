@@ -56,4 +56,4 @@ static func read(data: PackedByteArray, n: int) -> Dictionary:
 	d.ack = b.get_u32()
 	d.events = b.get_u32()
 	d.own = b.get_var()
-	return d if d.own is Array and d.own.size() == 33 else {}
+	return d if d.own is Array and d.own.size() == 35 else {}

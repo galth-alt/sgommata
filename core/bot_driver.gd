@@ -4,10 +4,20 @@ extends RefCounted
 
 var lane := 0.0
 var skill := 1.0 ## 0..1
-var take_shortcut := false
+var take_shortcut := false ## conosce i tagli, ma ci entra solo con una spinta in corso o un fungo in mano
+var pace := 1.0 ## parte della velocita' massima che usa; appena sopra 1 solo nel livello Campione
+var always_cut := false ## solo prove: taglia comunque
 var inp := KartInput.new()
 var _stuck := 0.0
 var _hold := 0.0
+
+## Prepara il pilota n (0 = il piu' forte) di un gruppo di tot, secondo data/physics.json -> bot_levels.
+func set_level(level: int, n: int, tot: int) -> void:
+	var l: Dictionary = Catalog.phys.bot_levels[clampi(level, 0, Catalog.phys.bot_levels.size() - 1)]
+	var f := float(n) / maxf(tot - 1, 1.0)
+	skill = lerpf(l.skill[0], l.skill[1], f)
+	pace = lerpf(l.ritmo[0], l.ritmo[1], f)
+	take_shortcut = n < int(l.tagli)
 
 func think(k: KartSim, w: RaceWorld) -> KartInput:
 	var tr := w.track
@@ -36,7 +46,7 @@ func think(k: KartSim, w: RaceWorld) -> KartInput:
 		peak = maxf(peak, absf(c))
 		mean += c / 12.0
 	var vsafe := k.specs.turn * lerpf(1.05, 1.45, skill) / maxf(peak, 0.001)
-	inp.gas = k.speed < vsafe
+	inp.gas = k.speed < minf(vsafe, k.specs.vmax * minf(pace, 1.0) if pace < 1.0 else INF)
 	inp.brake = k.speed > vsafe * 1.25
 	if k.drift_dir == 0:
 		inp.steer = clampf(err * 3.0, -1, 1)
@@ -57,12 +67,17 @@ func _aim(k: KartSim, tr: TrackPath, look: float) -> Vector3:
 	for b in tr.branches.size():
 		var st := tr.branches[b]
 		var into := fposmod(k.loc.s - st.from_s + 30.0, tr.length) - 30.0
-		if (k.loc.branch == b or (take_shortcut and into < 85.0)) and into + look > 0.0:
+		if (k.loc.branch == b or (into < 85.0 and _cuts(k))) and into + look > 0.0:
 			var at := k.loc.i * st.step if k.loc.branch == b else into
 			if at + look < st.length:
 				return st.pts[st.wrap_i(int((at + look) / st.step))]
 			return tr.point(st.from_s + st.span + at + look - st.length)
 	return tr.point(k.loc.s + look, lane)
+
+func _cuts(k: KartSim) -> bool:
+	if always_cut or not take_shortcut:
+		return always_cut
+	return k.boost > 0.5 or (k.item >= 0 and k.roulette <= 0.0 and Catalog.items[k.item].uso in ["turbo", "dorato"])
 
 ## Usa l'oggetto quando serve, dopo un attimo di riflessione che dipende dall'abilita.
 func _item(k: KartSim, w: RaceWorld, bend: float) -> bool:
@@ -75,7 +90,7 @@ func _item(k: KartSim, w: RaceWorld, bend: float) -> bool:
 	var f := KartSim.dir(k.yaw)
 	match Catalog.items[k.item].uso:
 		"turbo", "dorato":
-			return k.boost <= 0.0 and (absf(bend) < 0.012 or k.loc.surface in ["fuori", "taglio"])
+			return k.boost <= 0.0 and (absf(bend) < 0.012 or k.loc.surface == "fuori" or k.loc.branch >= 0)
 		"trappola":
 			for o in w.karts:
 				var d := k.pos - o.pos

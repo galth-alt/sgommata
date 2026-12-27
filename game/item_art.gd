@@ -39,7 +39,7 @@ static func _shroom(c: CanvasItem, p: Vector2, r: float, cap: Color) -> void:
 	for x: float in [-0.45, 0.4]:
 		c.draw_circle(p + Vector2(x, -0.25) * r, r * 0.16, Color("fff0d6"))
 const BOX_HALF := 0.82
-const BOX_FACE := 0.655
+const BOX_FACE := 0.6
 const FACE_PIXELS := 192
 static var _pickup_mesh: ArrayMesh
 static var _pickup_material: StandardMaterial3D
@@ -74,46 +74,32 @@ static func update_box(m: Node3D, anchor: Vector3, available: bool, time: float,
 	m.position = anchor + Vector3.UP * (1.33 + 0.12 * sin(t * 2.4))
 	m.rotation = Vector3(0.12 + 0.07 * sin(t * 1.9), t * 1.25, 0.1 * cos(t * 1.7))
 
-static func _add_polygon(st: SurfaceTool, points: PackedVector3Array, normal: Vector3, uv: PackedVector2Array) -> void:
-	for i in range(1, points.size() - 1):
-		var idx := [0, i, i + 1]
-		if (points[i] - points[0]).cross(points[i + 1] - points[0]).dot(normal) > 0.0:
-			idx = [0, i + 1, i]
-		for k: int in idx:
-			st.set_normal(normal)
-			st.set_uv(uv[k])
-			st.add_vertex(points[k])
-
+## Cubo con spigoli e angoli sferici: ogni faccia e' una griglia fitta sui bordi, spinta su una sfera di raggio BOX_HALF - BOX_FACE.
 static func _make_pickup_mesh() -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var axes: Array[Vector3] = [Vector3.RIGHT, Vector3.UP, Vector3.BACK]
-	var face_uv := PackedVector2Array([Vector2(0.004, 0.008), Vector2(0.496, 0.008), Vector2(0.496, 0.992), Vector2(0.004, 0.992)])
-	var bevel_uv := PackedVector2Array([Vector2(0.75, 0.5), Vector2(0.75, 0.5), Vector2(0.75, 0.5), Vector2(0.75, 0.5)])
-	for axis: Vector3 in axes:
+	var cuts := PackedFloat32Array()
+	for i in 6:
+		cuts.append(-BOX_FACE - (BOX_HALF - BOX_FACE) * tan(PI / 4 * (1.0 - i / 5.0)))
+	for i in 6:
+		cuts.append(-cuts[5 - i])
+	var r := BOX_HALF - BOX_FACE
+	for axis: Vector3 in [Vector3.RIGHT, Vector3.UP, Vector3.BACK]:
 		for side: float in [-1.0, 1.0]:
 			var n := axis * side
 			var u := Vector3.UP.cross(n).normalized() if absf(n.y) < 0.5 else Vector3.RIGHT
 			var v := n.cross(u)
-			var c := n * BOX_HALF
-			_add_polygon(st, PackedVector3Array([c + (-u + v) * BOX_FACE, c + (u + v) * BOX_FACE, c + (u - v) * BOX_FACE, c + (-u - v) * BOX_FACE]), n, face_uv)
-	for a in 3:
-		for b in range(a + 1, 3):
-			var along := axes[3 - a - b] * BOX_FACE
-			for i: float in [-1.0, 1.0]:
-				for j: float in [-1.0, 1.0]:
-					var x := axes[a] * i
-					var y := axes[b] * j
-					var p := x * BOX_HALF + y * BOX_FACE
-					var q := x * BOX_FACE + y * BOX_HALF
-					_add_polygon(st, PackedVector3Array([p + along, q + along, q - along, p - along]), (x + y).normalized(), bevel_uv)
-	for i: float in [-1.0, 1.0]:
-		for j: float in [-1.0, 1.0]:
-			for k: float in [-1.0, 1.0]:
-				var x := axes[0] * i
-				var y := axes[1] * j
-				var z := axes[2] * k
-				_add_polygon(st, PackedVector3Array([x * BOX_HALF + (y + z) * BOX_FACE, y * BOX_HALF + (x + z) * BOX_FACE, z * BOX_HALF + (x + y) * BOX_FACE]), (x + y + z).normalized(), bevel_uv)
+			for a in 11:
+				for b in 11:
+					var middle := a == 5 and b == 5
+					var corner: Array[Vector2] = [Vector2(cuts[a], cuts[b]), Vector2(cuts[a + 1], cuts[b]), Vector2(cuts[a + 1], cuts[b + 1]), Vector2(cuts[a], cuts[b + 1])]
+					for k: int in [0, 2, 1, 0, 3, 2]:
+						var q := n * BOX_HALF + u * corner[k].x + v * corner[k].y
+						var inner := q.clamp(Vector3.ONE * -BOX_FACE, Vector3.ONE * BOX_FACE)
+						var d := (q - inner).normalized()
+						st.set_normal(d)
+						st.set_uv(Vector2(lerpf(0.004, 0.496, corner[k].x / BOX_FACE * 0.5 + 0.5), lerpf(0.992, 0.008, corner[k].y / BOX_FACE * 0.5 + 0.5)) if middle else Vector2(0.75, 0.5))
+						st.add_vertex(inner + d * r)
 	return st.commit()
 
 static func _segment_distance(p: Vector2, a: Vector2, b: Vector2) -> float:
@@ -180,28 +166,31 @@ static func _make_pickup_material() -> StandardMaterial3D:
 
 static func thing(id: String) -> Node3D:
 	var n := Node3D.new()
+	var k := MeshKit.new()
 	match id:
 		"buccia":
-			for i in 3:
-				var arm := _part(n, BoxMesh.new(), Vector3(0.3, 0.14, 0.9), Vector3.ZERO, Color("ffd93b"))
-				arm.rotation = Vector3(0.35, TAU * i / 3, 0)
-				arm.position = Basis(Vector3.UP, TAU * i / 3) * Vector3(0, 0.22, 0.4)
-			_part(n, SphereMesh.new(), Vector3.ONE * 0.4, Vector3(0, 0.45, 0), Color("e8c22a"))
+			for i in 4:
+				var b := Basis(Vector3.UP, TAU * i / 4)
+				k.blob(b * Vector3(0, 0.34, 0.28), Vector3(0.34, 0.14, 0.62), Color("ffd93b"), 0.9, b * Basis(Vector3.RIGHT, 0.55), 16, 10)
+				k.blob(b * Vector3(0, 0.11, 0.68), Vector3(0.3, 0.12, 0.56), Color("ffe474"), 0.9, b * Basis(Vector3.RIGHT, 0.15), 16, 10)
+			k.lathe([Vector2(0.24, 0.36), Vector2(0.2, 0.55), Vector2(0.09, 0.74), Vector2(0.08, 0.86), Vector2(0, 0.88)], Color("f2c62c"), Transform3D.IDENTITY, 16)
+			k.blob(Vector3(0, 0.88, 0), Vector3(0.18, 0.1, 0.18), Color("7a5a1e"), 0.9)
 		"pigna":
-			for y in 4:
-				_part(n, SphereMesh.new(), Vector3(1.1, 0.5, 1.1) * (1.0 - absf(y - 1.2) * 0.22), Vector3(0, 0.3 + y * 0.25, 0), Color("8a5a33").lightened(y * 0.08))
+			k.blob(Vector3(0, 0.62, 0), Vector3(0.92, 1.2, 0.92), Color("6d4526"), 0.95, Basis.IDENTITY, 20, 14)
+			for y in 5: # squame a file sfalsate
+				var w := 0.5 * sin(PI * (y + 0.9) / 6.0)
+				for i in 9:
+					var b := Basis(Vector3.UP, TAU * (i + 0.5 * (y % 2)) / 9)
+					k.blob(b * Vector3(0, 0.2 + y * 0.21, w), Vector3(0.3, 0.13, 0.24), Color("8a5a33").lightened(0.05 + y * 0.05), 0.9, b * Basis(Vector3.RIGHT, 0.5), 10, 6)
 		_:
-			_part(n, SphereMesh.new(), Vector3(0.8, 0.8, 1.2), Vector3(0, 0.9, 0), Color("ffb81f"))
-			_part(n, SphereMesh.new(), Vector3(0.84, 0.84, 0.3), Vector3(0, 0.9, 0.15), Color("23202a"))
-			for x: float in [-0.6, 0.6]:
-				_part(n, SphereMesh.new(), Vector3(0.8, 0.08, 0.4), Vector3(x, 1.3, 0), Color("f4f8ff"))
+			k.blob(Vector3(0, 0.9, 0), Vector3(0.8, 0.8, 1.15), Color("ffb81f"), 1.0, Basis.IDENTITY, 24, 16)
+			for z: float in [-0.02, 0.24, 0.46]:
+				var w := 0.83 * sqrt(1.0 - pow(z / 0.6, 2.0))
+				k.blob(Vector3(0, 0.9, z), Vector3(w, w, 0.13), Color("23202a"), 1.0, Basis.IDENTITY, 24, 8)
+			for x: float in [-1.0, 1.0]:
+				k.blob(Vector3(x * 0.46, 1.32, 0.05), Vector3(0.85, 0.07, 0.46), Color("e6f3ff"), 1.0, Basis(Vector3.BACK, x * 0.4), 18, 8)
+				k.blob(Vector3(x * 0.17, 1.02, -0.5), Vector3(0.2, 0.26, 0.14), Color("fbf8f2"), 1.0, Basis.IDENTITY, 12, 8)
+				k.blob(Vector3(x * 0.16, 1.02, -0.56), Vector3(0.1, 0.15, 0.1), Color("23202a"), 1.0, Basis.IDENTITY, 10, 7)
+			k.lathe([Vector2(0.09, 0), Vector2(0, 0.3)], Color("23202a"), Transform3D(Basis(Vector3.RIGHT, PI / 2), Vector3(0, 0.9, 0.54)), 10)
+	n.add_child(k.node(MeshKit.toon()))
 	return n
-
-static func _part(n: Node3D, mesh: PrimitiveMesh, s: Vector3, p: Vector3, c: Color) -> MeshInstance3D:
-	var m := MeshInstance3D.new()
-	m.mesh = mesh
-	m.scale = s
-	m.position = p
-	m.material_override = TrackView.mat(c)
-	n.add_child(m)
-	return m

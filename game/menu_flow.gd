@@ -33,10 +33,10 @@ var sector := 0
 var sector_buttons: Array[Button] = []
 var districts: Dictionary = {}
 const LABELS := ["Velocità", "Acceleraz.", "Sterzo", "Peso", "Miniturbo", "Trazione"]
-const TRACK_COLORS: Array[Color] = [Color("ffc373"), Color("67d1ff"), Color("97e6a3"), Color("c2e9ff"), Color("ff8b57"), Color("ff6b78"), Color("f0915a"), Color("5fe8dc"), Color("b7dc7a"), Color("f2c230"), Color("ff7f78")]
+const TRACK_COLORS: Array[Color] = [Color("ffc373"), Color("67d1ff"), Color("97e6a3"), Color("c2e9ff"), Color("ff8b57"), Color("ff6b78"), Color("f0915a"), Color("5fe8dc"), Color("b7dc7a"), Color("f2c230"), Color("ff7f78"), Color("8dffe0")]
 const STEPS := ["CONFIGURA", "PILOTA", "KART", "CIRCUITO"]
 const HEADINGS := ["IMPOSTA LA GARA", "SCEGLI IL PILOTA", "SCEGLI IL KART", "SCEGLI IL CIRCUITO"]
-const SHORT_STEP := ["Modalità e comandi", "20 piloti disponibili", "20 veicoli disponibili", "11 circuiti disponibili"]
+const SHORT_STEP := ["Modalità e comandi", "20 piloti disponibili", "20 veicoli disponibili", "12 circuiti disponibili"]
 const KEYS := ["velocita", "accelerazione", "maneggevolezza", "peso", "miniturbo", "trazione"]
 
 func _ready() -> void:
@@ -207,6 +207,8 @@ Amici in rete locale"""][i]
 	var a := VBoxContainer.new(); a.size_flags_horizontal = SIZE_EXPAND_FILL; choices.add_child(a)
 	var bcol := VBoxContainer.new(); bcol.size_flags_horizontal = SIZE_EXPAND_FILL; choices.add_child(bcol)
 	_option(a, "Qualità grafica", ["Bassa", "Media", "Alta"], int(Settings.v.quality), func(v: int) -> void: Settings.put("quality", v))
+	var foes := VBoxContainer.new(); foes.size_flags_horizontal = SIZE_EXPAND_FILL; choices.add_child(foes)
+	_option(foes, "Difficoltà dei bot", Catalog.phys.bot_levels.map(func(l: Dictionary) -> String: return l.nome), int(Settings.v.bot_level), func(v: int) -> void: Settings.put("bot_level", v))
 	_option(bcol, "Sterzo", ["Slider", "Due frecce", "Giroscopio"], 2 if Settings.v.gyro else int(Settings.v.steer_mode), func(v: int) -> void:
 		Settings.put("gyro", v == 2)
 		if v < 2: Settings.put("steer_mode", v))

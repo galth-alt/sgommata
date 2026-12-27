@@ -33,10 +33,6 @@ func _ready() -> void:
 		add_child(race)
 		race.begin(info, net.seat(net.profile.uid), net)
 		race.quit_race.connect(leave_race))
-	net.said.connect(func(w: String, t: String) -> void:
-		heard = "%s: %s" % [w, t]
-		if is_instance_valid(said):
-			said.text = heard)
 	menu()
 	Updater.passed("gioco") # il menu si apre: la versione scaricata funziona
 
@@ -125,8 +121,6 @@ func driver_picks(done: Callable) -> void:
 
 # ---------- amici ----------
 var list: VBoxContainer
-var said: Label
-var heard := " "
 
 func friends() -> void:
 	screen("Amici")
@@ -144,6 +138,7 @@ func friends() -> void:
 	button("CREA UNA STANZA", func() -> void:
 		net.setup.track = int(Settings.v.track)
 		net.setup.cc = str(Settings.v.cc)
+		net.setup.bot_level = int(Settings.v.bot_level)
 		if net.host(profile()): room())
 	text("Stanze qui vicino:")
 	list = VBoxContainer.new()
@@ -196,10 +191,33 @@ func enter(ip: String) -> void:
 	text("Entro nella stanza...")
 	net.join(ip, profile())
 
+var talk: LobbyChat
+
+## La stanza si ridisegna a ogni novita', ma solo nella colonna di sinistra: la chat a destra resta viva con cio' che si sta scrivendo.
+func _room_screen() -> void:
+	if is_instance_valid(page) and page.name == "Stanza" and is_instance_valid(talk):
+		for c in box.get_children():
+			box.remove_child(c)
+			c.queue_free()
+		box.add_child(MenuStyle.label("STANZA DI GARA", 40, MenuStyle.ACCENT, true))
+		return
+	screen("Stanza")
+	var panel: Control = box.get_parent()
+	var holder: Control = panel.get_parent()
+	holder.remove_child(panel)
+	var columns := HBoxContainer.new()
+	columns.add_theme_constant_override("separation", 14)
+	holder.add_child(columns)
+	columns.add_child(panel)
+	talk = LobbyChat.new()
+	talk.custom_minimum_size = Vector2(400, 0)
+	columns.add_child(talk)
+	talk.setup(net)
+
 func room() -> void:
 	if race:
 		return
-	screen("Stanza")
+	_room_screen()
 	if net.hosting:
 		var ips := RoomCode.local_ips()
 		text("Codice stanza:  " + (RoomCode.encode(ips[0]) if ips.size() > 0 else "nessun Wi-Fi o hotspot attivo"), Color("ffc93c"))
@@ -215,10 +233,13 @@ func room() -> void:
 		pick(box, "Pista", names_tracks(), net.setup.track, func(i: int) -> void: net.update_setup("track", i))
 		var cc: Array = Catalog.phys.cc.keys()
 		pick(box, "Cilindrata", cc.map(func(k: String) -> String: return k + "cc"), maxi(cc.find(net.setup.cc), 0), func(i: int) -> void: net.update_setup("cc", cc[i]))
-		pick(box, "Bot", ["No, solo amici", "Si, fino a 8 kart"], int(net.setup.bots), func(i: int) -> void: net.update_setup("bots", i == 1))
+		var levels: Array = ["No, solo amici"] + Catalog.phys.bot_levels.map(func(l: Dictionary) -> String: return "Fino a 8 kart, livello " + str(l.nome).to_lower())
+		pick(box, "Bot", levels, int(net.setup.bot_level) + 1 if net.setup.bots else 0, func(i: int) -> void:
+			net.setup.bot_level = maxi(i - 1, 0)
+			net.update_setup("bots", i > 0))
 		button("VIA!", net.launch)
 	else:
-		text("%s, %scc" % [names_tracks()[clampi(net.setup.track, 0, Catalog.tracks.size() - 1)], net.setup.cc])
+		text("%s, %scc, bot: %s" % [names_tracks()[clampi(net.setup.track, 0, Catalog.tracks.size() - 1)], net.setup.cc, str(Catalog.phys.bot_levels[clampi(int(net.setup.get("bot_level", 1)), 0, 3)].nome).to_lower() if net.setup.bots else "no"])
 	var g := GridContainer.new()
 	g.columns = 4
 	for i in Net.PHRASES.size():
@@ -229,7 +250,6 @@ func room() -> void:
 		b.pressed.connect(net.say.bind(i))
 		g.add_child(b)
 	box.add_child(g)
-	said = text(heard)
 	button("Esci dalla stanza", func() -> void:
 		net.close()
 		menu())

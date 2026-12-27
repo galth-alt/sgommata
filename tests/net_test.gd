@@ -33,6 +33,8 @@ func run() -> void:
 	Settings.v.character = {"host": 1, "amico1": 7, "amico2": 15}[role]
 	net.sim_loss = float(a[1])
 	net.sim_lag = float(a[2])
+	var heard := [""]
+	net.said.connect(func(w: String, t: String) -> void: heard[0] = w + ": " + t)
 	if role == "host":
 		check(net.host(main.profile()), "stanza aperta")
 		main.room()
@@ -40,6 +42,9 @@ func run() -> void:
 		net.update_setup("track", 0)
 		net.update_setup("cc", "150")
 		net.say(0)
+		main.talk.input.text = "[b]Ciao\na tutti[/b]   "
+		main.talk.send()
+		check(await until(func() -> bool: return net.chat.any(func(m: Array) -> bool: return m[0] == "amico1" and m[1] == "eccomi"), 8.0), "messaggio scritto da un amico")
 		await create_timer(0.5).timeout
 		net.launch()
 	elif role == "amico1":
@@ -51,8 +56,15 @@ func run() -> void:
 	else:
 		await create_timer(1.5).timeout
 		main.enter(RoomCode.decode(RoomCode.encode("127.0.0.1")))
-	var heard := [""]
-	net.said.connect(func(w: String, t: String) -> void: heard[0] = w + ": " + t)
+	if role == "amico1":
+		check(await until(func() -> bool: return net.chat.size() >= 2, 20.0), "messaggi ricevuti in stanza")
+		check(net.chat.any(func(m: Array) -> bool: return m == ["host", "[b]Ciao a tutti[/b]"]), "testo mostrato com'e', senza a capo: %s" % [net.chat])
+		main.talk.input.text = "bozza"
+		net.lobby_changed.emit()
+		check(main.talk.input.text == "bozza", "la stanza si aggiorna e il testo iniziato resta")
+		main.talk.input.text = "eccomi"
+		main.talk.send()
+		net.write("troppo in fretta")
 	check(await until(func() -> bool: return main.race != null, 25.0), "gara avviata")
 	if main.race == null:
 		quit(1)

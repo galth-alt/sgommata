@@ -1,4 +1,4 @@
-"""Sintetizza tutti i suoni in audio/*.wav (nessun campione di terzi). Uso: python3 tools/make_audio.py"""
+"""Sintetizza motore ed effetti in audio/*.wav (nessun campione di terzi). Le musiche sono in tools/make_music.py. Uso: python3 tools/make_audio.py"""
 import math, random, struct, wave, pathlib
 from array import array
 R = 22050; OUT = pathlib.Path(__file__).resolve().parent.parent / 'audio'; random.seed(4); T = math.tau
@@ -50,33 +50,3 @@ save('via', mix((tone(.8, lambda t: 1047, dec(4), 'sq'), 0, .5), (tone(.8, lambd
 save('giro', mix(*[(tone(.25, lambda t, f=f: f, dec(4), 'sq'), i * .1, .4) for i, f in enumerate((784, 1047, 1319))]))
 save('arrivo', mix(*[(tone(.5 if i > 3 else .22, lambda t, f=f: f, dec(3), 'sq'), o, .35) for i, (f, o) in enumerate(((523, 0), (659, .13), (784, .26), (1047, .39), (784, .6), (1047, .74), (1319, .74)))]))
 save('tasto', tone(.07, lambda t: 900, dec(5), 'tri'), .5)
-# musica del vulcano: rock in mi frigio, 138 bpm, 16 battute in ciclo
-B = 60 / 138; N = int(round(64 * B * R)); M = [0.0] * N
-def put(s, beat, g):
-    b = int(beat * B * R)
-    for i, x in enumerate(s): M[(b + i) % N] += x * g
-hz = lambda m: 440 * 2 ** ((m - 69) / 12)
-kick = tone(.22, lambda t: 150 * math.exp(-16 * t) + 45, dec(4)); snare = mix((noise(.2, dec(6), .9, .6), 0, 1), (tone(.12, lambda t: 210, dec(6), 'tri'), 0, .7)); hat = noise(.05, dec(5), 1, 1); hat = [a - b for a, b in zip(hat, [0] + hat[:-1])]; crash = noise(1.3, dec(4), 1, .9)
-roots = [40, 40, 41, 40, 40, 43, 41, 40, 45, 45, 43, 43, 41, 41, 40, 47]
-def guitar(m, d):
-    s = tone(d, lambda t: hz(m), lambda q: min(1, q * 80) * (1 - q) ** .6, 'saw'); s2 = tone(d, lambda t: hz(m + 7) * 1.003, lambda q: min(1, q * 80) * (1 - q) ** .6, 'saw'); y = 0; o = []
-    for a, b in zip(s, s2): y += (math.tanh((a + b) * 2.4) - y) * .34; o.append(y)
-    return o
-cache = {}
-def G(m, d): return cache.setdefault((m, d), guitar(m, d))
-for bar, r in enumerate(roots):
-    b0 = bar * 4
-    for q in range(4):
-        put(kick if q % 2 == 0 else snare, b0 + q, .95 if q % 2 == 0 else .6)
-        for h in range(2): put(hat, b0 + q + h / 2, .22)
-    put(kick, b0 + 2.5, .8)
-    if bar % 4 == 0: put(crash, b0, .3)
-    if bar % 8 == 7:
-        for h in range(4): put(snare, b0 + 3 + h / 4, .35 + .08 * h)
-    for st, ln in ((0, .5), (.75, .25), (1.5, .5), (2, .25), (2.5, .5), (3.25, .4)): put(G(r, round(ln * B * .95, 3)), b0 + st, .33)
-    for e in range(8): put(tone(B * .45, lambda t: hz(r - 12 + (12 if e == 6 else 0)), dec(2), 'tri'), b0 + e / 2, .5)
-lead = [(0, 76, 1), (1, 77, .5), (1.5, 76, .5), (2, 74, 1), (3, 71, 1), (4, 76, 1.5), (5.5, 79, .5), (6, 77, 1), (7, 76, 1), (8, 77, 1), (9, 81, .5), (9.5, 79, .5), (10, 77, 1), (11, 74, 1), (12, 76, 3)]
-for rep, tr in ((4, 0), (8, 0), (12, 0)):
-    for b, m, d in lead:
-        s = tone(d * B * .92, lambda t: hz(m) * (1 + .006 * math.sin(T * 5.5 * t)), lambda q: min(1, q * 40) * (1 - q * .7) * min(1, (1 - q) * 12), 'sq'); put(s, rep * 4 + b, .17); put(s, rep * 4 + b + .75, .06)
-save('musica_vulcano', M, .8); print(round(N / R, 1), 's di musica')

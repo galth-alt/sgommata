@@ -35,6 +35,11 @@ func build(t: TrackPath, y: float, q: int, g: RoadGrid = null) -> void:
 	if not profiles.has(track.data.id):
 		return
 	districts = profiles[track.data.id].districts
+	if track.open: # nel vuoto: isole e luci le mette Aurora
+		var sky := Aurora.build(track, floor_y, quality)
+		add_child(sky)
+		set_meta("decorations", sky.get_child_count())
+		return
 	if track.data.id == "scogliera_azzurra":
 		_island()
 	if not track.data.get("mare", {}).is_empty():

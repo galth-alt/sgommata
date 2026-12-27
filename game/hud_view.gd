@@ -149,6 +149,36 @@ func _draw() -> void:
 			_dot(i, 7)
 	_dot(race.mine, 11)
 	draw_set_transform(Vector2.ZERO)
+	_draw_lights()
+
+## Semaforo: tre rosse una alla volta, poi tutte verdi; resta un secondo dopo il via e sale fuori dallo schermo.
+func _draw_lights() -> void:
+	var time := race.world.time
+	if time > 1.3 or (race.racer and race.racer.snaps.is_empty()):
+		return
+	var on := TrackView.lit(time)
+	var y := 128.0 - smoothstep(0.8, 1.3, time) * 260.0
+	var x := size.x * 0.5
+	draw_style_box(_lamp_box(), Rect2(x - 170, y - 62, 340, 124))
+	for i in 3:
+		var p := Vector2(x + (i - 1) * 104, y)
+		var c := Color("35e06f") if on == 4 else (Color("ff4030") if i < on else Color("3a2430"))
+		if on == 4 or i < on:
+			for r: float in [62.0, 54.0]:
+				draw_circle(p, r, Color(c, 0.16))
+		draw_circle(p, 45, Color("0c0a14"))
+		draw_circle(p, 40, c)
+		draw_circle(p + Vector2(-13, -14), 10, Color(1, 1, 1, 0.45 if on == 4 or i < on else 0.1))
+
+static var _lamp: StyleBoxFlat
+static func _lamp_box() -> StyleBoxFlat:
+	if _lamp == null:
+		_lamp = StyleBoxFlat.new()
+		_lamp.bg_color = Color("1c1a28")
+		_lamp.border_color = Color("4a4660")
+		_lamp.set_border_width_all(4)
+		_lamp.set_corner_radius_all(34)
+	return _lamp
 
 ## Classifica in tempo reale: una riga per kart, che scorre quando le posizioni cambiano.
 func _draw_standings() -> void:

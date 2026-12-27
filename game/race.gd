@@ -42,6 +42,7 @@ var big := Label.new()
 var pause_box: Control
 var cam_yaw := 0.0
 var flash := 0.0
+var edge := Vector3.ZERO ## ultimo posto della camera prima di una caduta
 
 ## Gara da soli contro i bot.
 func start(opt: Dictionary, rivals := 7) -> void:
@@ -51,7 +52,7 @@ func start(opt: Dictionary, rivals := 7) -> void:
 		var c := (int(opt.character) + 1 + i * 3) % 20
 		grid.append({"uid": "", "nome": Catalog.characters[c].nome, "character": c, "kart": (int(opt.kart) + 1 + i * 7) % 20})
 	grid.append({"uid": "io", "nome": "", "character": opt.character, "kart": opt.kart}) # il giocatore parte ultimo in griglia
-	begin({"track": opt.track, "cc": opt.cc, "grid": grid, "seed": randi()}, rivals)
+	begin({"track": opt.track, "cc": opt.cc, "bot_level": opt.get("bot_level", 1), "grid": grid, "seed": randi()}, rivals)
 
 ## setup e identico su tutti i telefoni; n = posto di questo giocatore; link = null se si gioca da soli.
 func begin(setup: Dictionary, n: int, link: Net = null) -> void:
@@ -61,14 +62,16 @@ func begin(setup: Dictionary, n: int, link: Net = null) -> void:
 	world = RaceWorld.new(Catalog.tracks[clampi(setup.track, 0, Catalog.tracks.size() - 1)], setup.seed)
 	grid_info = setup.grid
 	add_child(track_view)
+	var robots := grid_info.filter(func(g: Dictionary) -> bool: return g.uid == "").size()
 	for i in grid_info.size():
 		var ch: Dictionary = Catalog.characters[grid_info[i].character]
 		var ka: Dictionary = Catalog.karts[grid_info[i].kart]
 		world.add_kart(ch, ka, setup.cc)
 		var d := BotDriver.new()
-		d.skill = 0.85 - i * 0.08
+		if grid_info[i].uid == "":
+			d.set_level(int(setup.get("bot_level", 1)), i, robots)
+			world.karts[i].specs.vmax *= maxf(d.pace, 1.0)
 		d.lane = [-2.5, 2.5, 0.0, -3.5, 3.5, 1.0, -1.0, 0.0][i % 8]
-		d.take_shortcut = i == 0
 		drivers.append(d)
 		var v := KartView.new()
 		add_child(v)
@@ -93,6 +96,7 @@ func begin(setup: Dictionary, n: int, link: Net = null) -> void:
 	add_child(cam)
 	cam.current = true
 	cam_yaw = me().yaw
+	sound.song = Sound.song_of(world.track.data)
 	add_child(sound)
 	add_child(skids)
 	if world.track.data.look.scenario == "rocce" and int(Settings.v.quality) > 0:
@@ -298,6 +302,13 @@ func _effects(e: int) -> void:
 	if e & KartSim.Ev.WALL:
 		shake = maxf(shake, 0.6)
 		sound.play("urto", 0.6, 0.8)
+	if e & KartSim.Ev.FALL:
+		sound.play("caduta", 0.9)
+		Input.vibrate_handheld(180)
+	if e & KartSim.Ev.RESPAWN and world.track.open:
+		sound.play("lanterne", 0.8)
+		gui.flash = Color(0.02, 0.05, 0.16, 1.0)
+		cam_yaw = me().yaw
 	if e & KartSim.Ev.HOP:
 		sound.play("salto", 0.4)
 	if e & KartSim.Ev.BLOCK:
@@ -344,6 +355,8 @@ func _feedback(e: int) -> void:
 		big.text = "ULTIMO GIRO" if last_lap == world.laps() - 1 else "GIRO %d" % (last_lap + 1)
 		flash = 1.4
 		sound.play("giro")
+		if last_lap == world.laps() - 1:
+			sound.hurry()
 
 func _process(dt: float) -> void:
 	if world == null or results:
@@ -364,8 +377,15 @@ func _process(dt: float) -> void:
 	var ahead := wrapf(k.vyaw - cam_yaw, -PI, PI)
 	cam_yaw += ahead * (1.0 - exp(-7.0 * dt))
 	var back := -KartSim.dir(cam_yaw)
-	cam.position = t.origin + back * 5.6 + Vector3(0, 2.9, 0)
-	cam.look_at(t.origin - back * 5.0 + Vector3(0, 0.9, 0))
+	if views[mine].falling(): # la camera si affaccia oltre il bordo e guarda giu'
+		var over := (t.origin - edge) * Vector3(1, 0, 1)
+		cam.position = edge + Vector3(0, 1.2 * dt, 0) + (over * (1.0 - exp(-3.5 * dt)) if over.length() > 3.0 else Vector3.ZERO)
+		edge = cam.position
+		cam.look_at(t.origin)
+	else:
+		cam.position = t.origin + back * 5.6 + Vector3(0, 2.9, 0)
+		edge = cam.position
+		cam.look_at(t.origin - back * 5.0 + Vector3(0, 0.9, 0))
 	shake = maxf(shake - dt * 2.4, 0.0)
 	var sh := shake * shake * 0.35
 	cam.position += Vector3(randf_range(-sh, sh), randf_range(-sh, sh), randf_range(-sh, sh))
@@ -380,7 +400,7 @@ func _process(dt: float) -> void:
 	elif net and (not net.all_ready() and waited < 10.0 and world.tick == 0 if racer == null else racer.snaps.is_empty()):
 		big.text = "ATTENDO GLI AMICI..."
 	elif world.time < 0.0:
-		big.text = str(int(ceilf(-world.time)))
+		big.text = "" # il conto lo fa il semaforo
 	elif world.time < 0.9:
 		big.text = "VIA!"
 	elif k.finish_time >= 0.0:

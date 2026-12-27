@@ -20,7 +20,9 @@ var exhaust: Array[Vector3] = []
 var _roll := 0.0
 var _t := 0.0
 
-func build(ch: Dictionary, ka: Dictionary) -> KartModel:
+## fine = la versione da vicino, con piu' lati; l'altra serve ai kart lontani.
+func build(ch: Dictionary, ka: Dictionary, fine := true) -> KartModel:
+	MeshKit.detail = [1.1, 1.35, 1.5][clampi(int(Settings.v.quality), 0, 2)] if fine else 0.7
 	add_child(body)
 	var k := MeshKit.new()
 	var g := MeshKit.new()
@@ -50,6 +52,11 @@ func build(ch: Dictionary, ka: Dictionary) -> KartModel:
 		f.visible = false
 		body.add_child(f)
 		flames.append(f)
+	MeshKit.detail = 1.0
+	if not fine:
+		for m: MeshInstance3D in find_children("*", "MeshInstance3D", true, false):
+			if m.material_override == MeshKit.toon():
+				m.material_override = MeshKit.toon_far()
 	return self
 
 static func _put(to: Node3D, k: MeshKit, m: Material) -> void:

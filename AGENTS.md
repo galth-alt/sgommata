@@ -11,15 +11,18 @@ Questo repository è l'unica fonte: non si scambiano APK o zip. Chi modifica par
 | Voglio cambiare | File |
 |---|---|
 | guida, drift, scatti, scia | `data/physics.json` (numeri), `core/kart_sim.gd` (regole) |
-| piste | `data/tracks.json`; Montecarlo si rigenera con `tools/make_montecarlo.py`, Spa e Shanghai con `tools/make_circuiti.py`. Facoltativi: `tunnel`, `mare`, `solo_pista` (senza tagli e ostacoli) |
-| paesaggi | `data/landscapes.json`, modelli in `art/landscape_models.gd`, `art/harbor_models.gd`, `art/theme_models.gd` (anche ostacoli), `art/circuit_models.gd` |
+| piste | `data/tracks.json`; Montecarlo si rigenera con `tools/make_montecarlo.py`, Spa e Shanghai con `tools/make_circuiti.py`, Nastro d'Aurora con `tools/make_aurora.py`. Le altre otto nascono da `tools/piste_base.json` con `tools/make_curve.py` (serpentine), poi `tests/find_shortcuts.gd` e `tools/make_curve.py --tagli`. Facoltativi: `tunnel`, `mare`, `solo_pista` (senza tagli), `sospesa` (senza bordi: si cade) |
+| difficoltà dei bot | `bot_levels` in `data/physics.json`, guida in `core/bot_driver.gd` |
+| caduta e ritorno in pista | `core/kart_sim.gd` (`_drop`, `_lost_step`), scena in `art/aurora.gd`, animazione in `game/kart_view.gd` |
+| scorciatoie nascoste | `art/hideout.gd` |
+| paesaggi | `data/landscapes.json`, modelli in `art/landscape_models.gd`, `art/harbor_models.gd`, `art/theme_models.gd` (anche ostacoli), `art/circuit_models.gd`; ostacoli in `art/obstacle_models.gd` |
 | piloti e kart | `tools/make_roster.py`, che scrive `data/characters.json` e `data/karts.json` |
 | oggetti | `data/items.json`, `core/item_system.gd`, icone in `game/item_art.gd` |
 | comandi a schermo | `game/touch_controls.gd`, `game/gyro_steer.gd` |
 | menu | `game/menu_flow.gd`, stile in `game/menu_style.gd` |
 | schermata iniziale e aggiornamenti | `boot/` |
-| multiplayer locale | `net/` |
-| suoni | `tools/make_audio.py` |
+| multiplayer locale | `net/`, chat della stanza in `game/lobby_chat.gd` |
+| suoni e musiche | `tools/make_audio.py`, `tools/make_music.py`; il campo `brano` di ogni pista sceglie la musica (importarle con `compress/mode=2`) |
 | icona | `tools/make_icon.py`, poi `tools/render_icon.gd` |
 
 ## Come scorre il programma

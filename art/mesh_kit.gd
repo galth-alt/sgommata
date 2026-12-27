@@ -16,24 +16,50 @@ static var _matte: StandardMaterial3D
 static func _pw(v: float, e: float) -> float:
 	return signf(v) * pow(absf(v), e)
 
+## Dettaglio dei modelli in costruzione: sopra 1 le forme hanno piu' lati e spigoli piu' morbidi. Lo alza KartModel, che poi lo rimette a 1.
+static var detail := 1.0
+static var _units := {} ## forme gia' calcolate, da spostare e ridimensionare: evita migliaia di potenze a modello
+
+static func _unit(e: float, seg: int, rings: int) -> Array:
+	var key := Vector3i(roundi(e * 1000.0), seg, rings)
+	if not _units.has(key):
+		var v := PackedVector3Array()
+		var m := PackedVector3Array()
+		for r in rings + 1:
+			var la := -PI / 2 + PI * r / rings
+			for s in seg + 1:
+				var lo := TAU * s / seg
+				var cl := cos(la) if r > 0 and r < rings else 0.0
+				v.append(Vector3(_pw(cl, e) * _pw(cos(lo), e), _pw(sin(la), e), _pw(cl, e) * _pw(sin(lo), e)))
+				m.append(Vector3(_pw(cl, 2 - e) * _pw(cos(lo), 2 - e), _pw(sin(la), 2 - e), _pw(cl, 2 - e) * _pw(sin(lo), 2 - e)))
+		_units[key] = [v, m]
+	return _units[key]
+
+## Lati dopo il dettaglio, sempre pari.
+static func _more(sides: int, least := 6) -> int:
+	return sides if detail == 1.0 else maxi(int(roundf(sides * detail * 0.5)) * 2, least)
+
 ## Superellissoide: e = 1 uovo, 0.3 scatola con angoli tondi.
 func blob(pos: Vector3, size: Vector3, col: Color, e := 0.45, b := Basis.IDENTITY, seg := 14, rings := 8) -> MeshKit:
 	var base := p.size()
 	var h := size * 0.5
-	for r in rings + 1:
-		var la := -PI / 2 + PI * r / rings
-		for s in seg + 1:
-			var lo := TAU * s / seg
-			var cl := cos(la) if r > 0 and r < rings else 0.0
-			p.append(pos + b * (Vector3(_pw(cl, e) * _pw(cos(lo), e), _pw(sin(la), e), _pw(cl, e) * _pw(sin(lo), e)) * h))
-			var q := Vector3(_pw(cl, 2 - e) * _pw(cos(lo), 2 - e) / h.x, _pw(sin(la), 2 - e) / h.y, _pw(cl, 2 - e) * _pw(sin(lo), 2 - e) / h.z)
-			n.append((b * q).normalized())
-			c.append(col)
+	if detail != 1.0:
+		seg = _more(seg)
+		rings = _more(rings, 4)
+		e = lerpf(e, 1.0, 0.16) # la stessa morbidezza da vicino e da lontano
+	var unit := _unit(e, seg, rings)
+	var uv: PackedVector3Array = unit[0]
+	var un: PackedVector3Array = unit[1]
+	for i in uv.size():
+		p.append(pos + b * (uv[i] * h))
+		n.append((b * (un[i] / h)).normalized())
+		c.append(col)
 	_grid(base, rings, seg)
 	return self
 
 ## Solido di rotazione attorno a Y: profilo di punti (raggio, altezza).
 func lathe(prof: Array, col: Color, t := Transform3D.IDENTITY, seg := 16) -> MeshKit:
+	seg = _more(seg)
 	var base := p.size()
 	for r in prof.size():
 		var a: Vector2 = prof[maxi(r - 1, 0)]

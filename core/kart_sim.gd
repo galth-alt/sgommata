@@ -2,7 +2,7 @@ class_name KartSim
 extends RefCounted
 ## Fisica arcade di un kart: deterministica e senza nodi. La usano host, client (predizione), bot e test.
 
-enum Ev { HOP = 1, DRIFT = 2, LEVEL = 4, TURBO = 8, WALL = 16, SPIN = 32, PAD = 64, TRICK = 128, LAND = 256, SLIP = 512, LAP = 1024, FINISH = 2048, STALL = 4096, RESPAWN = 8192, ITEM = 16384, BLOCK = 32768 }
+enum Ev { HOP = 1, DRIFT = 2, LEVEL = 4, TURBO = 8, WALL = 16, SPIN = 32, PAD = 64, TRICK = 128, LAND = 256, SLIP = 512, LAP = 1024, FINISH = 2048, STALL = 4096, RESPAWN = 8192, ITEM = 16384, BLOCK = 32768, FALL = 65536 }
 
 var specs: KartSpecs
 var track: TrackPath
@@ -35,6 +35,8 @@ var golden := 0.0
 var shield := 0.0
 var slow := 0.0
 var held_item := false
+var fall := 0.0 ## secondi che restano di caduta nel vuoto (solo piste sospese)
+var back := 0.0 ## secondi che restano di discesa con le lanterne
 var progress := 0.0 ## metri percorsi validi; negativo prima del via
 var best_cp := 0
 var lap := 0
@@ -55,12 +57,49 @@ func place(s: float, lat: float) -> void:
 	vyaw = yaw
 	speed = 0.0; vy = 0.0; ground_vy = 0.0
 	grounded = true
+	fall = 0.0; back = 0.0; trick = false
 	drift_dir = 0; drift_charge = 0.0; drift_level = 0; boost = 0.0; mini = 0.0; spin = 0.0; slip = 0.0; drift_amt = 0.0; steer_now = 0.0
 
 func respawn() -> void:
 	place(progress, 0.0)
 	invuln = 1.5
 	events |= Ev.RESPAWN
+
+## Fuori gioco: sta cadendo o sta tornando in pista.
+func lost() -> bool:
+	return fall > 0.0 or back > 0.0
+
+func _drop() -> void:
+	fall = Catalog.phys.fall_time
+	grounded = false
+	trick = false
+	boost = 0.0; mini = 0.0; slip = 0.0; spin = 0.0
+	_end_drift(false, true)
+	events |= Ev.FALL
+
+## Caduta e ritorno: si precipita, poi le lanterne posano il kart al centro della pista, poco prima del punto di uscita.
+func _lost_step(dt: float) -> void:
+	var p := Catalog.phys
+	if fall > 0.0:
+		fall = maxf(fall - dt, 0.0)
+		vy = maxf(vy - float(p.gravity) * dt, -40.0)
+		speed = move_toward(speed, 0.0, float(p.coast) * dt)
+		pos += dir(vyaw) * speed * dt
+		pos.y += vy * dt
+		if fall <= 0.0:
+			progress -= float(p.fall_setback)
+			respawn()
+			back = p.back_time
+			grounded = false
+	else:
+		back = maxf(back - dt, 0.0)
+		if back <= 0.0:
+			grounded = true
+			invuln = 1.5
+	if back > 0.0:
+		pos.y = loc.h + float(p.back_height) * smoothstep(0.0, 1.0, back / float(p.back_time))
+	elif grounded:
+		pos.y = loc.h
 
 func add_boost(t: float) -> void:
 	boost = maxf(boost, t)
@@ -136,6 +175,10 @@ func step(inp: KartInput, dt: float) -> void:
 	stall = maxf(stall - dt, 0.0)
 	shield = maxf(shield - dt, 0.0)
 	slow = maxf(slow - dt, 0.0)
+	if lost():
+		held_drift = inp.drift
+		_lost_step(dt)
+		return
 	var free: bool = p.free_boosts
 	var ctl := spin <= 0.0 and stall <= 0.0
 	var requested_steer := clampf(inp.steer, -1.0, 1.0) if ctl else 0.0
@@ -217,7 +260,7 @@ func step(inp: KartInput, dt: float) -> void:
 		var turn := lerpf(float(p.drift_counter_turn), float(p.drift_turn[0]), 1.0 + relative) if relative < 0.0 else lerpf(float(p.drift_turn[0]), float(p.drift_turn[1]), relative)
 		var speed_scale := clampf(speed / specs.vmax, 0.68, 1.0)
 		rate = lerpf(rate, drift_side * specs.turn * turn * speed_scale, blend)
-	if drift_dir != 0 and grounded and p.drift_exit and loc.surface not in ["fuori", "taglio"]:
+	if drift_dir != 0 and grounded and p.drift_exit and loc.surface != "fuori" and not loc.surface.begins_with("taglio"):
 		var quality := smoothstep(float(p.drift_charge_soft[0]), float(p.drift_charge_soft[1]), relative)
 		var buildup := smoothstep(0.1, 0.7, absf(drift_amt))
 		var gain := lerpf(p.drift_charge[0], p.drift_charge[1], quality) * buildup
@@ -245,6 +288,9 @@ func step(inp: KartInput, dt: float) -> void:
 	var prev_s := loc.s
 	pos += dir(vyaw) * speed * dt
 	track.locate(loc, pos)
+	if track.open and absf(loc.lat) > loc.limit:
+		_drop()
+		return
 	if absf(loc.lat) > loc.limit:
 		var side := signf(loc.lat)
 		pos -= loc.right * (loc.lat - side * loc.limit)
@@ -300,7 +346,7 @@ func step(inp: KartInput, dt: float) -> void:
 ## Stato completo per rete e verifica di determinismo.
 func snapshot() -> Array:
 	return [pos, yaw, vyaw, speed, vy, grounded, drift_dir, drift_charge, drift_level, boost, spin, invuln, stall, slip, trick, held_drift, ground_vy, progress, best_cp, lap, finish_time, loc.branch, loc.main_i,
-		item, item_n, roulette, golden, shield, slow, held_item, drift_amt, steer_now, mini]
+		item, item_n, roulette, golden, shield, slow, held_item, drift_amt, steer_now, mini, fall, back]
 
 func restore(a: Array) -> void:
 	pos = a[0]; yaw = a[1]; vyaw = a[2]; speed = a[3]; vy = a[4]; grounded = a[5]
@@ -308,5 +354,5 @@ func restore(a: Array) -> void:
 	stall = a[12]; slip = a[13]; trick = a[14]; held_drift = a[15]; ground_vy = a[16]
 	progress = a[17]; best_cp = a[18]; lap = a[19]; finish_time = a[20]
 	loc.branch = a[21]; loc.main_i = a[22]
-	item = a[23]; item_n = a[24]; roulette = a[25]; golden = a[26]; shield = a[27]; slow = a[28]; held_item = a[29]; drift_amt = a[30]; steer_now = a[31]; mini = a[32]
+	item = a[23]; item_n = a[24]; roulette = a[25]; golden = a[26]; shield = a[27]; slow = a[28]; held_item = a[29]; drift_amt = a[30]; steer_now = a[31]; mini = a[32]; fall = a[33]; back = a[34]
 	track.locate(loc, pos)

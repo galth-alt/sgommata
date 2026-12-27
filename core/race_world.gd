@@ -77,20 +77,31 @@ func _launch() -> void:
 			karts[i].stall = p.stall_time
 			karts[i].events |= KartSim.Ev.STALL
 
+## Ogni kart e' lungo, non tondo: due cerchi, uno sul muso e uno sulla coda. Si separa la coppia di cerchi piu' vicina.
 func _contacts() -> void:
-	var r := float(Catalog.phys.kart_radius) * 2.0
+	var r := float(Catalog.phys.body_radius) * 2.0
+	var half := float(Catalog.phys.body_offset)
+	var reach := pow(r + half * 2.0, 2.0)
 	for i in karts.size():
 		for j in range(i + 1, karts.size()):
 			var a := karts[i]
 			var b := karts[j]
 			var d := b.pos - a.pos
-			if absf(d.y) > 1.5:
+			if absf(d.y) > 1.5 or a.lost() or b.lost():
 				continue
 			d.y = 0.0
-			var l := d.length()
+			if d.length_squared() >= reach:
+				continue
+			var fa := KartSim.dir(a.yaw) * half
+			var fb := KartSim.dir(b.yaw) * half
+			var near := Vector3.INF
+			for x: Vector3 in [d + fb - fa, d + fb + fa, d - fb - fa, d - fb + fa]:
+				if x.length_squared() < near.length_squared():
+					near = x
+			var l := near.length()
 			if l >= r:
 				continue
-			var nrm := d / l if l > 0.001 else a.loc.right
+			var nrm := near / l if l > 0.001 else a.loc.right
 			var share := b.specs.mass / (a.specs.mass + b.specs.mass)
 			a.pos -= nrm * (r - l) * share
 			b.pos += nrm * (r - l) * (1.0 - share)
@@ -107,11 +118,14 @@ func _push(k: KartSim, dv: Vector3) -> void:
 
 func _slip_strength(a: KartSim, b: KartSim) -> float:
 	var p := Catalog.phys
-	if a == b or a.loc.branch != b.loc.branch or not b.grounded or b.finish_time >= 0.0:
+	if a == b or a.loc.branch != b.loc.branch or b.lost() or not b.grounded or b.finish_time >= 0.0:
 		return 0.0
 	if a.pos.distance_squared_to(b.pos) > pow(float(p.slip_max) + float(p.slip_height) + float(p.slip_width) + 1.0, 2.0): # troppo lontani: inutile fare i conti
 		return 0.0
 	if b.speed < b.specs.vmax * float(p.slip_leader_speed_min) or b.spin > 0.0 or b.stall > 0.0 or b.loc.surface == "fuori":
+		return 0.0
+	var gap := wrapf(b.loc.s - a.loc.s, -track.length * 0.5, track.length * 0.5)
+	if gap <= 0.0: # la scia la da' solo chi e' davanti lungo la pista
 		return 0.0
 	var aft := KartSim.dir(a.vyaw)
 	var lead := KartSim.dir(b.vyaw)
@@ -123,7 +137,7 @@ func _slip_strength(a: KartSim, b: KartSim) -> float:
 		return 0.0
 	separation.y = 0.0
 	var along := separation.dot(lead)
-	if along < float(p.slip_min) or along > float(p.slip_max) or separation.dot(aft) <= 0.0:
+	if along < float(p.slip_min) or along > float(p.slip_max) or separation.dot(aft) < float(p.slip_min) or separation.dot(KartSim.dir(a.yaw)) < float(p.slip_min):
 		return 0.0
 	var lateral := absf(separation.dot(Vector3(-lead.z, 0.0, lead.x)))
 	var width := lerpf(float(p.slip_width_near), float(p.slip_width), clampf(inverse_lerp(float(p.slip_min), float(p.slip_max), along), 0.0, 1.0))
@@ -140,7 +154,7 @@ func _slipstream(inputs: Array) -> void:
 	for i in karts.size():
 		var a := karts[i]
 		var inp: KartInput = inputs[i]
-		var disqualified: bool = not p.slip_enabled or a.finish_time >= 0.0 or a.spin > 0.0 or a.stall > 0.0 or a.slow > 0.0 or a.boost > 0.0 or a.mini > 0.0 or (a.events & (KartSim.Ev.WALL | KartSim.Ev.SPIN | KartSim.Ev.RESPAWN)) != 0
+		var disqualified: bool = not p.slip_enabled or a.finish_time >= 0.0 or a.lost() or a.spin > 0.0 or a.stall > 0.0 or a.slow > 0.0 or a.boost > 0.0 or a.mini > 0.0 or (a.events & (KartSim.Ev.WALL | KartSim.Ev.SPIN | KartSim.Ev.RESPAWN)) != 0
 		if disqualified or inp.brake:
 			a.slip = 0.0
 			continue
@@ -171,6 +185,8 @@ func _obstacles() -> void:
 	for o: Dictionary in track.data.obstacles:
 		var op := track.obstacle_pos(o, time)
 		for k in karts:
+			if k.lost():
+				continue
 			var d := k.pos - op
 			if absf(d.x) < 5.0 and absf(d.z) < 5.0 and d.y > -1.5 and d.y < float(o.h) \
 					and Vector2(d.x, d.z).length() < float(o.r) + float(Catalog.phys.kart_radius):

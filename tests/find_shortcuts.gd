@@ -1,10 +1,12 @@
 extends SceneTree
-## Cerca per ogni pista la scorciatoia migliore e scrive data/shortcuts.json (poi rilanciare tools/make_tracks.py).
+## Cerca per ogni pista con tagli la scorciatoia migliore e scrive data/shortcuts.json; poi python3 tools/make_curve.py --tagli la mette in data/tracks.json.
 
 func _init() -> void:
 	Catalog.ensure()
 	var out := {}
 	for d: Dictionary in Catalog.tracks:
+		if d.get("solo_pista", false):
+			continue
 		d.shortcuts = []
 		var t := TrackPath.new(d)
 		var best := {}
@@ -13,10 +15,10 @@ func _init() -> void:
 			for w in range(7, 24, 1):
 				if a + w > 96:
 					break
-				var b := t.make_branch(a / 100.0, (a + w) / 100.0, "taglio")
+				var b := t.make_branch(a / 100.0, (a + w) / 100.0, "taglio", false)
 				var gain := b.span - b.length
 				var ratio := b.length / b.span
-				if ratio > 0.85 or ratio < 0.73 or gain < score or not ok(t, b):
+				if ratio > 0.8 or ratio < 0.5 or gain < score or gain > 130.0 or not bends(b) or not ok(t, t.make_branch(a / 100.0, (a + w) / 100.0, "taglio")):
 					continue
 				score = gain
 				best = {"from": a / 100.0, "to": (a + w) / 100.0, "surface": "taglio"}
@@ -26,10 +28,13 @@ func _init() -> void:
 	f.store_string(JSON.stringify(out, " ") + "\n")
 	quit()
 
-func ok(t: TrackPath, b: TrackPath.Strip) -> bool:
+func bends(b: TrackPath.Strip) -> bool:
 	for c in b.curv:
-		if absf(c) > 1.0 / 16.0:
+		if absf(c) > 1.0 / 14.0:
 			return false
+	return true
+
+func ok(t: TrackPath, b: TrackPath.Strip) -> bool:
 	for z: Array in [[b.from_s, 14.0], [b.from_s + b.span, 14.0]]: # niente rampe agli innesti
 		for r: Dictionary in t.ramps:
 			if absf(wrapf(z[0] - r.s, -t.length / 2, t.length / 2)) < z[1] + 20.0:
