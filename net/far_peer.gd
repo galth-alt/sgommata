@@ -6,6 +6,10 @@ extends MultiplayerPeerExtension
 const ASIDE := 2 ## tipo di pacchetto fra FarPeer; 0 = deve arrivare, 1 = si puo' perdere
 const BUSY := 12 * 1024 ## byte ancora da spedire oltre i quali si saltano i pacchetti che si possono perdere: arriverebbero vecchi
 
+const SLEPT := 12000 ## ms senza lavorare (gioco ridotto a icona) dopo i quali il collegamento non e' piu' affidabile: si rifa' subito
+const GIVE_UP := 60000 ## ms di tentativi per riprendere la propria stanza
+
+var waiting := false ## la stanza c'e', ma chi ospita si e' allontanato: si entra quando torna
 var code := "" ## codice della stanza, quando il server l'ha dato
 var why := "" ## perche' il server ha detto di no
 var stun: Array = [] ## servizi che dicono al telefono il suo indirizzo pubblico (data/online.json)
@@ -13,6 +17,12 @@ var direct := DirectLink.new()
 var pings := {} ## id -> ms di andata e ritorno passando dal server
 var _talk_at := 0
 var _keys := {} ## solo chi ospita: id -> chiave della strada diretta
+var _url := ""
+var _key := "" ## solo chi ospita: segreto con cui riprende la stanza
+var _holds := false ## il server tiene da parte la stanza se chi ospita sparisce
+var _polled := 0
+var _lost_at := 0 ## > 0: chi ospita sta riprendendo la stanza, da quando
+var _dialed := 0
 var _ws := WebSocketPeer.new()
 var _first := {}
 var _said := false
@@ -25,24 +35,51 @@ var _channel := 0
 var _refuse := false
 
 func open(url: String, version: int) -> Error:
-	return _start(url, {"apri": version})
+	_key = Crypto.new().generate_random_bytes(16).hex_encode()
+	return _start(url, {"apri": version, "chiave": _key})
 
 func enter(url: String, room: String, version: int) -> Error:
 	return _start(url, {"entra": room, "v": version})
 
 func _start(url: String, first: Dictionary) -> Error:
-	_first = first
-	_ws.heartbeat_interval = 5.0
-	_ws.inbound_buffer_size = 1 << 18
-	_ws.outbound_buffer_size = 1 << 18
-	var e := _ws.connect_to_url(url)
+	_url = url
+	var e := _dial(first)
 	if e == OK:
 		_status = CONNECTION_CONNECTING
 	return e
 
+func _dial(first: Dictionary) -> Error:
+	_first = first
+	_said = false
+	_dialed = Time.get_ticks_msec()
+	_ws = WebSocketPeer.new()
+	_ws.heartbeat_interval = 5.0
+	_ws.inbound_buffer_size = 1 << 18
+	_ws.outbound_buffer_size = 1 << 18
+	return _ws.connect_to_url(_url)
+
+## Chi ospita ha perso il server: riprende la stessa stanza. Per il gioco non cambia niente, tranne gli ospiti, che escono e rientrano da soli.
+func _redial(now: int) -> void:
+	if _lost_at == 0:
+		_lost_at = now
+		_dialed = -100000
+		for id: int in _keys.keys():
+			_left(id)
+	if now - _lost_at > GIVE_UP:
+		_status = CONNECTION_DISCONNECTED
+		direct.stop()
+	elif now - _dialed > 1500:
+		_dial({"riprendi": code, "chiave": _key})
+
 func _poll() -> void:
 	if _status == CONNECTION_DISCONNECTED:
 		return
+	var now := Time.get_ticks_msec()
+	if _status == CONNECTION_CONNECTED and _lost_at == 0 and _polled > 0 and now - _polled > SLEPT:
+		_ws.close(-1) # senza saluto: il saluto vuol dire "esco apposta"
+	elif _lost_at > 0 and _ws.get_ready_state() != WebSocketPeer.STATE_CLOSED and now - _dialed > 6000:
+		_ws.close(-1) # tentativo che non risponde
+	_polled = now
 	_ws.poll()
 	var s := _ws.get_ready_state()
 	if s == WebSocketPeer.STATE_OPEN and not _said:
@@ -58,10 +95,13 @@ func _poll() -> void:
 				_aside(raw.decode_s32(0), JSON.parse_string(raw.slice(5).get_string_from_utf8()))
 			else:
 				_inbox.append([raw.decode_s32(0), raw[4] == 1, raw.slice(5)])
-	if s == WebSocketPeer.STATE_CLOSED:
-		_status = CONNECTION_DISCONNECTED
-		direct.stop()
-	if _status == CONNECTION_CONNECTED:
+	if s == WebSocketPeer.STATE_CLOSED and _status != CONNECTION_DISCONNECTED:
+		if _holds:
+			_redial(now)
+		else:
+			_status = CONNECTION_DISCONNECTED
+			direct.stop()
+	if _status == CONNECTION_CONNECTED and _lost_at == 0:
 		direct.poll()
 		if Time.get_ticks_msec() >= _talk_at:
 			_talk_at = Time.get_ticks_msec() + 1000
@@ -95,6 +135,8 @@ func delay(id: int) -> Dictionary:
 	return {"diretto": true, "ms": roundi(direct.ping(id))} if direct.up(id) else {"diretto": false, "ms": int(pings.get(id, -1))}
 
 func _send(to: int, kind: int, data: PackedByteArray) -> Error:
+	if _lost_at > 0:
+		return OK # non c'e' nessuno ad ascoltare: chi rientra riceve tutto da capo
 	var out := PackedByteArray()
 	out.resize(5)
 	out.encode_s32(0, to)
@@ -108,7 +150,15 @@ func _notice(d: Variant) -> void:
 	if d.has("errore"):
 		why = str(d.errore).left(120)
 		_close()
+	elif d.has("attesa"):
+		waiting = true
+		code = str(d.get("codice", ""))
+	elif d.has("id") and _lost_at > 0:
+		_lost_at = 0
+		direct.refresh()
 	elif d.has("id"):
+		waiting = false
+		_holds = d.get("tiene") == true
 		_id = int(d.id)
 		code = str(d.get("codice", ""))
 		_status = CONNECTION_CONNECTED
@@ -121,11 +171,14 @@ func _notice(d: Variant) -> void:
 		direct.open(int(d.entrato), _keys[int(d.entrato)])
 		peer_connected.emit(int(d.entrato))
 	elif d.has("uscito"):
-		_inbox = _inbox.filter(func(m: Array) -> bool: return m[0] != int(d.uscito)) # chi e' uscito non conta piu'
-		_keys.erase(int(d.uscito))
-		pings.erase(int(d.uscito))
-		direct.forget(int(d.uscito))
-		peer_disconnected.emit(int(d.uscito))
+		_left(int(d.uscito))
+
+func _left(id: int) -> void:
+	_inbox = _inbox.filter(func(m: Array) -> bool: return m[0] != id) # chi e' uscito non conta piu'
+	_keys.erase(id)
+	pings.erase(id)
+	direct.forget(id)
+	peer_disconnected.emit(id)
 
 func _put_packet_script(data: PackedByteArray) -> Error:
 	if _status != CONNECTION_CONNECTED:

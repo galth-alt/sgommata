@@ -6,6 +6,7 @@ signal rooms_changed
 signal lobby_changed
 signal joined
 signal failed(why: String)
+signal waiting(why: String) ## stanza online: si rientra da soli, intanto si aspetta
 signal race_started(info: Dictionary)
 signal race_over
 signal said(who: String, text: String)
@@ -37,6 +38,8 @@ var _far_peer: FarPeer ## ultimo collegamento online: sa perche' il server ha de
 var _opening: FarPeer ## stanza online che si sta aprendo: diventa la rete del gioco solo quando il server da' il codice
 var profile := {}
 var lost_time := -1.0 ## >= 0: sto cercando di rientrare
+var _back := -1.0 ## >= 0: ospite online che rientra nella stanza, secondi di tentativi
+var _told := false ## detto che chi ospita e' via
 var _join_t := -1.0
 var _retry := 0.0
 var _finder: PacketPeerUDP
@@ -60,7 +63,10 @@ func _ready() -> void:
 		far_url = str(o.get("server", ""))
 		far_stun = o.get("indirizzo_pubblico", [])
 	multiplayer.peer_disconnected.connect(_gone)
-	multiplayer.connected_to_server.connect(func() -> void: hello.rpc_id(1, version(), profile))
+	multiplayer.connected_to_server.connect(func() -> void:
+		if far and info.is_empty():
+			_join_t = 25.0 # chi ospita puo' essere appena sparito: il server se ne accorge entro 20 s
+		hello.rpc_id(1, version(), profile))
 	multiplayer.connection_failed.connect(_drop)
 	multiplayer.server_disconnected.connect(_drop)
 
@@ -147,9 +153,10 @@ func close() -> void:
 	players = {}; info = {}; ready_ids = {}; inputs = {}
 	last_snap = PackedByteArray()
 	lost_time = -1.0; _join_t = -1.0
+	_back = -1.0; _told = false
 
-## Collegamento caduto: in gara si prova a rientrare per 15 s, altrimenti si torna al menu.
-func _drop() -> void:
+## Collegamento caduto: in gara si prova a rientrare per 15 s; dalla stanza online si rientra appena possibile; altrimenti si torna al menu.
+func _drop(give_up := false) -> void:
 	if hosting:
 		if far: # senza server la stanza online non esiste piu'
 			close()
@@ -161,7 +168,16 @@ func _drop() -> void:
 			lost_time = 0.0
 		_retry = 1.0
 		return
-	var was := online
+	if far and not give_up and _far_peer.why == "" and (_back >= 0.0 or _far_peer.code != "") and _back < 30.0:
+		if _back < 0.0 or _told:
+			waiting.emit("Mi ricollego alla stanza...")
+		online = false
+		_told = false
+		_back = maxf(_back, 0.0)
+		_retry = 1.5
+		_far_peer.close()
+		return
+	var was := online or _back >= 0.0
 	var why := "Stanza non raggiungibile. Siete sullo stesso Wi-Fi o hotspot?"
 	if far:
 		why = _far_peer.why if _far_peer.why != "" else "Server delle stanze non raggiungibile. Controlla Internet e riprova."
@@ -235,6 +251,8 @@ func lobby(pl: Dictionary, st: Dictionary) -> void:
 	players = pl
 	setup = st
 	_join_t = -1.0
+	_back = -1.0
+	_told = false
 	if not online:
 		online = true
 		joined.emit()
@@ -482,6 +500,17 @@ func _process(dt: float) -> void:
 			if d is Dictionary and d.has("kart"):
 				rooms[_finder.get_packet_ip()] = {"nome": str(d.get("nome", "?")).left(14), "giocatori": int(d.get("giocatori", 1)), "in_gara": bool(d.get("in_gara", false)), "visto": Time.get_ticks_msec()}
 				rooms_changed.emit()
+	if far and not hosting and info.is_empty() and _far_peer and _far_peer.waiting:
+		_join_t = 10.0
+		_back = 0.0
+		if not _told:
+			_told = true
+			waiting.emit("Chi ospita si e allontanato un momento. Appena torna entri da solo: puoi restare qui.")
+	elif _back >= 0.0:
+		_back += dt
+		_retry -= dt
+		if _retry <= 0.0 and _join_t <= 0.0:
+			_connect()
 	if _join_t > 0.0:
 		_join_t -= dt
 		if _join_t <= 0.0:
@@ -492,6 +521,6 @@ func _process(dt: float) -> void:
 		if lost_time > 15.0:
 			info = {}
 			online = true
-			_drop()
+			_drop(true)
 		elif _retry <= 0.0 and _join_t <= 0.0:
 			_connect()

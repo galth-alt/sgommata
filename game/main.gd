@@ -28,6 +28,10 @@ func _ready() -> void:
 		end_race()
 		note = why
 		friends())
+	net.waiting.connect(func(why: String) -> void:
+		screen("Attesa")
+		text(why)
+		button("Esci dalla stanza", leave_room))
 	net.race_started.connect(func(info: Dictionary) -> void:
 		clear()
 		end_race()

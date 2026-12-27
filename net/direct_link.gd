@@ -68,6 +68,11 @@ func open(id: int, key: PackedByteArray) -> void:
 		w.born = Time.get_ticks_msec()
 		ways[id] = w
 
+## Il telefono e' tornato dopo una pausa: potrebbe aver cambiato rete.
+func refresh() -> void:
+	_ask_at = 0
+	_list()
+
 func forget(id: int) -> void:
 	ways.erase(id)
 

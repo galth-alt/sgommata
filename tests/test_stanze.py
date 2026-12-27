@@ -1,4 +1,4 @@
-"""Prova del server delle stanze con ospiti maleducati: codici sbagliati, pacchetti rotti, troppi dati. Uso: python3 tests/test_stanze.py porta"""
+"""Prova del server delle stanze con ospiti maleducati: codici sbagliati, pacchetti rotti, troppi dati. Uso: python3 tests/test_stanze.py porta (server acceso con 4 secondi di attesa)"""
 import base64, json, os, socket, struct, sys, time
 PORT = int(sys.argv[1]); bad = 0
 
@@ -76,7 +76,20 @@ s = socket.create_connection(('127.0.0.1', PORT), 5); s.settimeout(12); t = time
 try: r = s.recv(10)
 except OSError: r = b''
 check(r == b'' and time.time() - t < 11, 'chi si collega e tace viene chiuso')
-last = full[0]; host.s.close(); time.sleep(.3); check(last.get() is None and 'Nessuna' in C({'entra': code, 'v': 1000}).get()['errore'], "se chi ospita esce la stanza sparisce")
+last = full[0]; host.s.close(); time.sleep(.3); check(last.get() == {'errore': "La stanza e' stata chiusa."} and last.get() is None and 'Nessuna' in C({'entra': code, 'v': 1000}).get()['errore'], "se chi ospita esce la stanza sparisce")
+K = 'k' * 32
+h = C({'apri': 5, 'chiave': K}); m = h.get(); code = m['codice']; g = C({'entra': code, 'v': 5}); g.get(); h.get()
+h.s.close(); check(m['tiene'] and g.get() is None, 'chi ospita sparisce: ospiti scollegati, stanza da parte')
+g = C({'entra': code, 'v': 5}); check(g.get() == {'attesa': True, 'codice': code}, 'chi entra intanto aspetta')
+check('errore' in C({'riprendi': code, 'chiave': 'x' * 32}).get() and 'errore' in C({'riprendi': code}).get(), 'senza la chiave giusta la stanza non si riprende')
+h = C({'riprendi': code, 'chiave': K}); r = h.get(); e = h.get(); i = g.get()
+check(r == {'id': 1, 'codice': code, 'tiene': True} and e == {'entrato': i['id']} and i['id'] == 3, 'ripresa: stesso codice, chi aspettava entra')
+g.send(pack(1, b'ciao')); check(h.get() == pack(3, b'ciao'), 'dopo la ripresa i pacchetti passano')
+h2 = C({'riprendi': code, 'chiave': K}); check(h2.get().get('id') == 1 and h.get() is None, 'ripresa prima che il server si accorga della caduta')
+h2.send(b'', 8); time.sleep(.3); check('Nessuna' in C({'entra': code, 'v': 5}, '5.5.5.5').get()['errore'], 'chi ospita esce apposta: chiusa subito')
+h = C({'apri': 5, 'chiave': K}); code = h.get()['codice']; h.s.close(); time.sleep(.3); g = C({'entra': code, 'v': 5}); g.get(); time.sleep(4.5)
+check('non e\' tornato' in g.get()['errore'] and 'errore' in C({'riprendi': code, 'chiave': K}).get(), 'chi ospita non torna: la stanza scade')
+h = C({'apri': 5, 'chiave': 'corta'}); m = h.get(); h.s.close(); time.sleep(.3); check(not m['tiene'] and 'Nessuna' in C({'entra': m['codice'], 'v': 5}, '5.5.5.5').get()['errore'], 'chiave troppo corta: niente attesa')
 open_ = [C({'apri': 1}, '7.7.7.7') for _ in range(21)]; got = [x.get() for x in open_]
 check(all('codice' in g for g in got[:20]) and 'pieno' in got[20]['errore'], 'al massimo venti stanze')
 sys.exit(bad > 0)

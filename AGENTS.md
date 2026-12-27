@@ -26,7 +26,7 @@ Questo repository è l'unica fonte: non si scambiano APK o zip. Chi modifica par
 | menu | `game/menu_flow.gd`, passaggi fra schermate e tasto indietro in `game/main.gd` (`back`, `home`), stile in `game/menu_style.gd` |
 | schermata iniziale e aggiornamenti | `boot/` |
 | multiplayer locale | `net/`, chat della stanza in `game/lobby_chat.gd` |
-| multiplayer online | `net/far_peer.gd`, strada diretta fra i telefoni in `net/direct_link.gd`, server in `server/stanze.py` (gira su un computer, non nel gioco), indirizzo in `data/online.json` (vuoto = online spento); prova `tests/online_test.sh` |
+| multiplayer online | `net/far_peer.gd`, strada diretta fra i telefoni in `net/direct_link.gd`, server in `server/stanze.py` (gira su un computer, non nel gioco), indirizzo in `data/online.json` (vuoto = online spento); prove `tests/online_test.sh` e `tests/pausa_test.sh` (gioco ridotto a icona). Se cambi `server/stanze.py` va reinstallato con `server/installa.sh`: la release non lo aggiorna |
 | quando suonano e si vedono gli effetti in gara (urti, turbo, conto, giri, vibrazioni) | `game/race_effects.gd` |
 | motori dei kart | `data/motori.json` (una voce per kart), poi `tools/make_motori.py`; marce e giri in `game/engine_sound.gd` |
 | suoni e musiche | `tools/make_audio.py`, `tools/make_music.py`; il campo `brano` di ogni pista sceglie la musica (importarle con `compress/mode=2`) |

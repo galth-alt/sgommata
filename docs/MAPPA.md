@@ -88,7 +88,7 @@ Generata da `python3 tools/mappa.py`: non modificarla a mano. Le funzioni che in
 ## `net/` Multiplayer, vicino e online
 
 - **`net/direct_link.gd`** (`DirectLink`): Strada diretta fra due telefoni lontani (UDP), senza passare dal server: porta solo i pacchetti che si possono perdere. La usa FarPeer, che intanto resta collegato al server e lo riprende se questa cade.
-  - `start`, `stop`, `new_key`, `open`, `forget`, `places`, `up`, `ping`, `send`, `poll`
+  - `start`, `stop`, `new_key`, `open`, `refresh`, `forget`, `places`, `up`, `ping`, `send`, `poll`
 - **`net/far_peer.gd`** (`FarPeer`): Collegamento fra case diverse: gli stessi messaggi della rete locale, ma passando dal server delle stanze (server/stanze.py, che descrive il formato).
   - `open`, `enter`, `delay`
 - **`net/net.gd`** (`Net`): Gioco con amici, vicini (stesso Wi-Fi o hotspot) o lontani (FarPeer, tramite il server delle stanze). Un telefono ospita e decide tutto, gli altri mandano solo i comandi.
@@ -102,7 +102,7 @@ Generata da `python3 tools/mappa.py`: non modificarla a mano. Le funzioni che in
 
 ## `server/` Server delle stanze online: gira su un computer, non nel gioco
 
-- **`server/stanze.py`**: Server delle stanze online: fa incontrare i telefoni e passa i pacchetti fra chi ospita e i suoi amici. Uso: python3 server/stanze.py [porta]
+- **`server/stanze.py`**: Server delle stanze online: fa incontrare i telefoni e passa i pacchetti fra chi ospita e i suoi amici. Uso: python3 server/stanze.py [porta] [secondi di attesa]
 - **`server/installa.sh`**: Installa il server delle stanze come servizio sempre acceso. Uso: sudo bash server/installa.sh   (per toglierlo: sudo bash server/installa.sh togli)
 
 ## `art/` Modelli, shader, paesaggi, effetti
@@ -168,6 +168,7 @@ Generata da `python3 tools/mappa.py`: non modificarla a mano. Le funzioni che in
 - **`tests/misure.gd`**: Misura il peso di ogni pista: tempi di costruzione e di calcolo, e quanto la scheda grafica deve disegnare lungo un giro. Uso: -s tests/misure.gd
 - **`tests/net_test.gd`**: Partita vera fra processi separati. Uso: tests/net_test.sh [perdita] [ritardo]
 - **`tests/online_test.gd`**: Partita online vera: tre copie del gioco che si trovano con il server delle stanze. amico1 trova la strada diretta e a meta' gara la perde, amico2 passa sempre dal server. Uso: tests/online_test.sh
+- **`tests/pausa_test.gd`**: Stanza online con il gioco ridotto a icona: tests/pausa_test.sh congela davvero il processo di chi ospita, come fa Android, e poi quello di un ospite.
 - **`tests/preview.gd`** (`Preview`): Disegnatore minimo su CPU: serve a controllare forme, colori e inquadrature senza scheda grafica. Niente particelle, ombre o bagliore.
 - **`tests/preview_items.gd`**: Tavola degli oggetti senza scheda grafica: docs/oggetti.png (icone, modelli in pista, effetti addosso al kart). Uso: -s tests/preview_items.gd
 - **`tests/preview_models.gd`**: Provini dei modelli: docs/modelli.png (davanti e dietro)
@@ -185,9 +186,10 @@ Generata da `python3 tools/mappa.py`: non modificarla a mano. Le funzioni che in
 - **`tests/test_view.gd`**: Cio' che si vede in gara: guardare dietro, panna sulla visuale, avvisi, trasformazioni. Nulla di questo deve cambiare la simulazione. Uso: -s tests/test_view.gd
 - **`tests/update_test.gd`**: Una fase della prova di aggiornamento; la lancia tests/update_test.sh sul gioco esportato.
 - **`tests/check_generatori.py`**: Rigenera tutte le piste in una copia e controlla che data/tracks.json resti identico: scopre i ritocchi a mano che andrebbero persi. Uso: python3 tests/check_generatori.py
-- **`tests/test_stanze.py`**: Prova del server delle stanze con ospiti maleducati: codici sbagliati, pacchetti rotti, troppi dati. Uso: python3 tests/test_stanze.py porta
+- **`tests/test_stanze.py`**: Prova del server delle stanze con ospiti maleducati: codici sbagliati, pacchetti rotti, troppi dati. Uso: python3 tests/test_stanze.py porta (server acceso con 4 secondi di attesa)
 - **`tests/net_test.sh`**: Tre copie del gioco in partita fra loro. $1 = pacchetti persi (0..1), $2 = ritardo in secondi
 - **`tests/online_test.sh`**: Server delle stanze su una porta di prova, poi tre copie del gioco in gara attraverso di lui. $1 = ritardo in secondi, $2 = indirizzo di un server gia' acceso (facoltativo)
+- **`tests/pausa_test.sh`**: Riduce a icona chi ospita una stanza online (processo congelato per 25 s, piu' di quanto il server aspetti) e poi un ospite: la stanza deve restare aperta. $1 = indirizzo di un server gia' acceso (facoltativo)
 - **`tests/tutte.sh`**: Tutte le prove automatiche. Uso: tests/tutte.sh   (GODOT=percorso di Godot 4.8, se non e' quello predefinito)
 - **`tests/update_test.sh`**: Prova completa dell'aggiornamento: gioco esportato alla versione attuale + finta release 99.0.0 su un server locale.
 

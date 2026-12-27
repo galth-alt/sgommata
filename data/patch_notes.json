@@ -1,5 +1,16 @@
 [
  {
+  "versione": "0.11.1",
+  "data": "2026-12-27",
+  "titolo": "La stanza online ti aspetta",
+  "novita": [
+   "Puoi ridurre il gioco a icona per mandare il codice: la stanza online resta aperta 10 minuti, con lo stesso codice",
+   "Se un amico entra mentre chi ospita è su un'altra app, aspetta e viene ammesso da solo appena torna",
+   "Anche gli amici che riducono il gioco a icona rientrano da soli nella stanza",
+   "Per giocare insieme dovete avere tutti la 0.11.1"
+  ]
+ },
+ {
   "versione": "0.11.0",
   "data": "2026-12-27",
   "titolo": "Si gioca online",
