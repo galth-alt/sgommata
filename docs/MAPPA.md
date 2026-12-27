@@ -136,6 +136,7 @@ Generata da `python3 tools/mappa.py`: non modificarla a mano. Le funzioni che in
 - **`tests/smoke_scene.gd`**: Costruisce davvero le scene di gara di tutte le piste (senza schermo): trova errori di script, non difetti visivi.
 - **`tests/test_touch.gd`**: Comandi a schermo: devono stare dentro lo schermo e rispondere a dita vere (eventi touch), a varie proporzioni.
 - **`tests/update_test.gd`**: Una fase della prova di aggiornamento; la lancia tests/update_test.sh sul gioco esportato.
+- **`tests/check_generatori.py`**: Rigenera tutte le piste in una copia e controlla che data/tracks.json resti identico: scopre i ritocchi a mano che andrebbero persi. Uso: python3 tests/check_generatori.py
 - **`tests/net_test.sh`**: Tre copie del gioco in partita fra loro. $1 = pacchetti persi (0..1), $2 = ritardo in secondi
 - **`tests/tutte.sh`**: Tutte le prove automatiche. Uso: tests/tutte.sh   (GODOT=percorso di Godot 4.8, se non e' quello predefinito)
 - **`tests/update_test.sh`**: Prova completa dell'aggiornamento: gioco esportato alla versione attuale + finta release 99.0.0 su un server locale.

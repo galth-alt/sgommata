@@ -30,7 +30,8 @@ def build():
     return [[round(x - x0, 1), round(y - y0, 1), round(z, 1)] for x, y, z in ring(p, 11.0)]
 
 if __name__ == '__main__':
-    f = ROOT / 'data/tracks.json'; tracks = [t for t in json.loads(f.read_text(encoding='utf-8')) if t['id'] != PISTA['id']]
-    first = list(tracks[0]); t = {**PISTA, 'points': build()}
-    tracks.append({**{k: t[k] for k in first if k in t}, **{k: v for k, v in t.items() if k not in first}})
+    f = ROOT / 'data/tracks.json'; tracks = json.loads(f.read_text(encoding='utf-8')); t = {**PISTA, 'points': build()}
+    at = next((i for i, x in enumerate(tracks) if x['id'] == t['id']), len(tracks))   # resta al suo posto: il gioco ricorda le piste per posizione
+    first = list(tracks[at] if at < len(tracks) else tracks[0])
+    tracks[at:at + 1] = [{**{k: t[k] for k in first if k in t}, **{k: v for k, v in t.items() if k not in first}}]
     f.write_text(dump(tracks), encoding='utf-8')
