@@ -20,6 +20,11 @@ static func encode(ip: String) -> String:
 		v >>= 5
 	return s
 
+## I codici di 5 caratteri sono delle stanze online e li inventa il server.
+static func is_far(code: String) -> bool:
+	code = code.strip_edges().to_upper()
+	return code.length() == 5 and Array(code.split("")).all(func(c: String) -> bool: return c in ABC)
+
 static func decode(code: String) -> String:
 	code = code.strip_edges().to_upper()
 	if code.length() != 4 and code.length() != 7:

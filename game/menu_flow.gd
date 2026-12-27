@@ -114,7 +114,7 @@ func _header() -> void:
 
 func _status() -> void:
 	if is_instance_valid(nav_status):
-		nav_status.text = ("MULTI LAN" if local_multi else "SINGOLO") + "  •  " + str(Settings.v.cc) + " cc"
+		nav_status.text = ("MULTIPLAYER" if local_multi else "SINGOLO") + "  •  " + str(Settings.v.cc) + " cc"
 
 func _footer() -> void:
 	var foot := HBoxContainer.new()
@@ -180,7 +180,7 @@ func _configuration() -> void:
 	for i in 2:
 		var s: String = ["""SINGOLO
 Contro 7 rivali""", """MULTIPLAYER
-Amici in rete locale"""][i]
+Amici vicini o online"""][i]
 		var b := MenuStyle.button(s, _choose_mode.bind(i == 1), false, 78)
 		b.name = "ModeSolo" if i == 0 else "ModeMulti"
 		b.size_flags_horizontal = SIZE_EXPAND_FILL
@@ -249,7 +249,7 @@ func _choose_mode(m: bool) -> void:
 	local_multi = m and not web_mode
 	for i in mode_buttons.size():
 		MenuStyle.select_button(mode_buttons[i], int(local_multi) == i)
-	mode_note.text = ("Multiplayer LAN disponibile nell\'app nativa; l\'HTML funziona in singolo." if web_mode else ("Crea una stanza o unisciti usando la stessa rete Wi-Fi." if local_multi else "Gareggia contro 7 avversari controllati dal gioco."))
+	mode_note.text = ("Multiplayer LAN disponibile nell\'app nativa; l\'HTML funziona in singolo." if web_mode else ("Crea una stanza o entra in quella di un amico, vicino o online." if local_multi else "Gareggia contro 7 avversari controllati dal gioco."))
 	_status()
 
 func _option(v: VBoxContainer, title: String, values: Array, selected: int, cb: Callable) -> void:

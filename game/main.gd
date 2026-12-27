@@ -114,7 +114,7 @@ func screen(id: String) -> void:
 	box = VBoxContainer.new()
 	box.add_theme_constant_override("separation", 10)
 	panel.add_child(box)
-	var title: String = { "Amici": "MULTIPLAYER LOCALE", "Stanza": "STANZA DI GARA", "Attesa": "CONNESSIONE" }.get(id, id.to_upper())
+	var title: String = { "Amici": "GIOCA CON GLI AMICI", "Stanza": "STANZA DI GARA", "Attesa": "CONNESSIONE" }.get(id, id.to_upper())
 	box.add_child(MenuStyle.label(title, 44, MenuStyle.ACCENT, true))
 
 func menu(step := 0) -> void:
@@ -153,7 +153,7 @@ func friends() -> void:
 	if note != "":
 		text(note, Color("ff9a7a"))
 		note = ""
-	text("Tutti sullo stesso Wi-Fi, oppure collegati all'hotspot di uno di voi.")
+	text("Vicini: tutti sullo stesso Wi-Fi, oppure collegati all'hotspot di uno di voi." + (" Lontani: create una stanza online e mandate il codice." if net.far_url != "" else ""))
 	var n := LineEdit.new()
 	n.placeholder_text = "Il tuo nome"
 	n.text = Settings.v.nome
@@ -166,6 +166,16 @@ func friends() -> void:
 		net.setup.cc = str(Settings.v.cc)
 		net.setup.bot_level = int(Settings.v.bot_level)
 		if net.host(profile()): room())
+	if net.far_url != "":
+		button("CREA UNA STANZA ONLINE", func() -> void:
+			net.setup.track = int(Settings.v.track)
+			net.setup.cc = str(Settings.v.cc)
+			net.setup.bot_level = int(Settings.v.bot_level)
+			var prof := profile()
+			screen("Attesa")
+			text("Apro la stanza online...")
+			button("Annulla", friends_again)
+			net.host_far(prof))
 	text("Stanze qui vicino:")
 	list = VBoxContainer.new()
 	box.add_child(list)
@@ -180,7 +190,9 @@ func friends() -> void:
 	b.custom_minimum_size = Vector2(310, 64)
 	b.pressed.connect(func() -> void:
 		var ip := RoomCode.decode(code.text)
-		if ip == "":
+		if net.far_url != "" and RoomCode.is_far(code.text):
+			enter(code.text.strip_edges().to_upper(), true)
+		elif ip == "":
 			note = "Codice non valido."
 			friends()
 		else:
@@ -210,10 +222,16 @@ func show_rooms() -> void:
 		b.pressed.connect(enter.bind(ip))
 		list.add_child(b)
 
-func enter(ip: String) -> void:
+func enter(ip: String, far := false) -> void:
 	screen("Attesa")
 	text("Entro nella stanza...")
-	net.join(ip, profile())
+	if far:
+		button("Annulla", friends_again)
+	net.join(ip, profile(), far)
+
+func friends_again() -> void:
+	net.close()
+	friends()
 
 var talk: LobbyChat
 
@@ -242,7 +260,9 @@ func room() -> void:
 	if race:
 		return
 	_room_screen()
-	if net.hosting:
+	if net.hosting and net.far:
+		text("Stanza online. Manda questo codice agli amici:  " + net.address, Color("ffc93c"))
+	elif net.hosting:
 		var ips := RoomCode.local_ips()
 		text("Codice stanza:  " + (RoomCode.encode(ips[0]) if ips.size() > 0 else "nessun Wi-Fi o hotspot attivo"), Color("ffc93c"))
 	else:
@@ -252,6 +272,13 @@ func room() -> void:
 		var p: Dictionary = net.players[id]
 		who.append("%s (%s)" % [p.nome, Catalog.characters[p.character].nome])
 	text("Giocatori %d/%d:  %s" % [who.size(), Net.MAX_PLAYERS, ",  ".join(who)])
+	if net.far:
+		var state := text(net.far_state(), Color("8fd0ff"))
+		var clock := Timer.new()
+		clock.wait_time = 1.0
+		clock.autostart = true
+		clock.timeout.connect(func() -> void: state.text = net.far_state())
+		state.add_child(clock)
 	driver_picks(func() -> void: net.update_profile(profile()))
 	if net.hosting:
 		pick(box, "Pista", names_tracks(), net.setup.track, func(i: int) -> void: net.update_setup("track", i))

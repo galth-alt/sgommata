@@ -1,6 +1,6 @@
 class_name Net
 extends Node
-## Gioco con amici vicini: stesso Wi-Fi o hotspot. Un telefono ospita e decide tutto, gli altri mandano solo i comandi.
+## Gioco con amici, vicini (stesso Wi-Fi o hotspot) o lontani (FarPeer, tramite il server delle stanze). Un telefono ospita e decide tutto, gli altri mandano solo i comandi.
 
 signal rooms_changed
 signal lobby_changed
@@ -29,7 +29,12 @@ var _chat_at := {} ## id -> ora dell'ultimo messaggio
 var ready_ids := {}
 var inputs := {} ## id -> {ack, buf, last}
 var last_snap := PackedByteArray()
-var address := ""
+var address := "" ## indirizzo di chi ospita, oppure codice della stanza se far
+var far := false ## stanza online, fra case diverse
+var far_url := "" ## server delle stanze (data/online.json); vuoto = online spento
+var far_stun: Array = []
+var _far_peer: FarPeer ## ultimo collegamento online: sa perche' il server ha detto di no
+var _opening: FarPeer ## stanza online che si sta aprendo: diventa la rete del gioco solo quando il server da' il codice
 var profile := {}
 var lost_time := -1.0 ## >= 0: sto cercando di rientrare
 var _join_t := -1.0
@@ -50,6 +55,10 @@ static func version() -> int:
 	return int(v[0]) * 10000 + int(v[1]) * 100 + int(v[2])
 
 func _ready() -> void:
+	var o: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://data/online.json"))
+	if o is Dictionary:
+		far_url = str(o.get("server", ""))
+		far_stun = o.get("indirizzo_pubblico", [])
 	multiplayer.peer_disconnected.connect(_gone)
 	multiplayer.connected_to_server.connect(func() -> void: hello.rpc_id(1, version(), profile))
 	multiplayer.connection_failed.connect(_drop)
@@ -73,13 +82,45 @@ func host(prof: Dictionary) -> bool:
 	lobby_changed.emit()
 	return true
 
-func join(ip: String, prof: Dictionary) -> void:
+## Stanza online: quando il server da' il codice arriva `joined`, altrimenti `failed`.
+func host_far(prof: Dictionary) -> void:
 	close()
+	far = true
+	profile = clean(prof)
+	_opening = FarPeer.new()
+	_far_peer = _opening
+	_far_peer.stun = far_stun
+	_join_t = 10.0
+	if _opening.open(far_url, version()) != OK:
+		_drop()
+
+func _opened() -> void:
+	address = _opening.code
+	multiplayer.multiplayer_peer = _opening
+	_opening = null
+	_join_t = -1.0
+	hosting = true
+	online = true
+	players = {1: profile}
+	joined.emit()
+
+func join(ip: String, prof: Dictionary, online_room := false) -> void:
+	close()
+	far = online_room
 	address = ip
 	profile = clean(prof)
 	_connect()
 
 func _connect() -> void:
+	if far:
+		_far_peer = FarPeer.new()
+		_far_peer.stun = far_stun
+		if _far_peer.enter(far_url, address, version()) == OK:
+			multiplayer.multiplayer_peer = _far_peer
+			_join_t = 10.0
+		else:
+			_drop()
+		return
 	var p := ENetMultiplayerPeer.new()
 	if ip_ok(address) and p.create_client(address, PORT) == OK:
 		multiplayer.multiplayer_peer = p
@@ -91,14 +132,17 @@ static func ip_ok(ip: String) -> bool:
 	return ip.is_valid_ip_address()
 
 func close() -> void:
-	if multiplayer.multiplayer_peer is ENetMultiplayerPeer:
+	if _opening:
+		_opening.close()
+		_opening = null
+	if multiplayer.multiplayer_peer is ENetMultiplayerPeer or multiplayer.multiplayer_peer is FarPeer:
 		multiplayer.multiplayer_peer.close()
 	multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
 	stop_find()
 	if _beacon:
 		_beacon.close()
 		_beacon = null
-	hosting = false; online = false
+	hosting = false; online = false; far = false
 	chat = []; _chat_at = {}
 	players = {}; info = {}; ready_ids = {}; inputs = {}
 	last_snap = PackedByteArray()
@@ -107,6 +151,9 @@ func close() -> void:
 ## Collegamento caduto: in gara si prova a rientrare per 15 s, altrimenti si torna al menu.
 func _drop() -> void:
 	if hosting:
+		if far: # senza server la stanza online non esiste piu'
+			close()
+			failed.emit("Collegamento con il server perso: la stanza e stata chiusa.")
 		return
 	_join_t = -1.0
 	if not info.is_empty():
@@ -115,8 +162,11 @@ func _drop() -> void:
 		_retry = 1.0
 		return
 	var was := online
+	var why := "Stanza non raggiungibile. Siete sullo stesso Wi-Fi o hotspot?"
+	if far:
+		why = _far_peer.why if _far_peer.why != "" else "Server delle stanze non raggiungibile. Controlla Internet e riprova."
 	close()
-	failed.emit("La stanza e stata chiusa." if was else "Stanza non raggiungibile. Siete sullo stesso Wi-Fi o hotspot?")
+	failed.emit("La stanza e stata chiusa." if was else why)
 
 func _gone(id: int) -> void:
 	if hosting:
@@ -154,6 +204,15 @@ func hello(ver: int, prof: Dictionary) -> void:
 func refuse(why: String) -> void:
 	close()
 	failed.emit(why)
+
+## Riga per la stanza online: come si e' collegati a ognuno e con quanto ritardo.
+func far_state() -> String:
+	var out := []
+	for id: int in players:
+		if far and online and (id != 1 if hosting else id == 1):
+			var d := _far_peer.delay(id)
+			out.append("%s: %s%s" % [players[id].nome, "diretto" if d.diretto else "tramite server", ", %d ms" % d.ms if d.ms >= 0 else ""])
+	return "Collegamento  " + "   ".join(out) if not out.is_empty() else ""
 
 func update_profile(prof: Dictionary) -> void:
 	profile = clean(prof)
@@ -382,6 +441,11 @@ func _process(dt: float) -> void:
 			var f: Callable = _late[i][1]
 			_late.remove_at(i)
 			f.call()
+	if _opening:
+		_opening.poll()
+		match _opening.get_connection_status():
+			MultiplayerPeer.CONNECTION_CONNECTED: _opened()
+			MultiplayerPeer.CONNECTION_DISCONNECTED: _drop()
 	if _beacon:
 		while _beacon.get_available_packet_count() > 0:
 			if _beacon.get_packet().get_string_from_utf8() == "KART?":

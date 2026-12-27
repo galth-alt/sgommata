@@ -1,0 +1,4 @@
+{
+ "server": "wss://centrale.tail3c73a5.ts.net:10000",
+ "indirizzo_pubblico": ["stun.cloudflare.com:3478", "stun.l.google.com:19302"]
+}

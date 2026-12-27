@@ -2,7 +2,7 @@
 import pathlib, re, sys
 R = pathlib.Path(__file__).resolve().parent.parent
 out = ['# Mappa del codice', '', 'Generata da `python3 tools/mappa.py`: non modificarla a mano. Le funzioni che iniziano con `_` sono interne e non compaiono.', '']
-for d, t in [('boot', 'Avvio, schermata iniziale, aggiornamenti'), ('core', 'Simulazione della gara, senza grafica'), ('game', 'Schermo, comandi, menu'), ('net', 'Multiplayer locale'), ('art', 'Modelli, shader, paesaggi, effetti'), ('tests', 'Prove'), ('tools', 'Strumenti')]:
+for d, t in [('boot', 'Avvio, schermata iniziale, aggiornamenti'), ('core', 'Simulazione della gara, senza grafica'), ('game', 'Schermo, comandi, menu'), ('net', 'Multiplayer, vicino e online'), ('server', 'Server delle stanze online: gira su un computer, non nel gioco'), ('art', 'Modelli, shader, paesaggi, effetti'), ('tests', 'Prove'), ('tools', 'Strumenti')]:
     out += [f'## `{d}/` {t}', '']
     for f in sorted((R / d).glob('*.gd')) + sorted((R / d).glob('*.py')) + sorted((R / d).glob('*.sh')):
         s = f.read_text(encoding='utf-8'); name = re.search(r'^class_name (\w+)', s, re.M)

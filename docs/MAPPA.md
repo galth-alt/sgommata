@@ -56,7 +56,7 @@ Generata da `python3 tools/mappa.py`: non modificarla a mano. Le funzioni che in
 - **`game/lobby_chat.gd`** (`LobbyChat`): Chat scritta della stanza. Resta aperta mentre il resto della stanza si aggiorna, cosi' chi scrive non perde il testo.
   - `setup`, `send`, `refresh`
 - **`game/main.gd`**: Menu: gara da soli, oppure stanza con gli amici vicini. Da ogni schermata si torna indietro di una, fino a quella iniziale.
-  - `back`, `leave_room`, `home`, `profile`, `end_race`, `leave_race`, `clear`, `screen`, `menu`, `names_tracks`, `driver_picks`, `friends`, `show_rooms`, `enter`, `room`, `text`, `button`, `pick`, `go`
+  - `back`, `leave_room`, `home`, `profile`, `end_race`, `leave_race`, `clear`, `screen`, `menu`, `names_tracks`, `driver_picks`, `friends`, `show_rooms`, `enter`, `friends_again`, `room`, `text`, `button`, `pick`, `go`
 - **`game/menu_backdrop.gd`** (`MenuBackdrop`): Sfondo disegnato dei menu.
 - **`game/menu_circuit.gd`** (`MenuCircuit`): Mappa del tracciato nel menu: disegna pista, partenza e il punto dello scorcio scelto.
   - `set_course`, `select_sector`
@@ -85,16 +85,25 @@ Generata da `python3 tools/mappa.py`: non modificarla a mano. Le funzioni che in
 - **`game/track_view.gd`** (`TrackView`): Costruisce la pista visibile dai dati. FASE 1: volumi semplici; modelli e scenari definitivi in fase 3.
   - `build`, `mat`, `quad`, `tri4`, `update_items`, `lit`, `update`
 
-## `net/` Multiplayer locale
+## `net/` Multiplayer, vicino e online
 
-- **`net/net.gd`** (`Net`): Gioco con amici vicini: stesso Wi-Fi o hotspot. Un telefono ospita e decide tutto, gli altri mandano solo i comandi.
-  - `version`, `host`, `join`, `ip_ok`, `close`, `clean`, `hello`, `refuse`, `update_profile`, `update_setup`, `lobby`, `write`, `tidy`, `chat_up`, `chat_down`, `say`, `say_up`, `say_down`, `seat`, `driver_of`, `launch`, `start_race`, `loaded`, `im_ready`, `all_ready`, `finish_race`, `over`, `send_inputs`, `input_up`, `take_input`, `ack_of`, `send_snap`, `snap_down`, `find`, `stop_find`
+- **`net/direct_link.gd`** (`DirectLink`): Strada diretta fra due telefoni lontani (UDP), senza passare dal server: porta solo i pacchetti che si possono perdere. La usa FarPeer, che intanto resta collegato al server e lo riprende se questa cade.
+  - `start`, `stop`, `new_key`, `open`, `forget`, `places`, `up`, `ping`, `send`, `poll`
+- **`net/far_peer.gd`** (`FarPeer`): Collegamento fra case diverse: gli stessi messaggi della rete locale, ma passando dal server delle stanze (server/stanze.py, che descrive il formato).
+  - `open`, `enter`, `delay`
+- **`net/net.gd`** (`Net`): Gioco con amici, vicini (stesso Wi-Fi o hotspot) o lontani (FarPeer, tramite il server delle stanze). Un telefono ospita e decide tutto, gli altri mandano solo i comandi.
+  - `version`, `host`, `host_far`, `join`, `ip_ok`, `close`, `clean`, `hello`, `refuse`, `far_state`, `update_profile`, `update_setup`, `lobby`, `write`, `tidy`, `chat_up`, `chat_down`, `say`, `say_up`, `say_down`, `seat`, `driver_of`, `launch`, `start_race`, `loaded`, `im_ready`, `all_ready`, `finish_race`, `over`, `send_inputs`, `input_up`, `take_input`, `ack_of`, `send_snap`, `snap_down`, `find`, `stop_find`
 - **`net/net_racer.gd`** (`NetRacer`): Lato client: il proprio kart risponde subito (predizione + correzione), gli altri scorrono 100 ms indietro (interpolazione).
   - `own_input`, `step`
 - **`net/room_code.gd`** (`RoomCode`): Il codice stanza e l'indirizzo locale dell'host scritto corto: 4 caratteri sulle reti 192.168.x.x, 7 altrove.
-  - `encode`, `decode`, `local_ips`
+  - `encode`, `is_far`, `decode`, `local_ips`
 - **`net/snap.gd`** (`Snap`): Fotografia compatta della gara spedita dall'host. ~37 byte per kart, piu lo stato completo del kart di chi riceve.
   - `write`, `read`
+
+## `server/` Server delle stanze online: gira su un computer, non nel gioco
+
+- **`server/stanze.py`**: Server delle stanze online: fa incontrare i telefoni e passa i pacchetti fra chi ospita e i suoi amici. Uso: python3 server/stanze.py [porta]
+- **`server/installa.sh`**: Installa il server delle stanze come servizio sempre acceso. Uso: sudo bash server/installa.sh   (per toglierlo: sudo bash server/installa.sh togli)
 
 ## `art/` Modelli, shader, paesaggi, effetti
 
@@ -158,6 +167,7 @@ Generata da `python3 tools/mappa.py`: non modificarla a mano. Le funzioni che in
 - **`tests/foto.gd`**: Fotografa la gara vera (serve uno schermo, anche finto). Uso: -s tests/foto.gd -- cartella qualita pista:secondi[:dietro|alto|lato] ...
 - **`tests/misure.gd`**: Misura il peso di ogni pista: tempi di costruzione e di calcolo, e quanto la scheda grafica deve disegnare lungo un giro. Uso: -s tests/misure.gd
 - **`tests/net_test.gd`**: Partita vera fra processi separati. Uso: tests/net_test.sh [perdita] [ritardo]
+- **`tests/online_test.gd`**: Partita online vera: tre copie del gioco che si trovano con il server delle stanze. amico1 trova la strada diretta e a meta' gara la perde, amico2 passa sempre dal server. Uso: tests/online_test.sh
 - **`tests/preview.gd`** (`Preview`): Disegnatore minimo su CPU: serve a controllare forme, colori e inquadrature senza scheda grafica. Niente particelle, ombre o bagliore.
 - **`tests/preview_items.gd`**: Tavola degli oggetti senza scheda grafica: docs/oggetti.png (icone, modelli in pista, effetti addosso al kart). Uso: -s tests/preview_items.gd
 - **`tests/preview_models.gd`**: Provini dei modelli: docs/modelli.png (davanti e dietro)
@@ -166,6 +176,7 @@ Generata da `python3 tools/mappa.py`: non modificarla a mano. Le funzioni che in
 - **`tests/run_tests.gd`**: Suite senza grafica: godot --headless --path . -s tests/run_tests.gd   (exit code = prove fallite)
 - **`tests/smoke_scene.gd`**: Costruisce davvero le scene di gara di tutte le piste (senza schermo): trova errori di script, non difetti visivi.
 - **`tests/test_cc.gd`**: Cilindrate 500 e 1000: si va davvero piu' forte, i bot finiscono ogni pista e gli oggetti lanciati restano piu' veloci dei kart. Uso: -s tests/test_cc.gd
+- **`tests/test_diretto.gd`**: Strada diretta fra due telefoni finti sullo stesso computer: aggancio, pacchetti grandi, spazzatura, chiave sbagliata, caduta e ritorno.
 - **`tests/test_items.gd`**: Oggetti: ogni uso, chi vince fra gli effetti, urti a ogni velocita' e quota, probabilita', fotografia di rete. Uso: -s tests/test_items.gd
 - **`tests/test_limits.gd`**: Bordi, quote, cadute e rientri di tutte le piste: cio' che si vede deve essere cio' che si tocca. Uso: -s tests/test_limits.gd
 - **`tests/test_menu.gd`**: Percorre i menu come chi gioca: avanti, indietro, scelte che restano, gara e stanza che le ricevono. Il layout lo prova test_touch.
@@ -174,7 +185,9 @@ Generata da `python3 tools/mappa.py`: non modificarla a mano. Le funzioni che in
 - **`tests/test_view.gd`**: Cio' che si vede in gara: guardare dietro, panna sulla visuale, avvisi, trasformazioni. Nulla di questo deve cambiare la simulazione. Uso: -s tests/test_view.gd
 - **`tests/update_test.gd`**: Una fase della prova di aggiornamento; la lancia tests/update_test.sh sul gioco esportato.
 - **`tests/check_generatori.py`**: Rigenera tutte le piste in una copia e controlla che data/tracks.json resti identico: scopre i ritocchi a mano che andrebbero persi. Uso: python3 tests/check_generatori.py
+- **`tests/test_stanze.py`**: Prova del server delle stanze con ospiti maleducati: codici sbagliati, pacchetti rotti, troppi dati. Uso: python3 tests/test_stanze.py porta
 - **`tests/net_test.sh`**: Tre copie del gioco in partita fra loro. $1 = pacchetti persi (0..1), $2 = ritardo in secondi
+- **`tests/online_test.sh`**: Server delle stanze su una porta di prova, poi tre copie del gioco in gara attraverso di lui. $1 = ritardo in secondi, $2 = indirizzo di un server gia' acceso (facoltativo)
 - **`tests/tutte.sh`**: Tutte le prove automatiche. Uso: tests/tutte.sh   (GODOT=percorso di Godot 4.8, se non e' quello predefinito)
 - **`tests/update_test.sh`**: Prova completa dell'aggiornamento: gioco esportato alla versione attuale + finta release 99.0.0 su un server locale.
 

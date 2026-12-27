@@ -1,5 +1,17 @@
 [
  {
+  "versione": "0.11.0",
+  "data": "2026-12-27",
+  "titolo": "Si gioca online",
+  "novita": [
+   "Gare online con gli amici, ognuno da casa sua: MULTIPLAYER, poi CREA UNA STANZA ONLINE e manda il codice di 5 caratteri",
+   "I telefoni provano a collegarsi direttamente fra loro per ridurre il ritardo; se non ci riescono, la gara passa dal server",
+   "Nella stanza vedi come sei collegato a ogni amico e con quanto ritardo",
+   "Per giocare insieme dovete avere tutti la 0.11.0",
+   "Le stanze con gli amici vicini, sullo stesso Wi-Fi, restano come prima"
+  ]
+ },
+ {
   "versione": "0.10.0",
   "data": "2026-12-27",
   "titolo": "Grafica nuova, oggetti nuovi e 1000 cc",
