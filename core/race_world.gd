@@ -13,6 +13,10 @@ var time := -COUNTDOWN ## 0 = via
 var tick := 0
 var gas_since: PackedFloat32Array = [] ## da quando ogni pilota tiene il gas prima del via
 var items: ItemSystem
+const MAX_LAPS := 9
+var race_laps := 0 ## giri scelti da chi gioca; 0 = quelli consigliati per la pista
+var endless := false ## allenamento: si gira finche' si vuole
+var marks: Array[PackedFloat32Array] = [] ## per ogni kart, a che ora ha chiuso ciascun giro (solo dove la gara viene calcolata, non dagli ospiti)
 var pace := 1.0 ## quanto si va piu' forte della 200 cc: oggetti lanciati e colpo d'occhio dei bot si adeguano
 var _ahead := PackedVector3Array() ## ostacoli fra 0.4 s, calcolati una volta per passo per tutti i bot
 var _ahead_tick := -1
@@ -30,6 +34,7 @@ func add_kart(character: Dictionary, kart: Dictionary, cc: String) -> int:
 	k.progress = -back
 	karts.append(k)
 	order.append(i)
+	marks.append(PackedFloat32Array())
 	gas_since.append(-1.0)
 	return i
 
@@ -38,7 +43,17 @@ func free_refs() -> void:
 	items.world = null
 
 func laps() -> int:
-	return int(track.data.laps)
+	return 1 << 30 if endless else laps_for(track.data, race_laps)
+
+static func laps_for(data: Dictionary, choice: int) -> int:
+	return clampi(choice, 1, MAX_LAPS) if choice > 0 else int(data.laps)
+
+## Durata dei giri completati da un kart.
+func lap_times(i: int) -> PackedFloat32Array:
+	var out := PackedFloat32Array()
+	for n in marks[i].size():
+		out.append(marks[i][n] - (marks[i][n - 1] if n > 0 else 0.0))
+	return out
 
 func finished() -> bool:
 	return karts.all(func(k: KartSim) -> bool: return k.finish_time >= 0.0)
@@ -65,7 +80,7 @@ func step(inputs: Array) -> void:
 	_obstacles()
 	items.step(inputs, DT)
 	for i in karts.size():
-		_laps(karts[i])
+		_laps(i)
 	_rank()
 
 func _launch() -> void:
@@ -225,7 +240,8 @@ func _shove(k: KartSim, d: Vector3, reach: float) -> void:
 			if into > 5.0:
 				k.events |= KartSim.Ev.WALL
 
-func _laps(k: KartSim) -> void:
+func _laps(i: int) -> void:
+	var k := karts[i]
 	if k.finish_time >= 0.0:
 		return
 	var cp := int(floorf(k.progress / (track.length / CHECKPOINTS)))
@@ -234,6 +250,7 @@ func _laps(k: KartSim) -> void:
 	var l := k.best_cp / CHECKPOINTS
 	if l > k.lap:
 		k.lap = l
+		marks[i].append(time - clampf((k.progress - l * track.length) / maxf(k.speed, 1.0), 0.0, DT)) # l'istante esatto della linea, fra un passo e l'altro
 		k.events |= KartSim.Ev.LAP
 		if l >= laps():
 			k.finish_time = time

@@ -21,6 +21,10 @@ Questo repository è l'unica fonte: non si scambiano APK o zip. Chi modifica par
 | oggetti: regole | `data/items.json` (numeri), `core/item_system.gd` (in testa: come aggiungerne uno), probabilità in `core/item_odds.gd`, collisioni in `core/item_hit.gd`, effetti su chi li subisce in `core/kart_sim.gd` |
 | oggetti: aspetto | icone `game/item_icons.gd`, modelli `game/item_art.gd`, effetti sul kart `game/kart_powers.gd`, panna sullo schermo `game/splat_view.gd`; `tests/preview_items.gd` disegna `docs/oggetti.png` |
 | bordi, muretti, passaggi fra strada e scorciatoie | `core/track_path.gd` (`locate`, `walled`), disegno in `game/track_view.gd`. Per vedere le collisioni vere: F3 o `-- --hitbox` nelle build di sviluppo (`game/hitbox_view.gd`) |
+| arrivo, podio, risultati | `game/finish_banner.gd` (fascia dell'arrivo), `game/podium.gd` (podio 3D sulla pista), `game/results_view.gd` (classifica e riquadri) |
+| numero di giri della gara | consigliato: `laps` in `data/tracks.json`; scelta: `Settings.v.laps` e `net.setup.laps` (0 = consigliato), regola in `RaceWorld.laps_for` |
+| allenamento, tempi sul giro, record | `Race.practice`, `RaceWorld.marks`; salvataggio in `game/records.gd`, schermata in `game/records_view.gd`; prova `tests/test_allenamento.gd` (con una cartella come argomento salva le foto) |
+| Gazzosa: quanto si avvicina al primo | `rocket_gap`, `rocket_gap_time` in `data/physics.json`, regola in `ItemSystem._leash`; prova `tests/test_razzo.gd` |
 | telecamera, guardare dietro | `game/race.gd` (`_look_back`), pulsante in `game/touch_controls.gd` (tasto C) |
 | comandi a schermo | `game/touch_controls.gd`, `game/gyro_steer.gd` |
 | menu | `game/menu_flow.gd`, passaggi fra schermate e tasto indietro in `game/main.gd` (`back`, `home`), stile in `game/menu_style.gd` |

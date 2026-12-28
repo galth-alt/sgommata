@@ -9,6 +9,7 @@ var race: Race
 var page: Control ## contenuto della schermata attuale
 var box: VBoxContainer
 var note := ""
+var training := false
 var multi := false ## modalita' scelta: resta quella tornando al menu
 
 func _ready() -> void:
@@ -54,7 +55,7 @@ func _unhandled_key_input(e: InputEvent) -> void:
 ## Una schermata indietro: stanza -> amici -> circuito -> kart -> pilota -> configurazione -> schermata iniziale.
 func back() -> void:
 	if page is MenuFlow:
-		page.previous()
+		page.previous() # chiude prima la classifica dei tempi, se e' aperta
 	elif page and page.name == "Amici":
 		net.close()
 		menu(3)
@@ -127,15 +128,18 @@ func menu(step := 0) -> void:
 	flow.name = "Menu"
 	flow.start = step
 	flow.local_multi = multi
+	flow.practice = training
 	page = flow
 	layer.add_child(flow)
 	flow.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	flow.home.connect(home)
 	flow.solo.connect(func() -> void:
 		multi = false
+		training = flow.practice
 		go())
 	flow.multi_selected.connect(func() -> void:
 		multi = true
+		training = false
 		friends())
 
 func names_tracks() -> Array:
@@ -169,12 +173,14 @@ func friends() -> void:
 		net.setup.track = int(Settings.v.track)
 		net.setup.cc = str(Settings.v.cc)
 		net.setup.bot_level = int(Settings.v.bot_level)
+		net.setup.laps = int(Settings.v.laps)
 		if net.host(profile()): room())
 	if net.far_url != "":
 		button("CREA UNA STANZA ONLINE", func() -> void:
 			net.setup.track = int(Settings.v.track)
 			net.setup.cc = str(Settings.v.cc)
 			net.setup.bot_level = int(Settings.v.bot_level)
+			net.setup.laps = int(Settings.v.laps)
 			var prof := profile()
 			screen("Attesa")
 			text("Apro la stanza online...")
@@ -284,17 +290,26 @@ func room() -> void:
 		clock.timeout.connect(func() -> void: state.text = net.far_state())
 		state.add_child(clock)
 	driver_picks(func() -> void: net.update_profile(profile()))
+	var course: Dictionary = Catalog.tracks[clampi(net.setup.track, 0, Catalog.tracks.size() - 1)]
+	var laps := int(net.setup.get("laps", 0))
 	if net.hosting:
 		pick(box, "Pista", names_tracks(), net.setup.track, func(i: int) -> void: net.update_setup("track", i))
 		var cc: Array = Catalog.phys.cc.keys()
-		pick(box, "Cilindrata", cc.map(func(k: String) -> String: return k + "cc"), maxi(cc.find(net.setup.cc), 0), func(i: int) -> void: net.update_setup("cc", cc[i]))
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 12)
+		box.add_child(row)
+		pick(row, "Cilindrata", cc.map(func(k: String) -> String: return k + "cc"), maxi(cc.find(net.setup.cc), 0), func(i: int) -> void: net.update_setup("cc", cc[i]), 160)
+		var rounds := ["Consigliati (%d)" % int(course.laps)]
+		for i in RaceWorld.MAX_LAPS:
+			rounds.append("1 giro" if i == 0 else "%d giri" % (i + 1))
+		pick(row, "Giri", rounds, laps, func(i: int) -> void: net.update_setup("laps", i), 290, 70)
 		var levels: Array = ["No, solo amici"] + Catalog.phys.bot_levels.map(func(l: Dictionary) -> String: return "Fino a 8 kart, livello " + str(l.nome).to_lower())
 		pick(box, "Bot", levels, int(net.setup.bot_level) + 1 if net.setup.bots else 0, func(i: int) -> void:
 			net.setup.bot_level = maxi(i - 1, 0)
 			net.update_setup("bots", i > 0))
 		button("VIA!", net.launch)
 	else:
-		text("%s, %scc, bot: %s" % [names_tracks()[clampi(net.setup.track, 0, Catalog.tracks.size() - 1)], net.setup.cc, str(Catalog.phys.bot_levels[clampi(int(net.setup.get("bot_level", 1)), 0, 3)].nome).to_lower() if net.setup.bots else "no"])
+		text("%s, giri: %d, %scc, bot: %s" % [course.nome, RaceWorld.laps_for(course, laps), net.setup.cc, str(Catalog.phys.bot_levels[clampi(int(net.setup.get("bot_level", 1)), 0, 3)].nome).to_lower() if net.setup.bots else "no"])
 	var g := GridContainer.new()
 	g.columns = 4
 	for i in Net.PHRASES.size():
@@ -322,13 +337,13 @@ func button(s: String, f: Callable) -> void:
 	b.custom_minimum_size.x = 720
 	box.add_child(b)
 
-func pick(v: Control, title: String, names: Array, now: int, f: Callable) -> void:
+func pick(v: Control, title: String, names: Array, now: int, f: Callable, wide := 546, title_wide := 170) -> void:
 	var h := HBoxContainer.new()
 	var l := Label.new()
 	l.text = title
-	l.custom_minimum_size.x = 170
+	l.custom_minimum_size.x = title_wide
 	var o := OptionButton.new()
-	o.custom_minimum_size = Vector2(546, 60)
+	o.custom_minimum_size = Vector2(wide, 60)
 	for n: String in names:
 		o.add_item(n)
 	o.get_popup().add_theme_font_size_override("font_size", 28)
@@ -342,5 +357,11 @@ func go() -> void:
 	clear()
 	race = Race.new()
 	add_child(race)
-	race.start(Settings.v)
+	if training:
+		race.practice(Settings.v)
+	else:
+		race.start(Settings.v)
+	race.again.connect(func() -> void:
+		end_race()
+		go())
 	race.quit_race.connect(leave_race)

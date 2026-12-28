@@ -15,6 +15,7 @@ var countdown := true ## prima del via il gas e sempre manuale: serve per il roc
 var held := {} ## indice dito -> id pulsante
 var item := -1 ## oggetto da mostrare sul pulsante; -1 = vuoto
 var item_n := 0
+var no_items := false ## allenamento senza cubi: il pulsante OGGETTO non serve
 var left := 0.0 ## parte che resta del potenziamento in corso, disegnata attorno a OGGETTO
 var charge := 0.0 ## carica dello scatto, disegnata attorno a DRIFT
 var level := 0
@@ -37,6 +38,8 @@ func buttons() -> Dictionary:
 		"gyro": [Vector2(s.x - 210, 60), 42.0, "GYRO"],
 		"pause": [Vector2(s.x - 90, 60), 42.0, "II"],
 	}
+	if no_items:
+		b.erase("item")
 	b["gas"] = [Vector2(s.x - 330, s.y - 250), 72.0, "GAS AUTO" if Settings.v.auto_gas and not countdown else "GAS"]
 	return b
 

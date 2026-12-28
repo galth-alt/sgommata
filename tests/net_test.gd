@@ -41,6 +41,7 @@ func run() -> void:
 		check(await until(func() -> bool: return net.players.size() == 3, 20.0), "tre giocatori in stanza")
 		net.update_setup("track", 0)
 		net.update_setup("cc", "150")
+		net.update_setup("laps", 2)
 		net.say(0)
 		main.talk.input.text = "[b]Ciao\na tutti[/b]   "
 		main.talk.send()
@@ -70,6 +71,7 @@ func run() -> void:
 		quit(1)
 		return
 	var r: Race = main.race
+	check(r.world.laps() == 2, "due giri, come scelto da chi ospita")
 	var b := BotDriver.new()
 	b.skill = 0.9
 	b.lane = {"host": 0.0, "amico1": 3.0, "amico2": -3.0}[role]
@@ -86,7 +88,8 @@ func run() -> void:
 		await create_timer(1.0).timeout
 		check(r.me().progress > at - 5.0, "ripreso a %.0f m, non da capo" % r.me().progress)
 		r.racer.worst = 0.0
-	check(await until(func() -> bool: return r.results != null, 120.0), "gara conclusa, classifica: %s" % [r.world.order])
+	check(await until(func() -> bool: return r.results != null, 240.0), "gara conclusa, classifica: %s" % [r.world.order])
+	check(r.me().lap == 2, "arrivo dopo il secondo giro")
 	check(r.me().finish_time > 0.0, "arrivato in %.2f s, posizione %d" % [r.me().finish_time, r.world.order.find(r.mine) + 1])
 	if r.racer:
 		print("[%s] predizione: %d correzioni sopra 0,5 m su %d fotografie (massima %.1f m)" % [role, r.racer.jolts, r.racer.taken, r.racer.worst])

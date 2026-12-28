@@ -3,6 +3,7 @@ extends Node3D
 ## Schermata di gara: fa avanzare RaceWorld a 60 Hz e ne disegna lo stato.
 
 signal quit_race
+signal again ## rifare la stessa gara
 
 var world: RaceWorld
 var net: Net
@@ -13,7 +14,15 @@ var remote: Array[KartInput] = []
 var heard: Array[int] = [] ## eventi da spedire a ogni giocatore
 var waited := 0.0
 var end_wait := -1.0
-var results: Control
+var results: ResultsView
+var podium: Podium
+var banner: FinishBanner
+var training := false ## da soli, senza traguardo finale
+var cubes := true
+var local := true ## calcolata solo da questo telefono: i tempi dei giri sono esatti e valgono per i record
+var cc := "100"
+var record := false ## in questa gara e' caduto il record della pista
+var orbit := 0.0
 var pilot := Callable() ## solo prove: guida al posto delle dita
 var chat := Label.new()
 var chat_t := 0.0
@@ -40,6 +49,10 @@ var flash := 0.0
 var eye := TrackPath.Loc.new() ## strada sotto la telecamera quando si guarda dietro
 var edge := Vector3.ZERO ## ultimo posto della camera prima di una caduta
 
+## Allenamento: nessun rivale, giri liberi, cubi a scelta.
+func practice(opt: Dictionary) -> void:
+	begin({"track": opt.track, "cc": opt.cc, "grid": [{"uid": "io", "nome": "", "character": opt.character, "kart": opt.kart}], "seed": randi(), "training": true, "cubes": opt.train_cubes}, 0)
+
 ## Gara da soli contro i bot.
 func start(opt: Dictionary, rivals := 7) -> void:
 	Catalog.ensure()
@@ -48,7 +61,7 @@ func start(opt: Dictionary, rivals := 7) -> void:
 		var c := (int(opt.character) + 1 + i * 3) % 20
 		grid.append({"uid": "", "nome": Catalog.characters[c].nome, "character": c, "kart": (int(opt.kart) + 1 + i * 7) % 20})
 	grid.append({"uid": "io", "nome": "", "character": opt.character, "kart": opt.kart}) # il giocatore parte ultimo in griglia
-	begin({"track": opt.track, "cc": opt.cc, "bot_level": opt.get("bot_level", 1), "grid": grid, "seed": randi()}, rivals)
+	begin({"track": opt.track, "cc": opt.cc, "bot_level": opt.get("bot_level", 1), "laps": opt.get("laps", 0), "grid": grid, "seed": randi()}, rivals)
 
 ## setup e identico su tutti i telefoni; n = posto di questo giocatore; link = null se si gioca da soli.
 func begin(setup: Dictionary, n: int, link: Net = null) -> void:
@@ -57,6 +70,15 @@ func begin(setup: Dictionary, n: int, link: Net = null) -> void:
 	mine = n
 	world = RaceWorld.new(Catalog.tracks[clampi(setup.track, 0, Catalog.tracks.size() - 1)], setup.seed)
 	grid_info = setup.grid
+	cc = str(setup.cc)
+	local = link == null
+	training = setup.get("training", false)
+	cubes = setup.get("cubes", true)
+	world.endless = training
+	world.race_laps = int(setup.get("laps", 0))
+	if not cubes:
+		world.items.on = false
+		world.items.boxes.clear()
 	add_child(track_view)
 	var robots := grid_info.filter(func(g: Dictionary) -> bool: return g.uid == "").size()
 	for i in grid_info.size():
@@ -107,6 +129,7 @@ func begin(setup: Dictionary, n: int, link: Net = null) -> void:
 	hud.add_child(gui)
 	gui.setup(self)
 	hud.add_child(touch)
+	touch.no_items = not cubes
 	touch.pause_pressed.connect(toggle_pause)
 	big.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	big.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -168,6 +191,8 @@ func _physics_process(dt: float) -> void:
 		if net:
 			_broadcast()
 		effects.play(me().events)
+		if local and me().events & KartSim.Ev.LAP:
+			_lap_done()
 		_check_end(dt)
 	for v in views:
 		v.push()
@@ -177,6 +202,23 @@ func _physics_process(dt: float) -> void:
 	touch.level = k.drift_level
 	touch.item_n = k.item_n if k.roulette <= 0.0 else 0
 	touch.left = _left(k)
+
+## Giri completati (di chi gioca, se non si dice altro).
+func laps_done(i := mine) -> PackedFloat32Array:
+	return world.lap_times(i)
+
+## Il giro piu' veloce; -1 se non c'e'.
+func best_lap(i := mine) -> float:
+	var l := Array(laps_done(i))
+	return l.min() if not l.is_empty() else -1.0
+
+func _lap_done() -> void:
+	var t := laps_done()[-1]
+	var place := Records.add(world.track.data.id, cc, cubes, Catalog.characters[grid_info[mine].character].id, Catalog.karts[grid_info[mine].kart].id, t, "allenamento" if training else "gara")
+	record = record or place == 1
+	if training:
+		big.text = clock(t) + ("\nNUOVO RECORD!" if place == 1 else ("\nMIGLIOR GIRO" if laps_done().size() > 1 and is_equal_approx(t, best_lap()) else ""))
+		flash = 2.2
 
 ## Parte di durata che resta al potenziamento in corso (0..1), per l'anello attorno a OGGETTO.
 func _left(k: KartSim) -> float:
@@ -241,31 +283,24 @@ func show_results() -> void:
 		return
 	if pause_box:
 		toggle_pause()
-	touch.hide()
-	big.text = ""
-	results = CenterContainer.new()
+	for c: CanvasItem in [touch, gui, splat, chat, big]:
+		c.hide()
+	if banner:
+		banner.queue_free()
+		banner = null
+	for v in views:
+		v.hide()
+	sound.drive(0.0, 0.0, 1.0, false, false)
+	sound.power("")
+	get_viewport().scaling_3d_scale = res_max
+	podium = Podium.new()
+	add_child(podium)
+	podium.setup(self)
+	results = ResultsView.new()
 	hud.add_child(results)
-	results.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var panel := PanelContainer.new()
-	results.add_child(panel)
-	var v := VBoxContainer.new()
-	v.custom_minimum_size.x = 760
-	panel.add_child(v)
-	for p in world.order.size():
-		var i := world.order[p]
-		var l := Label.new()
-		var t := world.karts[i].finish_time
-		var who: String = grid_info[i].nome if i != mine or net else "TU"
-		l.text = "%d°   %s   %s" % [p + 1, who + ("  (tu)" if i == mine and net else ""), clock(t) if t >= 0.0 else "non arrivato"]
-		l.add_theme_font_size_override("font_size", 32)
-		l.add_theme_color_override("font_color", Color("ffc93c") if i == mine else Color.WHITE)
-		v.add_child(l)
-	var b := Button.new()
-	b.text = "Torna alla stanza" if net else "Menu"
-	b.custom_minimum_size.y = 80
-	b.add_theme_font_size_override("font_size", 32)
-	b.pressed.connect(func() -> void: quit_race.emit())
-	v.add_child(b)
+	results.setup(self)
+	results.leave.connect(func() -> void: quit_race.emit())
+	results.again.connect(func() -> void: again.emit())
 
 func _said(who: String, text: String) -> void:
 	chat.text = "%s: %s" % [who, text]
@@ -277,7 +312,10 @@ func _exit_tree() -> void:
 		world.free_refs()
 
 func _process(dt: float) -> void:
-	if world == null or results:
+	if world == null:
+		return
+	if results:
+		podium.tick(cam, dt)
 		return
 	var f := Engine.get_physics_interpolation_fraction() if pause_box == null or net else 1.0
 	for v in views:
@@ -304,7 +342,9 @@ func _process(dt: float) -> void:
 	else:
 		cam.position = t.origin + back * 5.6 + Vector3(0, 2.9, 0)
 		edge = cam.position
-		if touch.looking():
+		if k.finish_time >= 0.0 and banner:
+			_parade(t.origin, dt)
+		elif touch.looking():
 			_look_back(t.origin, -back)
 		else:
 			cam.look_at(t.origin - back * 5.0 + Vector3(0, 0.9, 0))
@@ -326,16 +366,41 @@ func _process(dt: float) -> void:
 	elif world.time < 0.9:
 		big.text = "VIA!"
 	elif k.finish_time >= 0.0:
-		big.text = "ARRIVATO %d°" % pos
+		big.text = ""
+		_finish(pos)
 	elif k.speed > 3.0 and KartSim.dir(k.vyaw).dot(k.loc.tan) < -0.4:
 		big.text = "CONTROMANO"
 	elif flash <= 0.0:
 		big.text = ""
 
+## Appena arrivati: via i comandi, entra la fascia con posizione e tempo.
+func _finish(pos: int) -> void:
+	if banner == null:
+		touch.clear()
+		touch.hide()
+		gui.hide()
+		splat.hide()
+		banner = FinishBanner.new()
+		banner.wait = net != null
+		hud.add_child(banner)
+		hud.move_child(banner, 0)
+	banner.place = pos
+	banner.time = me().finish_time
+
+## La telecamera gira attorno al kart arrivato, senza uscire dai bordi.
+func _parade(at: Vector3, dt: float) -> void:
+	orbit = move_toward(orbit, PI * 0.82, dt * 1.1)
+	var p := at + KartSim.dir(cam_yaw + PI + orbit) * 5.8 + Vector3(0, 2.0, 0)
+	cam.position = _inside(p)
+	cam.look_at(at + Vector3(0, 0.7, 0))
+
 ## Vista all'indietro: la telecamera passa davanti al kart e guarda chi insegue. Resta fra i bordi e sopra la strada, cosi' non entra in muri e salite.
 func _look_back(at: Vector3, fwd: Vector3) -> void:
+	cam.position = _inside(at + fwd * 5.2 + Vector3(0, 2.7, 0))
+	cam.look_at(at - fwd * 6.0 + Vector3(0, 1.0, 0))
+
+func _inside(p: Vector3) -> Vector3:
 	var t := world.track
-	var p := at + fwd * 5.2 + Vector3(0, 2.7, 0)
 	eye.branch = me().loc.branch
 	eye.main_i = me().loc.main_i
 	t.locate(eye, p)
@@ -343,8 +408,7 @@ func _look_back(at: Vector3, fwd: Vector3) -> void:
 	if over > 0.0 and not t.open:
 		p -= eye.right * signf(eye.lat) * over
 	p.y = maxf(p.y, eye.h + 1.6)
-	cam.position = p
-	cam.look_at(at - fwd * 6.0 + Vector3(0, 1.0, 0))
+	return p
 
 static func clock(s: float) -> String:
 	return "%d:%05.2f" % [int(s) / 60, fmod(s, 60.0)]
@@ -357,7 +421,7 @@ func toggle_pause() -> void:
 	if pause_box:
 		pause_box.queue_free()
 		pause_box = null
-		touch.show()
+		touch.visible = banner == null
 		return
 	touch.clear()
 	touch.hide()
@@ -365,4 +429,8 @@ func toggle_pause() -> void:
 	hud.add_child(pause_box)
 	pause_box.setup(touch, true)
 	pause_box.closed.connect(toggle_pause)
-	pause_box.leave.connect(func() -> void: quit_race.emit())
+	pause_box.leave.connect(func() -> void:
+		if training and not laps_done().is_empty(): # prima di uscire si vedono i propri giri
+			show_results()
+		else:
+			quit_race.emit())

@@ -35,6 +35,7 @@ var golden := 0.0
 var shield := 0.0
 var slow := 0.0
 var rocket := 0.0 ## Gazzosa: secondi di guida automatica che restano
+var leash := 0.0 ## Gazzosa: velocita' massima concessa mentre ci si avvicina al primo; 0 = nessun limite (la decide ItemSystem)
 var star := 0.0 ## Discosfera: secondi di potenziamento che restano
 var cream := 0.0 ## Torta in faccia: secondi di visuale sporca (i bot guidano peggio)
 var handoff := 0.0 ## dopo la Gazzosa: il controllo torna a chi guida un po' alla volta
@@ -131,6 +132,7 @@ func ride(t: float) -> void:
 	boost = 0.0; mini = 0.0; star = 0.0; handoff = 0.0
 	trick = false
 	rocket = t
+	leash = 0.0
 
 func shine(t: float) -> void:
 	_heal()
@@ -426,6 +428,8 @@ func _rocket_step(dt: float) -> void:
 	var top := specs.vmax * lerpf(float(p.rocket_end_speed), float(p.rocket_speed), clampf(rocket / calm, 0.0, 1.0))
 	if rocket == calm: # nell'attesa va piu' piano: finire vicino a una curva non deve essere un premio
 		top = specs.vmax * float(p.rocket_wait_speed)
+	if leash > 0.0:
+		top = minf(top, leash)
 	speed = move_toward(speed, top, float(p.rocket_accel) * specs.push * dt)
 	var prev_s := loc.s
 	var go := speed * dt
@@ -469,9 +473,9 @@ func _can_land() -> bool:
 ## Stato completo per rete e verifica di determinismo.
 func snapshot() -> Array:
 	return [pos, yaw, vyaw, speed, vy, grounded, drift_dir, drift_charge, drift_level, boost, spin, invuln, stall, slip, trick, held_drift, ground_vy, progress, best_cp, lap, finish_time, loc.branch, loc.main_i,
-		item, item_n, roulette, golden, shield, slow, held_item, drift_amt, steer_now, mini, fall, back, rocket, star, cream, handoff]
+		item, item_n, roulette, golden, shield, slow, held_item, drift_amt, steer_now, mini, fall, back, rocket, star, cream, handoff, leash]
 
-const SNAPSHOT := 39 ## quanti valori: li controlla net/snap.gd
+const SNAPSHOT := 40 ## quanti valori: li controlla net/snap.gd
 
 func restore(a: Array) -> void:
 	pos = a[0]; yaw = a[1]; vyaw = a[2]; speed = a[3]; vy = a[4]; grounded = a[5]
@@ -480,5 +484,5 @@ func restore(a: Array) -> void:
 	progress = a[17]; best_cp = a[18]; lap = a[19]; finish_time = a[20]
 	loc.branch = a[21]; loc.main_i = a[22]
 	item = a[23]; item_n = a[24]; roulette = a[25]; golden = a[26]; shield = a[27]; slow = a[28]; held_item = a[29]; drift_amt = a[30]; steer_now = a[31]; mini = a[32]; fall = a[33]; back = a[34]
-	rocket = a[35]; star = a[36]; cream = a[37]; handoff = a[38]
+	rocket = a[35]; star = a[36]; cream = a[37]; handoff = a[38]; leash = a[39]
 	track.locate(loc, pos)

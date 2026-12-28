@@ -1,5 +1,18 @@
 [
  {
+  "versione": "0.12.0",
+  "data": "2026-12-28",
+  "titolo": "Allenamento, record e podio",
+  "novita": [
+   "Modalità ALLENAMENTO: giri da solo quanto vuoi, con o senza i cubi dei potenziamenti",
+   "CLASSIFICA TEMPI: i giri migliori di ogni pista e cilindrata, con pilota e kart di chi li ha fatti",
+   "Scegli quanti giri dura la gara, da 1 a 9: nella schermata del circuito o nella stanza con gli amici",
+   "Fine gara rifatta: podio in 3D sulla pista, classifica e tempi più chiari",
+   "La Gazzosa non fa più superare chi è in testa: ti porta al massimo alle sue spalle e poi si esaurisce",
+   "Per giocare insieme dovete avere tutti la 0.12.0"
+  ]
+ },
+ {
   "versione": "0.11.1",
   "data": "2026-12-27",
   "titolo": "La stanza online ti aspetta",

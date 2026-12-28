@@ -29,7 +29,7 @@ Generata da `python3 tools/mappa.py`: non modificarla a mano. Le funzioni che in
 - **`core/kart_specs.gd`** (`KartSpecs`): Parametri fisici finali di una coppia pilota + kart.
   - `make`
 - **`core/race_world.gd`** (`RaceWorld`): Gara completa e autorevole: via, contatti, scia, ostacoli, checkpoint, giri, classifica. Gira sull'host.
-  - `add_kart`, `free_refs`, `laps`, `finished`, `step`, `obstacles_ahead`
+  - `add_kart`, `free_refs`, `laps`, `laps_for`, `lap_times`, `finished`, `step`, `obstacles_ahead`
 - **`core/steer_assist.gd`** (`SteerAssist`): Aiuto leggero: vicino al bordo e puntando fuori, aggiunge un po' di sterzo verso la strada. Agisce sui comandi, quindi vale uguale in rete.
   - `apply`
 - **`core/track_path.gd`** (`TrackPath`): Tracciato campionato a passo costante. Fonte unica di: altezza, bordi, superficie, avanzamento, linea IA.
@@ -39,6 +39,7 @@ Generata da `python3 tools/mappa.py`: non modificarla a mano. Le funzioni che in
 
 - **`game/engine_sound.gd`** (`EngineSound`): La voce del motore di un kart: due registrazioni, bassi e alti giri, che si danno il cambio. Le marce fanno salire e scendere i giri come in una macchina vera.
   - `setup`, `top`, `drive`
+- **`game/finish_banner.gd`** (`FinishBanner`): Il momento dell'arrivo: una fascia che attraversa lo schermo con posizione e tempo, mentre la telecamera gira attorno al kart.
 - **`game/gyro_steer.gd`** (`GyroSteer`): Telefono come volante. La gravita da l'angolo assoluto, il giroscopio la prontezza (filtro complementare).
   - `update`, `calibrate`
 - **`game/hitbox_view.gd`** (`HitboxView`): Strumento per chi sviluppa: disegna le forme di collisione vere sopra la gara. F3 oppure -- --hitbox. Nelle versioni distribuite non esiste:
@@ -70,10 +71,18 @@ Generata da `python3 tools/mappa.py`: non modificarla a mano. Le funzioni che in
   - `flat`, `theme`, `label`, `select_button`, `button`, `panel`, `spacer`
 - **`game/options_panel.gd`** (`OptionsPanel`): Pausa e impostazioni. Ogni modifica vale subito.
   - `setup`, `row`, `toggle`, `slider`, `button`
+- **`game/podium.gd`** (`Podium`): Premiazione sulla pista della gara: i primi tre sul podio davanti al traguardo, con i coriandoli. In allenamento c'e' solo chi gioca.
+  - `setup`, `tick`
 - **`game/race.gd`** (`Race`): Schermata di gara: fa avanzare RaceWorld a 60 Hz e ne disegna lo stato.
-  - `start`, `begin`, `me`, `things`, `show_results`, `clock`, `toggle_pause`
+  - `practice`, `start`, `begin`, `me`, `things`, `laps_done`, `best_lap`, `show_results`, `clock`, `toggle_pause`
 - **`game/race_effects.gd`** (`RaceEffects`): Suoni, scintille, vibrazioni e scritte dei giri durante la gara. Legge lo stato della gara e non cambia mai la simulazione.
   - `play`
+- **`game/records.gd`** (`Records`): Migliori giri fatti su questo telefono, in user://tempi.json: una classifica per ogni pista, cilindrata e scelta dei cubi.
+  - `key`, `list`, `best`, `add`, `kart_name`, `driver_name`
+- **`game/records_view.gd`** (`RecordsView`): Classifica dei tempi: a sinistra le piste con il loro record, a destra i migliori giri con pilota e kart. Si apre sopra i menu e i risultati.
+  - `open`, `close`
+- **`game/results_view.gd`** (`ResultsView`): Risultati a fine gara: posizione e tempi di chi gioca a sinistra, sotto il podio (Podium), classifica completa a destra. In allenamento la classifica e' quella dei propri giri.
+  - `setup`, `line`
 - **`game/settings.gd`** (`Settings`): Preferenze del telefono, salvate in user://settings.cfg.
   - `load_file`, `put`
 - **`game/sound.gd`** (`Sound`): Motore, effetti e musica. I volumi stanno nelle impostazioni.
@@ -176,12 +185,14 @@ Generata da `python3 tools/mappa.py`: non modificarla a mano. Le funzioni che in
 - **`tests/preview_title.gd`**: Immagine approssimata della schermata iniziale e delle novita' (docs/titolo_N.png) senza scheda grafica: ricalca title.gd in SVG.
 - **`tests/run_tests.gd`**: Suite senza grafica: godot --headless --path . -s tests/run_tests.gd   (exit code = prove fallite)
 - **`tests/smoke_scene.gd`**: Costruisce davvero le scene di gara di tutte le piste (senza schermo): trova errori di script, non difetti visivi.
+- **`tests/test_allenamento.gd`**: Allenamento, tempi e risultati: giri liberi da soli, cubi a scelta, record salvati e ordinati, schermate di fine gara e classifica. Con -- cartella salva anche le foto (serve uno schermo).
 - **`tests/test_cc.gd`**: Cilindrate 500 e 1000: si va davvero piu' forte, i bot finiscono ogni pista e gli oggetti lanciati restano piu' veloci dei kart. Uso: -s tests/test_cc.gd
 - **`tests/test_diretto.gd`**: Strada diretta fra due telefoni finti sullo stesso computer: aggancio, pacchetti grandi, spazzatura, chiave sbagliata, caduta e ritorno.
 - **`tests/test_items.gd`**: Oggetti: ogni uso, chi vince fra gli effetti, urti a ogni velocita' e quota, probabilita', fotografia di rete. Uso: -s tests/test_items.gd
 - **`tests/test_limits.gd`**: Bordi, quote, cadute e rientri di tutte le piste: cio' che si vede deve essere cio' che si tocca. Uso: -s tests/test_limits.gd
 - **`tests/test_menu.gd`**: Percorre i menu come chi gioca: avanti, indietro, scelte che restano, gara e stanza che le ricevono. Il layout lo prova test_touch.
 - **`tests/test_motori.gd`**: Voci dei motori: una per kart, cicli chiusi, marce che non balbettano, giri che seguono la velocita'. Uso: -s tests/test_motori.gd
+- **`tests/test_razzo.gd`**: La Gazzosa porta alle spalle del primo ma non lo supera e non lo tocca: ogni pista, cilindrate e distacchi diversi, con il primo guidato da un bot.
 - **`tests/test_touch.gd`**: Comandi a schermo: devono stare dentro lo schermo e rispondere a dita vere (eventi touch), a varie proporzioni.
 - **`tests/test_view.gd`**: Cio' che si vede in gara: guardare dietro, panna sulla visuale, avvisi, trasformazioni. Nulla di questo deve cambiare la simulazione. Uso: -s tests/test_view.gd
 - **`tests/update_test.gd`**: Una fase della prova di aggiornamento; la lancia tests/update_test.sh sul gioco esportato.

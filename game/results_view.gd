@@ -1,0 +1,210 @@
+class_name ResultsView
+extends Control
+## Risultati a fine gara: posizione e tempi di chi gioca a sinistra, sotto il podio (Podium), classifica completa a destra. In allenamento la classifica e' quella dei propri giri.
+
+signal again
+signal leave
+
+var race: Race
+var board: RecordsView
+
+func setup(r: Race) -> void:
+	race = r
+	name = "Risultati"
+	theme = MenuStyle.theme()
+	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	mouse_filter = MOUSE_FILTER_IGNORE
+	_title()
+	_cards()
+	_table()
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST and is_inside_tree():
+		if is_instance_valid(board) and not board.is_queued_for_deletion():
+			board.close()
+		else:
+			leave.emit()
+
+## Velo scuro dietro al titolo e ai riquadri: si leggono anche su un cielo chiaro.
+func _draw() -> void:
+	var w := size.x
+	var dark := Color(0.03, 0.06, 0.12, 0.82)
+	var clear := Color(0.03, 0.06, 0.12, 0.0)
+	draw_polygon(PackedVector2Array([Vector2.ZERO, Vector2(w, 0), Vector2(w, 190), Vector2(0, 190)]), PackedColorArray([dark, dark, clear, clear]))
+	draw_polygon(PackedVector2Array([Vector2(0, size.y - 190), Vector2(w, size.y - 190), Vector2(w, size.y), Vector2(0, size.y)]), PackedColorArray([clear, clear, dark, dark]))
+
+func _title() -> void:
+	var place := race.world.order.find(race.mine) + 1
+	var done := race.me().finish_time >= 0.0
+	var big := "ALLENAMENTO" if race.training else ("NON ARRIVATO" if not done else ("VITTORIA!" if place == 1 else "%d° POSTO" % place))
+	var color := Podium.METAL[place - 1] if done and place <= 3 else (MenuStyle.MINT if race.training else MenuStyle.WHITE)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", -8)
+	v.position = Vector2(44, 18)
+	add_child(v)
+	var l := MenuStyle.label(big, 84, color, true)
+	v.add_child(l)
+	v.add_child(MenuStyle.label("%s  ·  %s cc%s" % [race.world.track.data.nome, race.cc, "  ·  " + ("con cubi" if race.cubes else "senza cubi") if race.training else ""], 24, MenuStyle.WHITE, false, true))
+	l.pivot_offset = Vector2(0, 50)
+	l.scale = Vector2.ONE * 1.5
+	l.modulate.a = 0.0
+	var tw := create_tween().set_parallel()
+	tw.tween_property(l, "scale", Vector2.ONE, 0.45).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(l, "modulate:a", 1.0, 0.2)
+
+func _cards() -> void:
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 10)
+	add_child(h)
+	h.set_anchors_preset(PRESET_BOTTOM_LEFT)
+	h.anchor_right = 0.45
+	h.offset_left = 44; h.offset_right = 0; h.offset_top = -112; h.offset_bottom = -24
+	var best := race.best_lap()
+	if race.training:
+		_card(h, "GIRI", str(race.laps_done().size()), "")
+	else:
+		_card(h, "TEMPO", Race.clock(race.me().finish_time) if race.me().finish_time >= 0.0 else "—", "")
+	if race.local:
+		_card(h, "MIGLIOR GIRO", Race.clock(best) if best > 0.0 else "—", "")
+		var top := Records.best(race.world.track.data.id, race.cc, race.cubes)
+		var mine := race.record
+		_card(h, "NUOVO RECORD!" if mine else "RECORD PISTA", Race.clock(top.tempo) if not top.is_empty() else "—", Records.kart_name(top.kart) if not top.is_empty() else "", mine)
+
+func _card(h: HBoxContainer, title: String, value: String, more: String, gold := false) -> void:
+	var p := PanelContainer.new()
+	p.size_flags_horizontal = SIZE_EXPAND_FILL
+	p.add_theme_stylebox_override("panel", MenuStyle.flat(MenuStyle.ACCENT if gold else Color(MenuStyle.PANEL, 0.94), MenuStyle.ACCENT if gold else MenuStyle.LINE, 1, 12, 10))
+	h.add_child(p)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", -4)
+	p.add_child(v)
+	var ink := MenuStyle.BG if gold else MenuStyle.WHITE
+	v.add_child(MenuStyle.label(title, 17, MenuStyle.BG if gold else MenuStyle.MUTED, false, true))
+	var row := HBoxContainer.new()
+	v.add_child(row)
+	row.add_child(MenuStyle.label(value, 36, ink, true))
+	if more != "":
+		MenuStyle.spacer(row)
+		var l := MenuStyle.label(more, 17, ink)
+		l.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+		row.add_child(l)
+
+func _table() -> void:
+	var p := PanelContainer.new()
+	p.add_theme_stylebox_override("panel", MenuStyle.flat(Color(MenuStyle.BG, 0.93), MenuStyle.LINE, 1, 16, 14))
+	add_child(p)
+	p.set_anchors_preset(PRESET_FULL_RECT)
+	p.anchor_left = 0.5
+	p.offset_left = 0; p.offset_right = -36; p.offset_top = 20; p.offset_bottom = -20
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 6)
+	p.add_child(v)
+	var head := HBoxContainer.new()
+	v.add_child(head)
+	head.add_child(MenuStyle.label("I TUOI GIRI" if race.training else "CLASSIFICA", 30, MenuStyle.MINT, true))
+	MenuStyle.spacer(head)
+	if race.local and not race.training:
+		var note := MenuStyle.label("miglior giro        tempo", 17, MenuStyle.MUTED)
+		note.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+		head.add_child(note)
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	v.add_child(scroll)
+	var rows := VBoxContainer.new()
+	rows.size_flags_horizontal = SIZE_EXPAND_FILL
+	rows.add_theme_constant_override("separation", 6)
+	scroll.add_child(rows)
+	if race.training:
+		_laps(rows)
+	else:
+		_standings(rows)
+	for i in rows.get_child_count(): # le righe compaiono una dopo l'altra
+		var c: Control = rows.get_child(i)
+		c.modulate.a = 0.0
+		create_tween().tween_property(c, "modulate:a", 1.0, 0.25).set_delay(0.15 + mini(i, 10) * 0.07)
+	var foot := HBoxContainer.new()
+	foot.add_theme_constant_override("separation", 10)
+	v.add_child(foot)
+	if race.net:
+		_button(foot, "TORNA ALLA STANZA", leave.emit, true)
+		return
+	_button(foot, "MENU", leave.emit)
+	_button(foot, "TEMPI", _open_board)
+	_button(foot, "RIPROVA" if race.training else "CORRI ANCORA", again.emit, true)
+
+func _button(foot: HBoxContainer, s: String, f: Callable, primary := false) -> void:
+	var b := MenuStyle.button(s, f, primary, 62)
+	b.size_flags_horizontal = SIZE_EXPAND_FILL
+	b.size_flags_stretch_ratio = 1.6 if primary else 1.0
+	foot.add_child(b)
+
+func _open_board() -> void:
+	board = RecordsView.open(self, Catalog.tracks.find(race.world.track.data), race.cc, race.cubes)
+
+func _standings(rows: VBoxContainer) -> void:
+	var w := race.world
+	var first := w.karts[w.order[0]].finish_time
+	for p in w.order.size():
+		var i := w.order[p]
+		var k := w.karts[i]
+		var g: Dictionary = race.grid_info[i]
+		var who: String = "TU" if i == race.mine and race.local else str(g.nome) + ("  (tu)" if i == race.mine else "")
+		var time := "a %d m" % maxi(int(w.laps() * w.track.length - k.progress), 1) # la gara e' finita prima che arrivasse
+		if k.finish_time >= 0.0:
+			time = Race.clock(k.finish_time) if p == 0 else "+%.2f" % (k.finish_time - first)
+		var lap := race.best_lap(i)
+		rows.add_child(line(p + 1, who, Catalog.karts[g.kart].nome, Color(Catalog.characters[g.character].colori[0]), Race.clock(lap) if lap > 0.0 else "", time, i == race.mine, 57))
+
+func _laps(rows: VBoxContainer) -> void:
+	var l := race.laps_done()
+	var best := race.best_lap()
+	if l.is_empty():
+		rows.add_child(MenuStyle.label("Nessun giro completato.", 24, MenuStyle.MUTED))
+	for i in l.size():
+		var is_best := is_equal_approx(l[i], best)
+		rows.add_child(line(i + 1, "Giro %d" % (i + 1), "il migliore" if is_best else "", Color.TRANSPARENT, "" if is_best else "+%.2f" % (l[i] - best), Race.clock(l[i]), is_best, 50, false))
+
+## Una riga di classifica. La usa anche RecordsView.
+static func line(place: int, who: String, what: String, color: Color, small: String, time: String, own: bool, height: int, medals := true) -> PanelContainer:
+	var p := PanelContainer.new()
+	p.custom_minimum_size.y = height
+	p.mouse_filter = MOUSE_FILTER_IGNORE
+	var bg := MenuStyle.flat(MenuStyle.ACCENT if own else MenuStyle.PANEL_LIGHT, Color.TRANSPARENT, 0, 9, 4)
+	bg.content_margin_right = 14
+	p.add_theme_stylebox_override("panel", bg)
+	var ink := MenuStyle.BG if own else MenuStyle.WHITE
+	var soft := Color(MenuStyle.BG, 0.75) if own else MenuStyle.MUTED
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 12)
+	p.add_child(h)
+	var badge := MenuStyle.label(str(place), 26, ink, true)
+	badge.custom_minimum_size = Vector2(44, 34)
+	badge.size_flags_vertical = SIZE_SHRINK_CENTER
+	badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	badge.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	if medals and place <= 3:
+		badge.add_theme_stylebox_override("normal", MenuStyle.flat(Podium.METAL[place - 1], Color(MenuStyle.BG, 0.6), 2 if own else 0, 8, 0))
+		badge.add_theme_color_override("font_color", MenuStyle.BG)
+	h.add_child(badge)
+	if color.a > 0.0:
+		var chip := Panel.new()
+		chip.custom_minimum_size = Vector2(8, 0)
+		chip.add_theme_stylebox_override("panel", MenuStyle.flat(color, Color(MenuStyle.BG, 0.5), 1, 4, 0))
+		chip.mouse_filter = MOUSE_FILTER_IGNORE
+		h.add_child(chip)
+	var name_ := MenuStyle.label(who, 23, ink, false, true)
+	h.add_child(name_)
+	var sub := MenuStyle.label(what, 18, soft)
+	sub.size_flags_horizontal = SIZE_EXPAND_FILL
+	sub.clip_text = true
+	h.add_child(sub)
+	if small != "":
+		h.add_child(MenuStyle.label(small, 19, soft))
+	var t := MenuStyle.label(time, 28, ink, true)
+	t.custom_minimum_size.x = 104
+	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	h.add_child(t)
+	for l: Label in [name_, sub, t]:
+		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	return p

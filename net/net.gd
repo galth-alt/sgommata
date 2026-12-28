@@ -23,7 +23,7 @@ var hosting := false
 var online := false
 var rooms := {} ## ip -> {nome, giocatori, in_gara, visto}
 var players := {} ## id -> profilo {uid, nome, character, kart}
-var setup := {"track": 0, "cc": "100", "bots": true, "bot_level": 1}
+var setup := {"track": 0, "cc": "100", "bots": true, "bot_level": 1, "laps": 0}
 var info := {} ## gara in corso
 var chat: Array = [] ## [nome, testo], dal piu' vecchio
 var _chat_at := {} ## id -> ora dell'ultimo messaggio
@@ -344,7 +344,7 @@ func launch() -> void:
 			used[players[id].uid] = true
 	ready_ids = {1: true}
 	inputs = {}
-	info = {"track": setup.track, "cc": setup.cc, "bot_level": int(setup.get("bot_level", 1)), "grid": grid, "seed": randi()}
+	info = {"track": setup.track, "cc": setup.cc, "bot_level": int(setup.get("bot_level", 1)), "laps": int(setup.get("laps", 0)), "grid": grid, "seed": randi()}
 	start_race.rpc(info)
 	race_started.emit(info)
 

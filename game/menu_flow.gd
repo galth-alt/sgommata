@@ -8,6 +8,10 @@ signal home ## torna alla schermata iniziale
 var step := 0
 var start := 0 ## passo da cui si apre
 var local_multi := false
+var practice := false ## singolo: allenamento, senza rivali
+var board: RecordsView ## classifica dei tempi aperta sopra il menu
+var cubes_row: HBoxContainer
+var map_record: Label
 var web_mode := false
 var menu_root: VBoxContainer
 var body: HBoxContainer
@@ -21,6 +25,7 @@ var detail_sub: Label
 var detail_hint: Label
 var stat_row: HBoxContainer
 var nav_status: Label
+var course_length := 0.0
 var circuit_buttons: Array[Button] = []
 var circuit: MenuCircuit
 var scenic: MenuScenery
@@ -29,6 +34,9 @@ var scenic_title: Label
 var scenic_status: Label
 var map_name: Label
 var map_info: Label
+var laps_text: Label
+var laps_less: Button
+var laps_more: Button
 var map_surface: Label
 var map_diff: Label
 var sector := 0
@@ -114,7 +122,7 @@ func _header() -> void:
 
 func _status() -> void:
 	if is_instance_valid(nav_status):
-		nav_status.text = ("MULTIPLAYER" if local_multi else "SINGOLO") + "  •  " + str(Settings.v.cc) + " cc"
+		nav_status.text = ("MULTIPLAYER" if local_multi else ("ALLENAMENTO" if practice else "SINGOLO")) + "  •  " + str(Settings.v.cc) + " cc"
 
 func _footer() -> void:
 	var foot := HBoxContainer.new()
@@ -135,6 +143,7 @@ func _footer() -> void:
 	MenuStyle.spacer(foot)
 	var cap: String = ["SCEGLI PILOTA  ›", "SCEGLI KART  ›", "SCEGLI CIRCUITO  ›", "ENTRA NELLA GARA  ›"][step]
 	if step == 3 and local_multi: cap = "VAI ALLA STANZA  ›"
+	elif step == 3 and practice: cap = "INIZIA A GIRARE  ›"
 	forward = MenuStyle.button(cap, advance, true, 56)
 	forward.name = "Next"
 	forward.custom_minimum_size.x = 275
@@ -146,7 +155,8 @@ func advance() -> void:
 	else: solo.emit()
 
 func previous() -> void:
-	if step > 0: show_step(step - 1)
+	if is_instance_valid(board) and not board.is_queued_for_deletion(): board.close()
+	elif step > 0: show_step(step - 1)
 	else: home.emit()
 
 func _unhandled_key_input(event: InputEvent) -> void:
@@ -165,9 +175,9 @@ func _configuration() -> void:
 	left.add_child(hero)
 	hero.add_child(MenuStyle.label("LA TUA PROSSIMA GARA", 30, MenuStyle.MINT, true))
 	MenuStyle.spacer(hero)
-	hero.add_child(MenuStyle.label("8 kart", 20, MenuStyle.MUTED, true))
+	hero.add_child(MenuStyle.label("20 kart, 12 circuiti", 20, MenuStyle.MUTED, true))
 	showroom = MenuShowroom.new()
-	showroom.custom_minimum_size.y = 190
+	showroom.custom_minimum_size.y = 130
 	showroom.size_flags_vertical = SIZE_EXPAND_FILL
 	left.add_child(showroom)
 	showroom.show_model(0)
@@ -177,22 +187,24 @@ func _configuration() -> void:
 	modes.add_theme_constant_override("separation", 10)
 	left.add_child(modes)
 	mode_buttons.clear()
-	for i in 2:
-		var s: String = ["""SINGOLO
-Contro 7 rivali""", """MULTIPLAYER
-Amici vicini o online"""][i]
-		var b := MenuStyle.button(s, _choose_mode.bind(i == 1), false, 78)
-		b.name = "ModeSolo" if i == 0 else "ModeMulti"
+	for i in 3:
+		var s: String = ["SINGOLO\nContro 7 rivali", "ALLENAMENTO\nDa solo, a tempo", "MULTIPLAYER\nVicini o online"][i]
+		var b := MenuStyle.button(s, _choose_mode.bind(i), false, 78)
+		b.name = ["ModeSolo", "ModeTraining", "ModeMulti"][i]
 		b.size_flags_horizontal = SIZE_EXPAND_FILL
-		b.add_theme_font_size_override("font_size", 22)
-		if i == 1 and web_mode: b.disabled = true
+		b.add_theme_font_size_override("font_size", 20)
+		if i == 2 and web_mode: b.disabled = true
 		modes.add_child(b)
 		mode_buttons.append(b)
 	mode_note = MenuStyle.label("", 19, MenuStyle.MUTED)
 	mode_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	mode_note.custom_minimum_size.y = 46
+	mode_note.custom_minimum_size.y = 26
 	left.add_child(mode_note)
-	_choose_mode(local_multi)
+	cubes_row = HBoxContainer.new()
+	cubes_row.name = "CubesRow"
+	left.add_child(cubes_row)
+	_toggle(cubes_row, "Cubi dei potenziamenti", "train_cubes")
+	_choose_mode(2 if local_multi else int(practice))
 	var right := MenuStyle.panel(body, MenuStyle.PANEL, 20)
 	right.get_parent().size_flags_stretch_ratio = 1.18
 	right.add_child(MenuStyle.label("IMPOSTAZIONI", 30, MenuStyle.MINT, true))
@@ -245,11 +257,14 @@ Amici vicini o online"""][i]
 	fps_row.add_child(o)
 	MenuStyle.spacer(right, false)
 
-func _choose_mode(m: bool) -> void:
-	local_multi = m and not web_mode
+## 0 singolo, 1 allenamento, 2 multiplayer.
+func _choose_mode(m: int) -> void:
+	local_multi = m == 2 and not web_mode
+	practice = m == 1
 	for i in mode_buttons.size():
-		MenuStyle.select_button(mode_buttons[i], int(local_multi) == i)
-	mode_note.text = ("Multiplayer LAN disponibile nell\'app nativa; l\'HTML funziona in singolo." if web_mode else ("Crea una stanza o entra in quella di un amico, vicino o online." if local_multi else "Gareggia contro 7 avversari controllati dal gioco."))
+		MenuStyle.select_button(mode_buttons[i], i == (2 if local_multi else int(practice)))
+	cubes_row.visible = practice
+	mode_note.text = ("Multiplayer LAN disponibile nell\'app nativa; l\'HTML funziona in singolo." if web_mode else ("Crea una stanza o entra in quella di un amico, vicino o online." if local_multi else "Nessun rivale e giri liberi: conta solo il cronometro." if practice else "Gareggia contro 7 avversari controllati dal gioco."))
 	_status()
 
 func _option(v: VBoxContainer, title: String, values: Array, selected: int, cb: Callable) -> void:
@@ -444,18 +459,61 @@ func _courses() -> void:
 	right.get_parent().size_flags_stretch_ratio = 0.85
 	right.add_child(MenuStyle.label("TRACCIATO", 29, MenuStyle.MINT, true))
 	circuit = MenuCircuit.new()
-	circuit.custom_minimum_size = Vector2(300, 215)
+	circuit.custom_minimum_size = Vector2(300, 120)
 	circuit.size_flags_vertical = SIZE_EXPAND_FILL
 	right.add_child(circuit)
 	map_name = MenuStyle.label("", 25, MenuStyle.WHITE, true)
 	right.add_child(map_name)
 	map_info = MenuStyle.label("", 20, MenuStyle.WHITE, false, true)
 	right.add_child(map_info)
+	if not practice: _laps_row(right)
 	map_surface = MenuStyle.label("", 19, MenuStyle.MUTED)
 	right.add_child(map_surface)
 	map_diff = MenuStyle.label("", 20, MenuStyle.ACCENT, false, true)
 	right.add_child(map_diff)
+	map_record = MenuStyle.label("", 20, MenuStyle.MINT, false, true)
+	right.add_child(map_record)
+	var times := MenuStyle.button("CLASSIFICA TEMPI", _open_board, false, 48)
+	times.name = "Times"
+	right.add_child(times)
 	_update_course()
+
+## Quanti giri fare: − numero +.
+func _laps_row(v: Control) -> void:
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 8)
+	v.add_child(h)
+	laps_less = MenuStyle.button("−", _change_laps.bind(-1), false, 56)
+	laps_more = MenuStyle.button("+", _change_laps.bind(1), false, 56)
+	laps_less.name = "LapsLess"; laps_more.name = "LapsMore"
+	laps_text = MenuStyle.label("", 24, MenuStyle.WHITE, true)
+	laps_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	laps_text.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	laps_text.size_flags_horizontal = SIZE_EXPAND_FILL
+	laps_text.size_flags_vertical = SIZE_FILL
+	for b: Button in [laps_less, laps_more]:
+		b.custom_minimum_size.x = 72
+		b.add_theme_font_size_override("font_size", 34)
+	h.add_child(laps_less); h.add_child(laps_text); h.add_child(laps_more)
+
+func _change_laps(delta: int) -> void:
+	var e: Dictionary = Catalog.tracks[Settings.v.track]
+	var n := clampi(RaceWorld.laps_for(e, int(Settings.v.laps)) + delta, 1, RaceWorld.MAX_LAPS)
+	Settings.put("laps", 0 if n == int(e.laps) else n) # tornando al numero consigliato si segue di nuovo quello di ogni pista
+	_show_laps()
+
+func _show_laps() -> void:
+	var e: Dictionary = Catalog.tracks[Settings.v.track]
+	var n := RaceWorld.laps_for(e, int(Settings.v.laps))
+	map_info.text = "%.2f km / giro" % (course_length / 1000.0) + ("" if practice else "  •  %.1f km di gara" % (course_length * n / 1000.0))
+	if practice: return
+	laps_text.text = "1 GIRO" if n == 1 else "%d GIRI" % n
+	laps_less.disabled = n == 1
+	laps_more.disabled = n == RaceWorld.MAX_LAPS
+
+## La classifica che riguarda cio' che si sta per fare: in gara i cubi ci sono sempre.
+func _open_board() -> void:
+	board = RecordsView.open(self, int(Settings.v.track), str(Settings.v.cc), not practice or bool(Settings.v.train_cubes))
 
 func _select_course(i: int) -> void:
 	if i == int(Settings.v.track): return
@@ -472,9 +530,12 @@ func _update_course() -> void:
 		lo = minf(lo, p.y); hi = maxf(hi, p.y)
 	circuit.set_course(t, TRACK_COLORS[i])
 	map_name.text = str(e.tema)
-	map_info.text = "%.2f km / giro  •  %d giri" % [t.length / 1000.0, int(e.laps)]
+	course_length = t.length
+	_show_laps()
 	map_surface.text = "Dislivello %.0f m  ·  %s" % [hi - lo, str(e.surface).capitalize()]
 	map_diff.text = "Difficoltà  " + str(int(e.diff)) + "/5"
+	var top := Records.best(e.id, str(Settings.v.cc), not practice or bool(Settings.v.train_cubes))
+	map_record.text = "Record: nessuno" if top.is_empty() else "Record  %s  ·  %s" % [Race.clock(top.tempo), Records.kart_name(top.kart)]
 	scenic_title.text = str(e.nome).to_upper()
 	scenic_title.add_theme_color_override("font_color", TRACK_COLORS[i])
 	sector = 0

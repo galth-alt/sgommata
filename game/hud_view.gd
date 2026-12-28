@@ -17,6 +17,8 @@ var flash := Color(1, 1, 1, 0)
 var _t := 0.0
 const ROW_TOP := 212.0
 const ROW := 31.0
+var _top := {} ## record della pista mostrato in allenamento
+var _top_for := -1
 var threat := {} ## {id, near}: oggetto che sta puntando chi gioca
 var names: Array[String] = []
 var row_y := PackedFloat32Array() ## dove sta ora la riga di ogni kart
@@ -132,6 +134,13 @@ func _draw() -> void:
 		draw_rect(Rect2(Vector2.ZERO, size), flash)
 	var m := race.me()
 	# giri e tempo
+	if race.training:
+		_draw_training()
+		draw_set_transform(map.position)
+		_dot(race.mine, 11)
+		draw_set_transform(Vector2.ZERO)
+		_draw_lights()
+		return
 	var time := maxf(w.time, 0.0) if m.finish_time < 0.0 else m.finish_time
 	draw_style_box(_panel(), Rect2(40, 22, 330, 60))
 	words("GIRO %d/%d" % [clampi(m.lap + 1, 1, w.laps()), w.laps()], Vector2(60, 64), 32, Color("ffc93c"), 8)
@@ -155,6 +164,27 @@ func _draw() -> void:
 	draw_set_transform(Vector2.ZERO)
 	_draw_threat()
 	_draw_lights()
+
+## Allenamento: giro in corso, ultimo, migliore e record della pista con il suo kart. Niente posizione ne' classifica.
+func _draw_training() -> void:
+	var w := race.world
+	var done := race.laps_done()
+	var from: float = w.marks[race.mine][-1] if not done.is_empty() else 0.0
+	draw_style_box(_panel(), Rect2(40, 22, 330, 60))
+	words("GIRO %d" % (done.size() + 1), Vector2(60, 64), 32, Color("ffc93c"), 8)
+	words(Race.clock(maxf(w.time - from, 0.0)), Vector2(232, 64), 32, Color.WHITE, 8)
+	if _top_for != done.size(): # il file dei tempi si guarda una volta a giro
+		_top_for = done.size()
+		_top = Records.best(w.track.data.id, race.cc, race.cubes)
+	var best := race.best_lap()
+	var lines := [["ULTIMO", Race.clock(done[-1]) if not done.is_empty() else "—", Color.WHITE], ["MIGLIORE", Race.clock(best) if best > 0.0 else "—", Color("75dfdf")],
+		["RECORD", Race.clock(_top.tempo) if not _top.is_empty() else "—", Color("ffc93c")]]
+	draw_style_box(_panel(), Rect2(40, 92, 330, 142 if not _top.is_empty() else 116))
+	for i in 3:
+		words(lines[i][0], Vector2(60, 124 + i * 35), 19, Color("aabacc"), 5)
+		words(lines[i][1], Vector2(232, 126 + i * 35), 25, lines[i][2], 6)
+	if not _top.is_empty():
+		words("con %s" % Records.kart_name(_top.kart), Vector2(60, 220), 19, Color("aabacc"), 5)
 
 ## Avviso di pericolo: icona, freccia verso il basso (arriva da dietro) e anello che pulsa piu' in fretta quando e' vicino.
 func _draw_threat() -> void:

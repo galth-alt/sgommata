@@ -26,7 +26,7 @@
   "fall_time": 1.25, "back_time": 1.3, "back_height": 7.0, "fall_setback": 6.0,
   "item_box_respawn": 1.5,
   "wheel_track": 0.66, "wheel_base": 0.7,
-  "rocket_speed": 1.7, "rocket_end_speed": 1.1, "rocket_wait_speed": 1.25, "rocket_accel": 60.0, "rocket_calm": 0.7, "rocket_sink": 22.0, "rocket_dodge": 13.0, "rocket_clear": 40.0, "rocket_land_curv": 0.034, "handoff_time": 0.9,
+  "rocket_speed": 1.7, "rocket_end_speed": 1.1, "rocket_wait_speed": 1.25, "rocket_accel": 60.0, "rocket_calm": 0.7, "rocket_sink": 22.0, "rocket_dodge": 13.0, "rocket_clear": 40.0, "rocket_gap": 10.0, "rocket_gap_time": 0.4, "rocket_brake": 32.0, "rocket_land_curv": 0.034, "handoff_time": 0.9,
   "star_speed": 1.15, "star_accel": 1.6, "star_warn": 2.0,
   "cream_wash": 1.4,
   "odds": {"distanza": 140.0, "peso_distanza": 0.4, "staccato": 45.0, "aiuto_staccato": 0.12, "finale": 0.88, "meno_finale": 0.4, "meno_pochi": 0.6, "meno_ripetuto": 0.35, "meno_potenti": 0.4},

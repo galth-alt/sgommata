@@ -75,11 +75,33 @@ func _hand(i: int, inp: KartInput, dt: float) -> void:
 		k.golden -= dt
 		if k.golden <= 0.0:
 			drop(k)
-	if k.rocket > float(Catalog.phys.rocket_calm) and world.order[0] == i: # recuperato tutto: il razzo non serve a fuggire
-		k.rocket = float(Catalog.phys.rocket_calm) + 0.01
+	if k.rocket > 0.0:
+		_leash(i)
 	if inp.item and not k.held_item and k.item >= 0 and k.roulette <= 0.0 and k.spin <= 0.0 and k.rocket <= 0.0 and k.finish_time < 0.0 and not k.lost():
 		use(i, inp.brake)
 	k.held_item = inp.item
+
+## La Gazzosa fa recuperare, non vincere: chi la usa frena quando arriva alle spalle del primo, prende la sua andatura e l'effetto finisce li', senza sorpassarlo ne' toccarlo.
+func _leash(i: int) -> void:
+	var p := Catalog.phys
+	var k := world.karts[i]
+	var first: KartSim = null
+	for j in world.karts.size():
+		var o := world.karts[j]
+		if j != i and o.finish_time < 0.0 and (first == null or o.progress > first.progress):
+			first = o
+	if first == null: # in gara c'e' solo lui: nessuno da raggiungere
+		k.leash = 0.0
+		return
+	var pace_ := clampf(first.speed, 0.0, first.specs.vmax * float(p.boost_speed))
+	var behind := maxf(float(p.rocket_gap), pace_ * float(p.rocket_gap_time))
+	var gap := first.progress - k.progress - behind
+	if gap <= 0.0:
+		k.rocket = minf(k.rocket, float(p.rocket_calm) + 0.01)
+	# quanto si puo' andare forte potendo ancora frenare in tempo; mai fermi, neanche dietro a un primo in testacoda
+	k.leash = maxf(pace_ + (sqrt(2.0 * float(p.rocket_brake) * k.specs.push * gap) if gap > 0.0 else gap), k.specs.vmax * 0.5)
+	if first.progress < k.progress: # gia' primo
+		k.leash = k.specs.vmax
 
 func roll(i: int) -> int:
 	return ItemOdds.pick(ItemOdds.weights(world, i, self), rng.randf())
