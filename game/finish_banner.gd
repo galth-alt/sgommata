@@ -5,6 +5,8 @@ extends Control
 var place := 1
 var time := 0.0
 var wait := false ## in multiplayer si aspettano gli altri
+var title := "" ## al posto di TRAGUARDO!, senza posizione
+var value := "" ## al posto del tempo
 var _t := 0.0
 
 func _ready() -> void:
@@ -29,7 +31,8 @@ func _draw() -> void:
 	var slide := (1.0 - a) * 70.0
 	var head := MenuStyle.HEAD
 	var mid := w * 0.5
-	draw_string(head, Vector2(mid - 420 - slide, y + 32), "%d°" % place, HORIZONTAL_ALIGNMENT_RIGHT, 190, 84, Color(color, a))
-	draw_string(head, Vector2(mid - 205 - slide, y + 4), "VITTORIA!" if place == 1 else "TRAGUARDO!", HORIZONTAL_ALIGNMENT_LEFT, -1, 52, Color(MenuStyle.WHITE, a))
+	if title == "":
+		draw_string(head, Vector2(mid - 420 - slide, y + 32), "%d°" % place, HORIZONTAL_ALIGNMENT_RIGHT, 190, 84, Color(color, a))
+	draw_string(head, Vector2(mid - 205 - slide, y + 4), title if title != "" else ("VITTORIA!" if place == 1 else "TRAGUARDO!"), HORIZONTAL_ALIGNMENT_LEFT, -1, 52, Color(MenuStyle.WHITE, a))
 	draw_string(MenuStyle.BOLD, Vector2(mid - 203 - slide, y + 40), "Aspetto gli altri piloti..." if wait else "Fra un attimo la classifica", HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color(MenuStyle.MUTED, a))
-	draw_string(head, Vector2(mid + 180 + slide, y + 20), Race.clock(time), HORIZONTAL_ALIGNMENT_LEFT, -1, 52, Color(MenuStyle.WHITE, a))
+	draw_string(head, Vector2(mid + 180 + slide, y + 20), value if value != "" else Race.clock(time), HORIZONTAL_ALIGNMENT_LEFT, -1, 52, Color(MenuStyle.WHITE, a))

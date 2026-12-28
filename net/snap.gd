@@ -8,13 +8,14 @@ static func write(w: RaceWorld, mine: int, ack: int, events: int) -> PackedByteA
 	var b := StreamPeerBuffer.new()
 	b.put_u32(w.tick)
 	b.put_u8(w.karts.size())
+	b.put_half(w.rules.left if w.rules else 0.0)
 	for i in w.karts.size():
 		var k := w.karts[i]
 		b.put_float(k.pos.x); b.put_float(k.pos.y); b.put_float(k.pos.z)
 		b.put_16(int(k.yaw * 10000.0)); b.put_16(int(k.vyaw * 10000.0))
 		b.put_half(k.speed); b.put_half(k.ground_vy)
 		b.put_u8(int(k.grounded) | int(k.boost > 0.0) << 1 | int(k.shield > 0.0) << 2 | int(k.slow > 0.0) << 3 | int(k.golden > 0.0) << 4 | int(k.mini > 0.0) << 5 | k.drift_level << 6)
-		b.put_u8(int(k.star > 0.0) | int(k.star > float(Catalog.phys.star_warn)) << 1 | int(k.rocket > 0.0) << 2 | int(k.cream > 0.0) << 3)
+		b.put_u8(int(k.star > 0.0) | int(k.star > float(Catalog.phys.star_warn)) << 1 | int(k.rocket > 0.0) << 2 | int(k.cream > 0.0) << 3 | int(k.out) << 4 | clampi(k.lives, 0, 3) << 5 | int(k.bomb) << 7)
 		b.put_8(k.drift_dir)
 		b.put_half(k.spin)
 		b.put_float(k.progress)
@@ -42,11 +43,12 @@ static func write(w: RaceWorld, mine: int, ack: int, events: int) -> PackedByteA
 static func read(data: PackedByteArray, n: int, boxes: int) -> Dictionary:
 	var b := StreamPeerBuffer.new()
 	b.data_array = data
-	if data.size() < 5 + n * MIN_KART + (boxes + 7) / 8 + 1:
+	if data.size() < 7 + n * MIN_KART + (boxes + 7) / 8 + 1:
 		return {}
 	var d := {"tick": b.get_u32(), "karts": [], "order": [], "things": []}
 	if b.get_u8() != n:
 		return {}
+	d.left = b.get_half()
 	for i in n:
 		var k := {"pos": Vector3(b.get_float(), b.get_float(), b.get_float()), "yaw": b.get_16() / 10000.0, "vyaw": b.get_16() / 10000.0, "speed": b.get_half(), "ground_vy": b.get_half()}
 		k.flags = b.get_u8()

@@ -22,11 +22,11 @@ func setup(r: Race) -> void:
 	right = (loc.right * Vector3(1, 0, 1)).normalized()
 	position = r.world.track.point(AT)
 	rotation.y = atan2(-fwd.x, -fwd.z)
-	for p in mini(r.world.order.size(), 3):
-		var i := r.world.order[p]
+	var top := r.winners()
+	for p in mini(top.size(), 3):
 		_block(p, r.world.karts.size() > 1)
 		var m := KartModel.new()
-		m.build(Catalog.characters[r.grid_info[i].character], Catalog.karts[r.grid_info[i].kart])
+		m.build(Catalog.characters[top[p].character], Catalog.karts[top[p].kart])
 		add_child(m)
 		m.position = Vector3(SIDE[p], TALL[p], 0)
 		m.rotation.y = [0.35, -0.12, 0.5][p]

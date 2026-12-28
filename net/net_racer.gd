@@ -6,6 +6,7 @@ const BEHIND := 6.0 ## passi di ritardo per i kart altrui
 
 var w: RaceWorld
 var mine: int
+var watch := false ## si guarda soltanto: nessun kart proprio da prevedere
 var seq := 0
 var sent: Array = [] ## [seq, comando] non ancora confermati
 var snaps: Array = []
@@ -36,6 +37,15 @@ func step(inp: KartInput, data: PackedByteArray) -> void:
 	var k := w.karts[mine]
 	var ended := k.finish_time >= 0.0
 	w.tick += 1
+	if watch:
+		var seen := Snap.read(data, w.karts.size(), w.items.boxes.size()) if not data.is_empty() else {}
+		if not seen.is_empty() and (snaps.is_empty() or seen.tick > snaps[-1].tick):
+			_keep(seen)
+			w.tick = seen.tick
+			_state(seen)
+		if not snaps.is_empty():
+			w.time = w.tick * RaceWorld.DT - RaceWorld.COUNTDOWN
+		return _others()
 	if not data.is_empty():
 		var s := Snap.read(data, w.karts.size(), w.items.boxes.size())
 		if not s.is_empty() and (snaps.is_empty() or s.tick > snaps[-1].tick):
@@ -48,10 +58,20 @@ func step(inp: KartInput, data: PackedByteArray) -> void:
 			k.step(inp, RaceWorld.DT)
 	_others()
 
-func _take(s: Dictionary, inp: KartInput) -> void:
+func _keep(s: Dictionary) -> void:
 	snaps.append(s)
 	if snaps.size() > 30:
 		snaps.pop_front()
+	for i in s.karts.size(): # cio' che decidono le regole vale subito, anche per il proprio kart
+		var bits: int = s.karts[i].powers
+		w.karts[i].out = bits >> 4 & 1 != 0
+		w.karts[i].lives = bits >> 5 & 3
+		w.karts[i].bomb = bits >> 7 & 1 != 0
+	if w.rules:
+		w.rules.left = s.left
+
+func _take(s: Dictionary, inp: KartInput) -> void:
+	_keep(s)
 	events = s.events
 	var k := w.karts[mine]
 	# confronto alla pari: prima dove saremmo arrivati da soli in questo passo, poi dove dice l'host
@@ -80,6 +100,9 @@ func _take(s: Dictionary, inp: KartInput) -> void:
 			worst = maxf(worst, jump.length())
 			jolts += int(jump.length() > 0.5)
 			taken += 1
+	_state(s)
+
+func _state(s: Dictionary) -> void:
 	for q in w.items.boxes.size():
 		w.items.boxes[q].wait = 0.0 if s.boxes[q / 8] >> (q % 8) & 1 else 1.0
 	_take_things(s)
@@ -120,7 +143,7 @@ func _others() -> void:
 		a = s
 	var f := clampf((view_tick - a.tick) / maxf(b.tick - a.tick, 1.0), 0, 1)
 	for i in w.karts.size():
-		if i == mine and w.karts[i].finish_time < 0.0:
+		if i == mine and not watch and w.karts[i].finish_time < 0.0:
 			continue
 		var k := w.karts[i]
 		var x: Dictionary = a.karts[i]

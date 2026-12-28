@@ -28,7 +28,7 @@ func play(e: int) -> void:
 		Input.vibrate_handheld(120)
 	elif e & (KartSim.Ev.TURBO | KartSim.Ev.PAD | KartSim.Ev.TRICK | KartSim.Ev.BLOCK | KartSim.Ev.SLIP):
 		Input.vibrate_handheld(35)
-	if race.me().lap > last_lap and race.me().finish_time < 0.0:
+	if not race.watch and race.me().lap > last_lap and race.me().finish_time < 0.0:
 		last_lap = race.me().lap
 		race.big.text = "ULTIMO GIRO" if last_lap == race.world.laps() - 1 else "GIRO %d" % (last_lap + 1)
 		race.flash = 1.4
@@ -88,6 +88,9 @@ func _effects(e: int) -> void:
 		race.cam_yaw = race.me().yaw
 	if e & KartSim.Ev.HOP:
 		race.sound.play("salto", 0.4)
+	if e & KartSim.Ev.GATE:
+		race.sound.play("pronto", 0.8, 1.2)
+		race.gui.gift()
 	if e & KartSim.Ev.BLOCK:
 		race.sound.play("scudo", 0.9, 1.4)
 		race.gui.flash = Color(0.5, 0.9, 1.0, 0.35)
@@ -117,7 +120,7 @@ func _effects(e: int) -> void:
 	elif race.world.time >= 0.0 and beep > 0:
 		beep = 0
 		race.sound.play("via", 0.8)
-	if k.finish_time >= 0.0 and beep == 0:
+	if k.finish_time >= 0.0 and beep == 0 and not race.watch:
 		beep = -1
 		race.sound.play("arrivo")
 		Fx.burst(race, "coriandoli", k.pos + Vector3(0, 5, 0) + KartSim.dir(k.yaw) * 6.0)

@@ -53,6 +53,21 @@ static func add(track: String, cc: String, cubes: bool, driver: String, kart: St
 	_save()
 	return at + 1
 
+## Contro il tempo: la distanza record su una pista, {} se non c'e'. Sta nello stesso file, con i metri al posto dei secondi.
+static func farthest(track: String, cc: String) -> Dictionary:
+	_load()
+	var l: Array = all.get("%s|%s|lontano" % [track, cc], [])
+	return l[0] if not l.is_empty() else {}
+
+## Torna vero se e' un record nuovo.
+static func add_far(track: String, cc: String, metres: float, driver: String, kart: String) -> bool:
+	var old := farthest(track, cc)
+	if metres <= 0.0 or (not old.is_empty() and float(old.tempo) >= metres):
+		return false
+	all["%s|%s|lontano" % [track, cc]] = [{"tempo": metres, "pilota": driver, "kart": kart, "modo": "tempo", "data": Time.get_date_string_from_system()}]
+	_save()
+	return true
+
 ## Prima su un file a parte: se il telefono si spegne a meta' i tempi vecchi restano.
 static func _save() -> void:
 	var f := FileAccess.open(PATH + ".nuovo", FileAccess.WRITE)

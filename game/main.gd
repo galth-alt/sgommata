@@ -39,6 +39,7 @@ func _ready() -> void:
 		race = Race.new()
 		add_child(race)
 		race.begin(info, net.seat(net.profile.uid), net)
+		race.onward.connect(net.launch_next)
 		race.quit_race.connect(leave_race))
 	menu()
 	Updater.passed("gioco") # il menu si apre: la versione scaricata funziona
@@ -51,6 +52,13 @@ func _unhandled_key_input(e: InputEvent) -> void:
 	if e.is_pressed() and not e.is_echo() and e is InputEventKey and e.keycode == KEY_ESCAPE and race == null and not page is MenuFlow:
 		get_viewport().set_input_as_handled()
 		back()
+
+## Cio' che si e' scelto nel menu diventa la proposta della stanza.
+func _offer() -> void:
+	for k: String in ["track", "cc", "bot_level", "laps", "mode", "arena", "cup", "picks"]:
+		net.setup[k] = Settings.v[k]
+	if not Modes.by_id(net.setup.mode).amici:
+		net.setup.mode = "gara"
 
 ## Una schermata indietro: stanza -> amici -> circuito -> kart -> pilota -> configurazione -> schermata iniziale.
 func back() -> void:
@@ -72,7 +80,7 @@ func home() -> void:
 	get_tree().change_scene_to_file("res://boot/title.tscn")
 
 func profile() -> Dictionary:
-	return {"uid": Settings.v.uid, "nome": Settings.v.nome, "character": Settings.v.character, "kart": Settings.v.kart}
+	return {"uid": Settings.v.uid, "nome": Settings.v.nome, "character": Settings.v.character, "kart": Settings.v.kart, "team": Settings.v.team}
 
 func end_race() -> void:
 	if race:
@@ -128,7 +136,6 @@ func menu(step := 0) -> void:
 	flow.name = "Menu"
 	flow.start = step
 	flow.local_multi = multi
-	flow.practice = training
 	page = flow
 	layer.add_child(flow)
 	flow.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -145,13 +152,70 @@ func menu(step := 0) -> void:
 func names_tracks() -> Array:
 	return Catalog.tracks.map(func(e: Dictionary) -> String: return "%s - %s" % [e.nome, e.tema])
 
-func driver_picks(done: Callable) -> void:
-	pick(box, "Pilota", Catalog.characters.map(func(e: Dictionary) -> String: return "%s (%s)" % [e.nome, e.classe]), Settings.v.character, func(i: int) -> void:
+func driver_picks(done: Callable, teams := false) -> void:
+	var row := pair()
+	pick(row, "Pilota", Catalog.characters.map(func(e: Dictionary) -> String: return "%s (%s)" % [e.nome, e.classe]), Settings.v.character, func(i: int) -> void:
 		Settings.put("character", i)
-		done.call())
-	pick(box, "Kart", Catalog.karts.map(func(e: Dictionary) -> String: return "%s (%s)" % [e.nome, e.categoria]), Settings.v.kart, func(i: int) -> void:
+		done.call(), 270, 120)
+	pick(row, "Kart", Catalog.karts.map(func(e: Dictionary) -> String: return e.nome), Settings.v.kart, func(i: int) -> void:
 		Settings.put("kart", i)
-		done.call())
+		done.call(), 250, 70)
+	if teams and not net.hosting: # a chi ospita sta sulla riga dei bot, per non allungare la stanza
+		_team_pick(box, 200)
+
+func _team_pick(where: Control, title_wide: int) -> void:
+	pick(where, "Squadra", Modes.TEAMS, Settings.v.team, func(i: int) -> void:
+		Settings.put("team", i)
+		net.update_profile(profile()), 170, title_wide)
+
+## Due scelte sulla stessa riga: la stanza deve stare in una schermata.
+func pair() -> HBoxContainer:
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 14)
+	box.add_child(h)
+	return h
+
+## Le scelte di chi ospita.
+func _room_picks(id: String) -> void:
+	var set_ := func(k: String) -> Callable: return func(i: int) -> void: net.update_setup(k, i)
+	var modes := Modes.LIST.filter(func(m: Dictionary) -> bool: return m.amici)
+	var row := pair()
+	pick(row, "Modalità", modes.map(func(m: Dictionary) -> String: return str(m.nome).capitalize()), modes.find(Modes.by_id(id)), func(i: int) -> void: net.update_setup("mode", modes[i].id), 270, 120)
+	var cc: Array = Catalog.phys.cc.keys()
+	pick(row, "Motore", cc.map(func(k: String) -> String: return k + "cc"), maxi(cc.find(net.setup.cc), 0), func(i: int) -> void: net.update_setup("cc", cc[i]), 210, 110)
+	row = pair()
+	var laps := int(net.setup.get("laps", 0))
+	if Modes.in_arena(id):
+		pick(row, "Arena", Catalog.arenas.map(func(a: Dictionary) -> String: return a.nome), int(net.setup.get("arena", 0)), set_.call("arena"), 270, 120)
+	elif id == "torneo":
+		pick(row, "Coppa", Modes.CUPS.map(func(c: Dictionary) -> String: return c.nome) + ["Le mie piste"], int(net.setup.get("cup", 0)), set_.call("cup"), 270, 120)
+	else:
+		pick(row, "Pista", Catalog.tracks.map(func(e: Dictionary) -> String: return e.nome), net.setup.track, set_.call("track"), 270, 120)
+	if not Modes.in_arena(id):
+		var rounds := ["Consigliati" if id == "torneo" else "Consigliati (%d)" % Modes.laps_of(id, Catalog.tracks[net.setup.track], 0)]
+		for i in RaceWorld.MAX_LAPS:
+			rounds.append("1 giro" if i == 0 else "%d giri" % (i + 1))
+		pick(row, "Giri", rounds, laps, set_.call("laps"), 250, 70)
+	var levels: Array = ["No, solo amici"] + Catalog.phys.bot_levels.map(func(l: Dictionary) -> String: return "Fino a %d kart, livello %s" % [Modes.field(id), str(l.nome).to_lower()])
+	row = pair()
+	pick(row, "Bot", levels, int(net.setup.bot_level) + 1 if net.setup.bots else 0, func(i: int) -> void:
+		net.setup.bot_level = maxi(i - 1, 0)
+		net.update_setup("bots", i > 0), 370 if id == "squadre" else 540, 120)
+	if id == "squadre":
+		_team_pick(row, 100)
+
+## Cosa si corre, per chi non ospita.
+func _plan_text(id: String) -> String:
+	var course: Dictionary = Catalog.tracks[clampi(int(net.setup.track), 0, Catalog.tracks.size() - 1)]
+	var where: String = course.nome
+	if Modes.in_arena(id):
+		where = Catalog.arenas[clampi(int(net.setup.arena), 0, Catalog.arenas.size() - 1)].nome
+	elif id == "torneo":
+		where = Modes.CUPS[int(net.setup.cup)].nome if int(net.setup.cup) < Modes.CUPS.size() else "piste scelte da chi ospita"
+	var out := "%s: %s, %scc" % [str(Modes.by_id(id).nome).capitalize(), where, net.setup.cc]
+	if not Modes.in_arena(id):
+		out += ", giri: %s" % ("consigliati" if id == "torneo" and int(net.setup.laps) == 0 else str(Modes.laps_of(id, course, int(net.setup.laps))))
+	return out + ", bot: " + (str(Catalog.phys.bot_levels[clampi(int(net.setup.get("bot_level", 1)), 0, 3)].nome).to_lower() if net.setup.bots else "no")
 
 # ---------- amici ----------
 var list: VBoxContainer
@@ -170,17 +234,11 @@ func friends() -> void:
 	n.text_changed.connect(func(s: String) -> void: Settings.put("nome", s))
 	box.add_child(n)
 	button("CREA UNA STANZA", func() -> void:
-		net.setup.track = int(Settings.v.track)
-		net.setup.cc = str(Settings.v.cc)
-		net.setup.bot_level = int(Settings.v.bot_level)
-		net.setup.laps = int(Settings.v.laps)
+		_offer()
 		if net.host(profile()): room())
 	if net.far_url != "":
 		button("CREA UNA STANZA ONLINE", func() -> void:
-			net.setup.track = int(Settings.v.track)
-			net.setup.cc = str(Settings.v.cc)
-			net.setup.bot_level = int(Settings.v.bot_level)
-			net.setup.laps = int(Settings.v.laps)
+			_offer()
 			var prof := profile()
 			screen("Attesa")
 			text("Apro la stanza online...")
@@ -289,27 +347,13 @@ func room() -> void:
 		clock.autostart = true
 		clock.timeout.connect(func() -> void: state.text = net.far_state())
 		state.add_child(clock)
-	driver_picks(func() -> void: net.update_profile(profile()))
-	var course: Dictionary = Catalog.tracks[clampi(net.setup.track, 0, Catalog.tracks.size() - 1)]
-	var laps := int(net.setup.get("laps", 0))
+	var id: String = Modes.by_id(str(net.setup.get("mode", "gara"))).id
+	driver_picks(func() -> void: net.update_profile(profile()), id == "squadre")
 	if net.hosting:
-		pick(box, "Pista", names_tracks(), net.setup.track, func(i: int) -> void: net.update_setup("track", i))
-		var cc: Array = Catalog.phys.cc.keys()
-		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", 12)
-		box.add_child(row)
-		pick(row, "Cilindrata", cc.map(func(k: String) -> String: return k + "cc"), maxi(cc.find(net.setup.cc), 0), func(i: int) -> void: net.update_setup("cc", cc[i]), 160)
-		var rounds := ["Consigliati (%d)" % int(course.laps)]
-		for i in RaceWorld.MAX_LAPS:
-			rounds.append("1 giro" if i == 0 else "%d giri" % (i + 1))
-		pick(row, "Giri", rounds, laps, func(i: int) -> void: net.update_setup("laps", i), 290, 70)
-		var levels: Array = ["No, solo amici"] + Catalog.phys.bot_levels.map(func(l: Dictionary) -> String: return "Fino a 8 kart, livello " + str(l.nome).to_lower())
-		pick(box, "Bot", levels, int(net.setup.bot_level) + 1 if net.setup.bots else 0, func(i: int) -> void:
-			net.setup.bot_level = maxi(i - 1, 0)
-			net.update_setup("bots", i > 0))
+		_room_picks(id)
 		button("VIA!", net.launch)
 	else:
-		text("%s, giri: %d, %scc, bot: %s" % [course.nome, RaceWorld.laps_for(course, laps), net.setup.cc, str(Catalog.phys.bot_levels[clampi(int(net.setup.get("bot_level", 1)), 0, 3)].nome).to_lower() if net.setup.bots else "no"])
+		text(_plan_text(id))
 	var g := GridContainer.new()
 	g.columns = 4
 	for i in Net.PHRASES.size():
@@ -353,6 +397,18 @@ func pick(v: Control, title: String, names: Array, now: int, f: Callable, wide :
 	h.add_child(o)
 	v.add_child(h)
 
+## La tappa seguente di torneo o eliminazione, da soli.
+func go_on() -> void:
+	var more := Modes.next(race.info, race.world.order)
+	end_race()
+	if more.is_empty():
+		menu()
+		return
+	race = Race.new()
+	add_child(race)
+	race.begin(more, Modes.seat(more, "io"))
+	_listen()
+
 func go() -> void:
 	clear()
 	race = Race.new()
@@ -360,7 +416,11 @@ func go() -> void:
 	if training:
 		race.practice(Settings.v)
 	else:
-		race.start(Settings.v)
+		race.play(Settings.v)
+	_listen()
+
+func _listen() -> void:
+	race.onward.connect(go_on)
 	race.again.connect(func() -> void:
 		end_race()
 		go())

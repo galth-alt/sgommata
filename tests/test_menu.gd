@@ -45,7 +45,7 @@ func chosen(list: Array) -> Array:
 func run() -> void:
 	await process_frame
 	root.size = Vector2i(2340, 1080)
-	Settings.put("character", 0); Settings.put("kart", 0); Settings.put("track", 0); Settings.put("cc", "100"); Settings.put("standings", true); Settings.put("laps", 0)
+	Settings.put("character", 0); Settings.put("kart", 0); Settings.put("track", 0); Settings.put("cc", "100"); Settings.put("standings", true); Settings.put("laps", 0); Settings.put("mode", "gara")
 	main = load("res://game/main.tscn").instantiate()
 	root.add_child(main)
 	await frames()
@@ -137,10 +137,10 @@ func run() -> void:
 	check(main.race == null and main.page is MenuFlow and [Settings.v.character, Settings.v.kart, Settings.v.track, Settings.v.cc] == [5, 7, 3, "150"], "uscendo si torna al menu con le stesse scelte")
 
 	print("== allenamento")
-	check(not by_text("Cubi dei potenziamenti"), "la scelta dei cubi compare solo in allenamento")
-	await tap(find("ModeTraining"))
+	check(not by_text("Cubi"), "la scelta dei cubi compare solo in allenamento")
+	await tap(find("Mode_allenamento"))
 	var cubes_were: bool = Settings.v.train_cubes
-	await tap(by_text("Cubi dei potenziamenti"))
+	await tap(by_text("Cubi"))
 	check(Settings.v.train_cubes != cubes_were and Rect2(Vector2.ZERO, root.get_visible_rect().size).encloses(find("Next").get_global_rect()), "cubi scelti con un tocco, tutto dentro lo schermo")
 	Settings.put("train_cubes", false)
 	for i in 3:

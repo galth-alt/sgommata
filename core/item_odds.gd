@@ -16,6 +16,11 @@ static func need(w: RaceWorld, i: int) -> float:
 	return clampf(f, 0.0, minf(place + 0.35, 1.0)) # il secondo lontano non pesca come l'ultimo
 
 static func weights(w: RaceWorld, i: int, sys: ItemSystem) -> PackedFloat32Array:
+	if not w.only.is_empty(): # arene e gare a sorpresa: solo certi oggetti
+		var few := PackedFloat32Array()
+		for it: Dictionary in Catalog.items:
+			few.append(float(w.only.get(it.id, 0.0)))
+		return few
 	if w.endless: # allenamento: nessun avversario, servono solo gli oggetti che fanno andare piu' forte
 		var alone := PackedFloat32Array()
 		for it: Dictionary in Catalog.items:

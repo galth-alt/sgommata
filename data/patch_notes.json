@@ -1,5 +1,20 @@
 [
  {
+  "versione": "0.13.0",
+  "data": "2026-12-28",
+  "titolo": "Otto modi nuovi di giocare",
+  "novita": [
+   "TORNEO: quattro gare a punti, con tre coppe pronte o le piste che scegli tu",
+   "ELIMINAZIONE: si parte in 20, a ogni gara escono gli ultimi 5 e si cambia mappa, fino alla finale a 5. Chi è fuori può guardare",
+   "SQUADRE: Rossi contro Blu, 4 contro 4. Gli oggetti non colpiscono i compagni",
+   "BATTAGLIA e BOMBA: tre palloncini da difendere, o una bomba da passare prima che scoppi, in tre arene nuove",
+   "A SORPRESA: la regola si scopre al semaforo. CONTRO IL TEMPO: ogni arco regala secondi, vai più lontano che puoi",
+   "In ALLENAMENTO corri contro il fantasma del tuo giro migliore",
+   "Con gli amici si giocano tutte, tranne Contro il tempo e Allenamento",
+   "Per giocare insieme dovete avere tutti la 0.13.0"
+  ]
+ },
+ {
   "versione": "0.12.0",
   "data": "2026-12-28",
   "titolo": "Allenamento, record e podio",

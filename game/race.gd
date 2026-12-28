@@ -4,11 +4,19 @@ extends Node3D
 
 signal quit_race
 signal again ## rifare la stessa gara
+signal onward ## tappa seguente di torneo o eliminazione
 
 var world: RaceWorld
 var net: Net
 var racer: NetRacer ## solo se la gara e ospitata da un altro telefono
-var mine := 0
+var mine := 0 ## il kart che si segue: il proprio, o un altro quando si guarda soltanto
+var own := 0 ## il proprio posto in griglia; -1 = non si corre
+var watch := false ## eliminato: si guarda
+var info := {} ## la tappa in corso (core/modes.gd)
+var mode := "gara"
+var bar: WatchBar
+var ghost: Ghost
+var badges: Array[KartBadge] = []
 var grid_info: Array = []
 var remote: Array[KartInput] = []
 var heard: Array[int] = [] ## eventi da spedire a ogni giocatore
@@ -51,7 +59,15 @@ var edge := Vector3.ZERO ## ultimo posto della camera prima di una caduta
 
 ## Allenamento: nessun rivale, giri liberi, cubi a scelta.
 func practice(opt: Dictionary) -> void:
-	begin({"track": opt.track, "cc": opt.cc, "grid": [{"uid": "io", "nome": "", "character": opt.character, "kart": opt.kart}], "seed": randi(), "training": true, "cubes": opt.train_cubes}, 0)
+	begin({"mode": "allenamento", "ghost": opt.get("ghost", true), "track": opt.track, "cc": opt.cc, "grid": [{"uid": "io", "nome": "", "character": opt.character, "kart": opt.kart}], "seed": randi(), "training": true, "cubes": opt.train_cubes}, 0)
+
+## Una partita di qualunque modalita', da soli contro i bot.
+func play(opt: Dictionary, sd := randi()) -> void:
+	Catalog.ensure()
+	var setup := Modes.plan(opt, [{"uid": "io", "nome": "", "character": opt.character, "kart": opt.kart, "team": opt.get("team", 0)}], sd)
+	if setup.mode == "tempo": # si corre da soli
+		setup.grid = setup.grid.filter(func(g: Dictionary) -> bool: return g.uid == "io")
+	begin(setup, Modes.seat(setup, "io"))
 
 ## Gara da soli contro i bot.
 func start(opt: Dictionary, rivals := 7) -> void:
@@ -67,8 +83,12 @@ func start(opt: Dictionary, rivals := 7) -> void:
 func begin(setup: Dictionary, n: int, link: Net = null) -> void:
 	Catalog.ensure()
 	net = link
-	mine = n
-	world = RaceWorld.new(Catalog.tracks[clampi(setup.track, 0, Catalog.tracks.size() - 1)], setup.seed)
+	info = setup
+	mode = setup.get("mode", "gara")
+	own = n
+	watch = n < 0
+	mine = maxi(n, 0)
+	world = RaceWorld.new(Modes.course(setup), setup.seed)
 	grid_info = setup.grid
 	cc = str(setup.cc)
 	local = link == null
@@ -80,32 +100,48 @@ func begin(setup: Dictionary, n: int, link: Net = null) -> void:
 		world.items.on = false
 		world.items.boxes.clear()
 	add_child(track_view)
-	var robots := grid_info.filter(func(g: Dictionary) -> bool: return g.uid == "").size()
+	var robots: int = setup.get("bots", grid_info.filter(func(g: Dictionary) -> bool: return g.uid == "").size())
 	for i in grid_info.size():
 		var ch: Dictionary = Catalog.characters[grid_info[i].character]
 		var ka: Dictionary = Catalog.karts[grid_info[i].kart]
 		world.add_kart(ch, ka, setup.cc)
 		var d := BotDriver.new()
 		if grid_info[i].uid == "":
-			d.set_level(int(setup.get("bot_level", 1)), i, robots)
+			d.set_level(int(setup.get("bot_level", 1)), int(grid_info[i].get("forza", i)), robots)
 			world.karts[i].specs.vmax *= maxf(d.pace, 1.0)
 		d.lane = [-2.5, 2.5, 0.0, -3.5, 3.5, 1.0, -1.0, 0.0][i % 8]
 		drivers.append(d)
 		var v := KartView.new()
 		add_child(v)
 		v.setup(world.karts[i], ch, ka)
-		if net and i != mine and grid_info[i].uid != "":
+		if net and i != own and grid_info[i].uid != "":
 			v.label(grid_info[i].nome)
 		views.append(v)
 		remote.append(KartInput.new())
 		heard.append(0)
+	Modes.rule(world, setup)
+	cubes = cubes and world.items.on
+	if world.rules or not world.teams.is_empty():
+		for i in views.size():
+			views[i].push() # le regole possono avere spostato i kart
+			views[i].push()
+			badges.append(KartBadge.new())
+			views[i].add_child(badges[i])
+			badges[i].setup(views[i], world.teams[i] if not world.teams.is_empty() else -1)
 	if net:
 		if not net.hosting:
 			racer = NetRacer.new(world, mine)
+			racer.watch = watch
 		net.race_over.connect(show_results)
 		net.said.connect(_said)
 		net.loaded()
 	track_view.build(world)
+	if training and setup.get("ghost", false):
+		ghost = Ghost.new()
+		add_child(ghost)
+		ghost.setup(world.track.data.id, cc, cubes)
+	if mode == "tempo":
+		add_child(Gates.build(world.track))
 	res_max = [0.6, 0.8, 1.0][clampi(Settings.v.quality, 0, 2)]
 	res = res_max
 	get_viewport().scaling_3d_scale = res
@@ -142,6 +178,8 @@ func begin(setup: Dictionary, n: int, link: Net = null) -> void:
 		l.add_theme_constant_override("outline_size", 12)
 		l.add_theme_color_override("font_outline_color", Color("0b1430"))
 		hud.add_child(l)
+	if watch:
+		_spectate()
 
 func me() -> KartSim:
 	return world.karts[mine]
@@ -154,11 +192,11 @@ func _physics_process(dt: float) -> void:
 	if world == null or results or (pause_box != null and net == null):
 		return
 	touch.countdown = world.time < -RaceWorld.DT * 1.5
-	var human := me().finish_time < 0.0
+	var human := not watch and me().finish_time < 0.0
 	var inp := touch.sample(dt) if human else KartInput.new()
 	if pause_box:
 		inp.item = false
-	if human and Settings.v.assist and world.time > 0.0:
+	if human and Settings.v.assist and world.time > 0.0 and not world.arena():
 		var raw := inp # la correzione non deve muovere i comandi disegnati
 		inp = KartInput.new()
 		inp.unpack(raw.pack())
@@ -166,7 +204,8 @@ func _physics_process(dt: float) -> void:
 	if human and pilot.is_valid():
 		inp = pilot.call()
 	if racer:
-		net.send_inputs(racer.seq + 1, racer.own_input(inp))
+		if not watch:
+			net.send_inputs(racer.seq + 1, racer.own_input(inp))
 		racer.step(inp, net.last_snap)
 		net.last_snap = PackedByteArray()
 		views[mine].offset = racer.shift
@@ -178,7 +217,7 @@ func _physics_process(dt: float) -> void:
 		var ins := []
 		for i in world.karts.size():
 			var id := 0
-			if net and i != mine and world.karts[i].finish_time < 0.0:
+			if net and (i != mine or watch) and world.karts[i].finish_time < 0.0:
 				id = net.driver_of(i)
 			if i == mine and human:
 				ins.append(inp)
@@ -190,12 +229,17 @@ func _physics_process(dt: float) -> void:
 		world.step(ins)
 		if net:
 			_broadcast()
-		effects.play(me().events)
-		if local and me().events & KartSim.Ev.LAP:
+		effects.play(me().events if not watch else 0)
+		if ghost and world.time >= 0.0:
+			ghost.record(me())
+		if local and not watch and me().events & KartSim.Ev.LAP:
 			_lap_done()
 		_check_end(dt)
+	if not watch and me().out:
+		_spectate()
 	for v in views:
 		v.push()
+	_show_badges()
 	var k := me()
 	touch.item = int(world.tick / 5) % Catalog.items.size() if k.roulette > 0.0 else k.item
 	touch.charge = k.charge() if k.drift_dir != 0 else 0.0
@@ -214,6 +258,10 @@ func best_lap(i := mine) -> float:
 
 func _lap_done() -> void:
 	var t := laps_done()[-1]
+	if ghost:
+		ghost.lap(t, Catalog.characters[grid_info[mine].character].id, Catalog.karts[grid_info[mine].kart].id)
+	if info.get("twist", "") != "": # le regole a sorpresa non fanno testo
+		return
 	var place := Records.add(world.track.data.id, cc, cubes, Catalog.characters[grid_info[mine].character].id, Catalog.karts[grid_info[mine].kart].id, t, "allenamento" if training else "gara")
 	record = record or place == 1
 	if training:
@@ -252,37 +300,124 @@ func _broadcast() -> void:
 	if world.tick % 2:
 		return
 	for i in heard.size():
-		var id := net.driver_of(i) if i != mine else 0
+		var id := net.driver_of(i) if i != mine or watch else 0
 		if id > 1:
 			net.send_snap(id, Snap.write(world, i, net.ack_of(id), heard[i]))
 		heard[i] = 0
+	for id: int in net.players: # chi e' stato eliminato in una tappa precedente guarda
+		if id > 1 and net.watching(net.players[id].uid):
+			net.send_snap(id, Snap.write(world, 0, 0, 0))
 
-## Fine gara: tutti i giocatori arrivati, oppure 30 s dopo il primo.
-func _check_end(dt: float) -> void:
+## Fra quanto finisce la gara, vista la situazione; -1 = non ancora.
+func _ending() -> float:
 	var people := 0
 	var left := 0
+	var home := 0
 	for i in world.karts.size():
-		if i == mine or (net and net.driver_of(i) > 0):
+		home += int(world.karts[i].finish_time >= 0.0)
+		if (i == mine and not watch) or (net and net.driver_of(i) > 0):
 			people += 1
 			left += int(world.karts[i].finish_time < 0.0)
+	if world.arena():
+		return 3.0 if world.rules.over else -1.0
+	var safe := int(info.get("serie", {}).get("salvi", 0))
+	if safe > 0: # eliminazione: appena il numero giusto e' salvo, gli altri sono fuori
+		if home >= safe:
+			return 2.5
+		if people > 0 and left == 0: # i giocatori sono gia' arrivati: non aspettano tutti i bot
+			return 6.0
+		return 45.0 if home > 0 else -1.0
+	if people == 0:
+		return 8.0 if home > 0 else -1.0
 	if left == people:
+		return -1.0
+	return 3.5 if left == 0 else 30.0
+
+## Fine gara: tutti i giocatori arrivati, oppure 30 s dopo il primo. Le modalita' hanno le loro regole.
+func _check_end(dt: float) -> void:
+	var soon := _ending()
+	if soon < 0.0:
 		return
-	if end_wait < 0.0:
-		end_wait = 30.0
-	end_wait -= dt
-	if left == 0:
-		end_wait = minf(end_wait, 3.5)
+	end_wait = (minf(end_wait, soon) if end_wait >= 0.0 else soon) - dt
 	if end_wait <= 0.0:
-		if net:
-			net.finish_race()
+		close_race()
+
+func close_race() -> void:
+	if net:
+		net.finish_race(world.order)
+	else:
+		show_results()
+
+## Fuori: via i comandi, si seguono gli altri.
+func _spectate() -> void:
+	var first := not watch
+	watch = true
+	if racer:
+		racer.watch = true
+		views[mine].offset = Vector3.ZERO
+	touch.clear()
+	touch.hide()
+	splat.hide()
+	if first:
+		big.text = "SEI FUORI!"
+		flash = 2.0
+		sound.play("tuono", 0.5)
+	bar = WatchBar.new()
+	hud.add_child(bar)
+	bar.change.connect(follow)
+	bar.leave.connect(func() -> void:
+		if _alone():
+			close_race()
 		else:
-			show_results()
+			quit_race.emit())
+	follow()
+
+## Nessun giocatore vero in pista: chi decide la gara puo' chiuderla.
+func _alone() -> bool:
+	if racer:
+		return false
+	for i in world.karts.size():
+		if net and net.driver_of(i) > 0 and not world.karts[i].out and world.karts[i].finish_time < 0.0:
+			return false
+	return true
+
+## Segue il prossimo ancora in gara, secondo la classifica.
+func follow() -> void:
+	var at := world.order.find(mine)
+	for q in range(1, world.order.size() + 1):
+		var i := world.order[(at + q) % world.order.size()]
+		if not world.karts[i].out and world.karts[i].finish_time < 0.0:
+			mine = i
+			break
+	cam_yaw = me().yaw
+
+func _show_badges() -> void:
+	for i in badges.size():
+		var k := world.karts[i]
+		var popped := badges[i].tick(RaceWorld.DT, world.rules.left if world.rules else 0.0)
+		if views[i].visible and (popped or k.out):
+			Fx.burst(self, "fuochi" if k.out else "cubo", k.pos + Vector3(0, 1.8, 0))
+			sound.play("fuochi" if k.out else "cubo", clampf(1.0 - k.pos.distance_to(me().pos) / 80.0, 0.15, 1.0))
+		views[i].visible = not k.out
+
+## Chi sale sul podio: i primi di questa gara o, alla fine di un torneo, della classifica generale.
+func winners() -> Array:
+	if mode == "torneo" and Modes.last_leg(info):
+		return Modes.table(info, world.order).map(func(r: Dictionary) -> Dictionary: return r.g)
+	return world.order.map(func(i: int) -> Dictionary: return grid_info[i])
 
 func show_results() -> void:
 	if results:
 		return
+	if net and net.result.size() == world.order.size(): # l'ordine ufficiale e' quello di chi ospita
+		world.order.assign(net.result)
 	if pause_box:
 		toggle_pause()
+	if bar:
+		bar.queue_free()
+		bar = null
+	if ghost:
+		ghost.hide()
 	for c: CanvasItem in [touch, gui, splat, chat, big]:
 		c.hide()
 	if banner:
@@ -293,6 +428,8 @@ func show_results() -> void:
 	sound.drive(0.0, 0.0, 1.0, false, false)
 	sound.power("")
 	get_viewport().scaling_3d_scale = res_max
+	if mode == "tempo":
+		record = Records.add_far(world.track.data.id, cc, world.rules.distance(), Catalog.characters[grid_info[0].character].id, Catalog.karts[grid_info[0].kart].id)
 	podium = Podium.new()
 	add_child(podium)
 	podium.setup(self)
@@ -301,6 +438,7 @@ func show_results() -> void:
 	results.setup(self)
 	results.leave.connect(func() -> void: quit_race.emit())
 	results.again.connect(func() -> void: again.emit())
+	results.onward.connect(func() -> void: onward.emit())
 
 func _said(who: String, text: String) -> void:
 	chat.text = "%s: %s" % [who, text]
@@ -323,6 +461,14 @@ func _process(dt: float) -> void:
 		v.draw_at(f, dt)
 	track_view.update(world.time)
 	track_view.update_items(things(), world.time, dt)
+	if ghost:
+		var turned: PackedFloat32Array = world.marks[mine]
+		ghost.show_at(world.time - (turned[-1] if not turned.is_empty() else 0.0), views[mine].position)
+	if watch and bar:
+		if (me().out or me().finish_time >= 0.0) and flash <= 0.0:
+			follow()
+		bar.who.text = "Guardi  %s" % (str(grid_info[mine].nome) if str(grid_info[mine].nome) != "" else "Pilota")
+		bar.out.text = "VAI AI RISULTATI" if _alone() else "ESCI"
 	splat.tick(dt, me().cream)
 	_adapt(dt)
 	chat_t -= dt
@@ -342,7 +488,7 @@ func _process(dt: float) -> void:
 	else:
 		cam.position = t.origin + back * 5.6 + Vector3(0, 2.9, 0)
 		edge = cam.position
-		if k.finish_time >= 0.0 and banner:
+		if k.finish_time >= 0.0 and banner and not watch:
 			_parade(t.origin, dt)
 		elif touch.looking():
 			_look_back(t.origin, -back)
@@ -356,7 +502,7 @@ func _process(dt: float) -> void:
 	flash = maxf(flash - dt, 0.0)
 	var pos := world.order.find(mine) + 1
 	gui.tick(dt, pos, k.boost > 0.0 or k.mini > 0.0 or k.rocket > 0.0, k.slip_progress())
-	sound.drive(dt, k.speed, k.specs.vmax, k.drift_dir != 0 and k.grounded, k.finish_time < 0.0 and world.time > -3.5)
+	sound.drive(dt, k.speed, k.specs.vmax, k.drift_dir != 0 and k.grounded, k.finish_time < 0.0 and not k.out and world.time > -3.5)
 	if net and net.lost_time >= 0.0:
 		big.text = "RICOLLEGAMENTO..."
 	elif net and (not net.all_ready() and waited < 10.0 and world.tick == 0 if racer == null else racer.snaps.is_empty()):
@@ -365,10 +511,10 @@ func _process(dt: float) -> void:
 		big.text = "" # il conto lo fa il semaforo
 	elif world.time < 0.9:
 		big.text = "VIA!"
-	elif k.finish_time >= 0.0:
+	elif k.finish_time >= 0.0 and not watch:
 		big.text = ""
 		_finish(pos)
-	elif k.speed > 3.0 and KartSim.dir(k.vyaw).dot(k.loc.tan) < -0.4:
+	elif k.speed > 3.0 and not watch and not world.arena() and KartSim.dir(k.vyaw).dot(k.loc.tan) < -0.4:
 		big.text = "CONTROMANO"
 	elif flash <= 0.0:
 		big.text = ""
@@ -386,6 +532,9 @@ func _finish(pos: int) -> void:
 		hud.move_child(banner, 0)
 	banner.place = pos
 	banner.time = me().finish_time
+	if mode == "tempo":
+		banner.title = "TEMPO SCADUTO"
+		banner.value = "%d m" % int(world.rules.distance())
 
 ## La telecamera gira attorno al kart arrivato, senza uscire dai bordi.
 func _parade(at: Vector3, dt: float) -> void:
@@ -421,7 +570,7 @@ func toggle_pause() -> void:
 	if pause_box:
 		pause_box.queue_free()
 		pause_box = null
-		touch.visible = banner == null
+		touch.visible = banner == null and not watch
 		return
 	touch.clear()
 	touch.hide()

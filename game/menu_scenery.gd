@@ -26,10 +26,10 @@ func _ready() -> void:
 	resized.connect(func() -> void:
 		if world: vp.render_target_update_mode = SubViewport.UPDATE_ONCE)
 
-func set_course(i: int) -> void:
+func set_course(i: int, data: Dictionary) -> void:
 	serial += 1
 	course = i; sector = 0
-	call_deferred("_build", serial, i)
+	call_deferred("_build", serial, data)
 
 func _release() -> void:
 	if is_instance_valid(view):
@@ -40,10 +40,10 @@ func _release() -> void:
 		world.free_refs()
 		world = null
 
-func _build(token: int, i: int) -> void:
+func _build(token: int, data: Dictionary) -> void:
 	if not is_inside_tree() or token != serial: return
 	_release()
-	world = RaceWorld.new(Catalog.tracks[i], 12345)
+	world = RaceWorld.new(data, 12345)
 	view = TrackView.new()
 	vp.add_child(view)
 	var q: int = Settings.v.quality

@@ -27,7 +27,7 @@ func _init(w: RaceWorld, sd: int) -> void:
 	rng.seed = sd
 	for at: float in w.track.data.item_rows:
 		for l: float in [-0.66, -0.22, 0.22, 0.66]:
-			boxes.append({"pos": w.track.point(at * w.track.length, l * w.track.main.half), "wait": 0.0})
+			boxes.append({"pos": w.track.point(at * w.track.length, l * w.track.main.half), "wait": 0.0, "s": at * w.track.length, "lat": l * w.track.main.half})
 
 func step(inputs: Array, dt: float) -> void:
 	if not on:
@@ -150,6 +150,7 @@ func _usa_lucente(i: int, _kind: int, it: Dictionary, _back: bool) -> void:
 
 func _usa_rallenta(i: int, _kind: int, it: Dictionary, _back: bool) -> void:
 	for k in _ahead(i):
+		k.struck = i
 		k.strike(it.durata)
 
 func _usa_torta(i: int, _kind: int, it: Dictionary, _back: bool) -> void:
@@ -183,16 +184,37 @@ func _usa_caccia(i: int, kind: int, it: Dictionary, _back: bool) -> void:
 func _shoot(i: int, kind: int, it: Dictionary, way: float) -> void:
 	var k := world.karts[i]
 	var d := KartSim.dir(k.yaw) * way
-	var r := world.order.find(i)
-	_add(kind, i, k.pos + d * 2.4, {"dir": d, "loc": _loc(k), "target": world.order[r - 1] if r > 0 else -1, "ttl": it.durata, "arm": 0.3})
+	_add(kind, i, k.pos + d * 2.4, {"dir": d, "loc": _loc(k), "target": _prey(i), "ttl": it.durata, "arm": 0.3})
 
-## I concorrenti ancora in gara davanti a i.
+## Chi punta il Calabrone: in gara il primo avversario davanti, in un'arena il kart piu' vicino, meglio se di fronte.
+func _prey(i: int) -> int:
+	if world.arena():
+		var k := world.karts[i]
+		var best := -1
+		var bd := INF
+		for j in world.karts.size():
+			var o := world.karts[j]
+			if j != i and not o.lost():
+				var to := o.pos - k.pos
+				var d := to.length() * (1.0 if to.dot(KartSim.dir(k.yaw)) > 0.0 else 2.5)
+				if d < bd:
+					bd = d
+					best = j
+		return best
+	for r in range(world.order.find(i) - 1, -1, -1):
+		if not world.mates(i, world.order[r]):
+			return world.order[r]
+	return -1
+
+## Gli avversari ancora in gara davanti a i; in un'arena, tutti gli altri.
 func _ahead(i: int) -> Array[KartSim]:
 	var out: Array[KartSim] = []
 	for j: int in world.order:
 		if j == i:
+			if world.arena():
+				continue
 			break
-		if world.karts[j].finish_time < 0.0:
+		if world.karts[j].finish_time < 0.0 and not world.karts[j].out and not world.mates(i, j):
 			out.append(world.karts[j])
 	return out
 
@@ -228,8 +250,11 @@ func _thing(t: Dictionary, dt: float) -> bool:
 	for j in world.karts.size():
 		if j == t.owner and (t.arm > 0.0 or it.uso == "inseguitore"): # il calabrone non punge mai chi l'ha liberato
 			continue
+		if world.mates(t.owner, j):
+			continue
 		var k := world.karts[j]
 		if not k.lost() and absf(k.pos.x - from.x) < 6.0 and absf(k.pos.z - from.z) < 6.0 and ItemHit.kart(k, _was[j], from, t.pos, it.raggio, it.alto):
+			k.struck = t.owner
 			k.hit()
 			return false
 	if it.uso != "trappola":
@@ -275,6 +300,8 @@ func _muovi_inseguitore(t: Dictionary, it: Dictionary, dt: float) -> bool:
 	var aim: Vector3
 	if tg and not tg.lost() and tg.pos.distance_to(t.pos) < 22.0 and absf(tg.pos.y - (t.pos as Vector3).y) < 5.0:
 		aim = tg.pos
+	elif tg and world.arena():
+		aim = ArenaRules.toward(world.track, loc, tg.loc, tg.pos)
 	elif loc.branch >= 0:
 		var st := world.track.branches[loc.branch]
 		aim = st.pts[mini(loc.i + 6, st.n - 1)] + st.tan[st.n - 1] * (6.0 if loc.i + 6 >= st.n else 0.0)
@@ -302,7 +329,7 @@ func _run(t: Dictionary, it: Dictionary, dt: float) -> bool:
 func _muovi_caccia(t: Dictionary, it: Dictionary, dt: float) -> bool:
 	var first := -1
 	for j: int in world.order:
-		if world.karts[j].finish_time < 0.0:
+		if world.karts[j].finish_time < 0.0 and not world.mates(t.owner, j):
 			first = j
 			break
 	match int(t.fase):
@@ -342,7 +369,10 @@ func _muovi_caccia(t: Dictionary, it: Dictionary, dt: float) -> bool:
 			t.pos = (t.from as Vector3).lerp(t.goal, f)
 			t.pos.y = lerpf(t.from.y, t.goal.y, f * f)
 			if t.t >= 1.0:
-				for k in world.karts:
+				for q in world.karts.size():
+					var k := world.karts[q]
+					if world.mates(t.owner, q):
+						continue
 					var d: Vector3 = k.pos - t.goal
 					if not k.lost() and absf(d.y) < 3.0 and Vector2(d.x, d.z).length() < float(it.scoppio):
 						k.hit(it.danno)

@@ -2,7 +2,7 @@ class_name KartSim
 extends RefCounted
 ## Fisica arcade di un kart: deterministica e senza nodi. La usano host, client (predizione), bot e test.
 
-enum Ev { HOP = 1, DRIFT = 2, LEVEL = 4, TURBO = 8, WALL = 16, SPIN = 32, PAD = 64, TRICK = 128, LAND = 256, SLIP = 512, LAP = 1024, FINISH = 2048, STALL = 4096, RESPAWN = 8192, ITEM = 16384, BLOCK = 32768, FALL = 65536, CREAM = 131072 }
+enum Ev { HOP = 1, DRIFT = 2, LEVEL = 4, TURBO = 8, WALL = 16, SPIN = 32, PAD = 64, TRICK = 128, LAND = 256, SLIP = 512, LAP = 1024, FINISH = 2048, STALL = 4096, RESPAWN = 8192, ITEM = 16384, BLOCK = 32768, FALL = 65536, CREAM = 131072, GATE = 262144 }
 
 var specs: KartSpecs
 var track: TrackPath
@@ -42,6 +42,10 @@ var handoff := 0.0 ## dopo la Gazzosa: il controllo torna a chi guida un po' all
 var held_item := false
 var fall := 0.0 ## secondi che restano di caduta nel vuoto (solo piste sospese)
 var back := 0.0 ## secondi che restano di discesa con le lanterne
+var out := false ## eliminato (arene): non corre e non si tocca piu'
+var lives := 0 ## palloncini rimasti (Battaglia)
+var bomb := false ## ha la bomba (Bomba): va un po' piu' forte, o non prenderebbe nessuno
+var struck := -1 ## di chi era l'oggetto che l'ha appena colpito; lo azzera chi lo legge
 var progress := 0.0 ## metri percorsi validi; negativo prima del via
 var best_cp := 0
 var lap := 0
@@ -70,9 +74,9 @@ func respawn() -> void:
 	invuln = 1.5
 	events |= Ev.RESPAWN
 
-## Fuori gioco: sta cadendo o sta tornando in pista.
+## Fuori gioco: sta cadendo, sta tornando in pista o e' stato eliminato.
 func lost() -> bool:
-	return fall > 0.0 or back > 0.0
+	return out or fall > 0.0 or back > 0.0
 
 func _drop() -> void:
 	fall = Catalog.phys.fall_time
@@ -212,6 +216,8 @@ func _end_drift(reward: bool, abrupt := false) -> void:
 		drift_amt = 0.0
 
 func step(inp: KartInput, dt: float) -> void:
+	if out:
+		return
 	var p := Catalog.phys
 	boost = maxf(boost - dt, 0.0)
 	mini = maxf(mini - dt, 0.0)
@@ -251,7 +257,7 @@ func step(inp: KartInput, dt: float) -> void:
 	# --- motore ---
 	var k := float(surf.speed)
 	k += (1.0 - k) * (1.0 if star > 0.0 else specs.traction) # con la Discosfera ogni fondo e' asfalto
-	var normal_top := specs.vmax * k * (float(p.slow_factor) if slow > 0.0 else 1.0) * (float(p.star_speed) if star > 0.0 else 1.0)
+	var normal_top := specs.vmax * k * (float(p.slow_factor) if slow > 0.0 else 1.0) * (float(p.star_speed) if star > 0.0 else 1.0) * (float(p.bomb_speed) if bomb else 1.0)
 	var top := normal_top
 	var loss_blend := smoothstep(0.0, 1.0, absf(drift_amt))
 	var inside := maxf(0.0, steer * signf(drift_amt))

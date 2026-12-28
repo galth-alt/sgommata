@@ -23,6 +23,11 @@ Questo repository è l'unica fonte: non si scambiano APK o zip. Chi modifica par
 | bordi, muretti, passaggi fra strada e scorciatoie | `core/track_path.gd` (`locate`, `walled`), disegno in `game/track_view.gd`. Per vedere le collisioni vere: F3 o `-- --hitbox` nelle build di sviluppo (`game/hitbox_view.gd`) |
 | arrivo, podio, risultati | `game/finish_banner.gd` (fascia dell'arrivo), `game/podium.gd` (podio 3D sulla pista), `game/results_view.gd` (classifica e riquadri) |
 | numero di giri della gara | consigliato: `laps` in `data/tracks.json`; scelta: `Settings.v.laps` e `net.setup.laps` (0 = consigliato), regola in `RaceWorld.laps_for` |
+| modalità di gioco (elenco, coppe, punti, chi passa il turno, tappe) | `core/modes.gd` prepara ogni partita (`plan`, `next`, `table`); scelta nel menu in `game/menu_flow.gd`, nella stanza in `game/main.gd` (`_room_picks`), risultati in `game/results_view.gd`. Prove `tests/test_modi.gd` (regole), `tests/test_menu_modi.gd` (schermate), `tests/net_modi.sh` (rete) |
+| arene, Battaglia e Bomba | arene: `tools/make_arene.py`, che scrive `data/arene.json` (sono piste ad anello larghissime); regole `core/arena_rules.gd`, bot `core/arena_bot.gd`, palloncini e bomba `game/kart_badge.gd` |
+| Contro il tempo | `core/clock_rules.gd` (secondi iniziali e regalati), archi in `game/gates.gd` |
+| regole a sorpresa | `core/twists.gd` |
+| fantasma, guardare la gara da eliminati | `game/ghost.gd`; `game/watch_bar.gd` e `Race._spectate` |
 | allenamento, tempi sul giro, record | `Race.practice`, `RaceWorld.marks`; salvataggio in `game/records.gd`, schermata in `game/records_view.gd`; prova `tests/test_allenamento.gd` (con una cartella come argomento salva le foto) |
 | Gazzosa: quanto si avvicina al primo | `rocket_gap`, `rocket_gap_time` in `data/physics.json`, regola in `ItemSystem._leash`; prova `tests/test_razzo.gd` |
 | telecamera, guardare dietro | `game/race.gd` (`_look_back`), pulsante in `game/touch_controls.gd` (tasto C) |

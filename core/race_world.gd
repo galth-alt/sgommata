@@ -16,6 +16,10 @@ var items: ItemSystem
 const MAX_LAPS := 9
 var race_laps := 0 ## giri scelti da chi gioca; 0 = quelli consigliati per la pista
 var endless := false ## allenamento: si gira finche' si vuole
+var rules: RefCounted ## ArenaRules o ClockRules; null = gara normale
+var only := {} ## se non e' vuoto, dai cubi escono solo questi oggetti: id -> peso
+var teams := PackedInt32Array() ## squadra di ogni kart; vuoto = ognuno per se'
+var touches: Array[Vector2i] = [] ## kart che si sono toccati in questo passo
 var marks: Array[PackedFloat32Array] = [] ## per ogni kart, a che ora ha chiuso ciascun giro (solo dove la gara viene calcolata, non dagli ospiti)
 var pace := 1.0 ## quanto si va piu' forte della 200 cc: oggetti lanciati e colpo d'occhio dei bot si adeguano
 var _ahead := PackedVector3Array() ## ostacoli fra 0.4 s, calcolati una volta per passo per tutti i bot
@@ -70,6 +74,7 @@ func step(inputs: Array) -> void:
 			elif gas_since[i] < 0.0:
 				gas_since[i] = -time
 		return
+	touches.clear()
 	var free: bool = Catalog.phys.free_boosts
 	if free and tick == int(round(COUNTDOWN / DT)):
 		_launch()
@@ -79,9 +84,19 @@ func step(inputs: Array) -> void:
 	_slipstream(inputs)
 	_obstacles()
 	items.step(inputs, DT)
-	for i in karts.size():
-		_laps(i)
+	if not arena():
+		for i in karts.size():
+			_laps(i)
+	if rules:
+		rules.step(DT)
 	_rank()
+
+func arena() -> bool:
+	return rules != null and rules.arena
+
+## Compagni di squadra: gli oggetti e gli urti di uno non fanno danno all'altro.
+func mates(a: int, b: int) -> bool:
+	return a != b and a >= 0 and b >= 0 and not teams.is_empty() and teams[a] == teams[b]
 
 func _launch() -> void:
 	var p := Catalog.phys
@@ -120,9 +135,12 @@ func _contacts() -> void:
 				continue
 			var nrm := near / l if l > 0.001 else a.loc.right
 			var share := b.specs.mass / (a.specs.mass + b.specs.mass)
-			if a.mighty() != b.mighty(): # Gazzosa o Discosfera: chi le ha non si sposta, l'altro va in testacoda
+			touches.append(Vector2i(i, j))
+			if a.mighty() != b.mighty() and not mates(i, j): # Gazzosa o Discosfera: chi le ha non si sposta, l'altro va in testacoda
 				share = 0.0 if a.mighty() else 1.0
-				(b if a.mighty() else a).hit()
+				var hurt := b if a.mighty() else a
+				hurt.struck = i if a.mighty() else j
+				hurt.hit()
 			a.pos -= nrm * (r - l) * share
 			b.pos += nrm * (r - l) * (1.0 - share)
 			var rel := (KartSim.dir(a.vyaw) * a.speed - KartSim.dir(b.vyaw) * b.speed).dot(nrm)
@@ -257,6 +275,9 @@ func _laps(i: int) -> void:
 			k.events |= KartSim.Ev.FINISH
 
 func _rank() -> void:
+	if arena():
+		rules.rank(order)
+		return
 	order.sort_custom(func(a: int, b: int) -> bool:
 		var x := karts[a]
 		var y := karts[b]

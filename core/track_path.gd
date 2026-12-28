@@ -253,6 +253,13 @@ func point(s: float, lat := 0.0) -> Vector3:
 	p.y += ramp_height(fposmod(s, length))
 	return p
 
+## Un punto del giro, senza cercarlo: bastano i metri e la distanza dal centro.
+static func spot(s: float, lat: float) -> Loc:
+	var loc := Loc.new()
+	loc.s = s
+	loc.lat = lat
+	return loc
+
 ## Metri percorsi sul taglio in cui si trova loc.
 func along(loc: Loc) -> float:
 	var st := branches[loc.branch]

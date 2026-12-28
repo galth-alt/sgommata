@@ -32,9 +32,19 @@ func build(t: TrackPath, y: float, q: int, g: RoadGrid = null) -> void:
 	rng.seed = hash(str(track.data.id))
 	scenery_color = Color(track.data.look.suolo)
 	var profiles: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/landscapes.json"))
-	if not profiles.has(track.data.id):
+	var place: String = track.data.get("paesaggio", track.data.id)
+	if not profiles.has(place):
 		return
-	districts = profiles[track.data.id].districts
+	districts = profiles[place].districts
+	var marks: Array = profiles[place].get("simboli", []) if place == track.data.id else [] # i monumenti hanno un posto preciso lungo la loro pista
+	if track.data.get("contrario", false):
+		districts = districts.duplicate()
+		districts.reverse()
+		marks = marks.map(func(m: Dictionary) -> Dictionary:
+			var o := m.duplicate()
+			o.at = fposmod(1.0 - float(m.at), 1.0)
+			o.lato = -float(m.lato)
+			return o)
 	if track.open: # nel vuoto: isole e luci le mette Aurora
 		var sky := Aurora.build(track, floor_y, quality)
 		add_child(sky)
@@ -57,10 +67,12 @@ func build(t: TrackPath, y: float, q: int, g: RoadGrid = null) -> void:
 		relief_node.material_override = Materia.terrain(scenery_color, track.data.look.scenario, true)
 		relief_node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(relief_node)
-	_landmarks(profiles[track.data.id].get("simboli", []))
+	_landmarks(marks)
+	if track.data.get("centro", "") != "":
+		_centre(track.data.centro)
 	for layer: String in ["far", "mid", "near"]:
 		var spacing := 67.0 if layer == "far" else (24.0 if layer == "mid" else 10.0)
-		if layer != "near": spacing /= float(profiles[track.data.id].get("densita", 1.0))
+		if layer != "near": spacing /= float(profiles[place].get("densita", 1.0))
 		if quality == 0: spacing *= 1.5
 		elif quality == 2: spacing *= 0.86
 		var count := maxi(1, int(ceil(track.length / spacing)))
@@ -128,6 +140,17 @@ func _landmarks(list: Array) -> void:
 		_queue(model, tr)
 		if ground.y - ground.x > 0.35:
 			_terrace(p, ground.y - ground.x, model.radius, ground.x)
+
+## L'isola in mezzo a un'arena.
+func _centre(kind: String) -> void:
+	var p := Vector3.ZERO
+	for q in track.main.pts:
+		p += q / track.main.n
+	var model := _model(kind, 0)
+	p.y = relief.footprint(Vector2(p.x, p.z), model.radius).y + 0.04
+	_place({"kind": kind, "zone": "", "layer": "mid", "p": p, "radius": model.radius})
+	used_kinds[kind] = true
+	_queue(model, Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * 1.6), p))
 
 func _yacht(p: Vector3, zone: String) -> void:
 	var model := _model("yacht", rng.randi_range(0, 2))

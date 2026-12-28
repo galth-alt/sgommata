@@ -19,6 +19,7 @@ const ROW_TOP := 212.0
 const ROW := 31.0
 var _top := {} ## record della pista mostrato in allenamento
 var _top_for := -1
+var _gift := 0.0 ## secondi per cui si vede ancora quanto tempo si e' guadagnato
 var threat := {} ## {id, near}: oggetto che sta puntando chi gioca
 var names: Array[String] = []
 var row_y := PackedFloat32Array() ## dove sta ora la riga di ogni kart
@@ -33,6 +34,8 @@ func setup(r: Race) -> void:
 	var box := Rect2(t.main.pts[0].x, t.main.pts[0].z, 0, 0)
 	for p in t.main.pts:
 		box = box.expand(Vector2(p.x, p.z))
+	if r.world.arena(): # un'arena e' larga: la mappa arriva fino ai bordi
+		box = box.grow(t.main.half)
 	k = minf(MAP.x / box.size.x, MAP.y / box.size.y)
 	origin = box.position
 	rows = _line(t.main.pts)
@@ -56,6 +59,11 @@ func _place_map() -> void:
 	map.position = Vector2(size.x - 300 - MAP.x, 34)
 
 func _draw_map() -> void:
+	if race.world.arena():
+		var wide := race.world.track.main.half * 2.0 * k
+		map.draw_polyline(PackedVector2Array(rows), Color(1, 1, 1, 0.92), wide + 6, true)
+		map.draw_polyline(PackedVector2Array(rows), Color("2b2740"), wide, true)
+		return
 	map.draw_polyline(PackedVector2Array(rows), Color(0.08, 0.05, 0.14, 0.75), 13, true)
 	map.draw_polyline(PackedVector2Array(rows), Color(1, 1, 1, 0.92), 6, true)
 	for bridge in overpasses:
@@ -78,10 +86,29 @@ func tick(dt: float, place: int, boost: bool, draft := 0.0) -> void:
 	wake_fx = move_toward(wake_fx, clampf(draft, 0.0, 1.0), dt * 4.0)
 	wake_burst = maxf(wake_burst - dt, 0.0)
 	flash.a = maxf(flash.a - dt * 2.2, 0.0)
-	for q in race.world.order.size():
-		var i := race.world.order[q]
-		row_y[i] = lerpf(row_y[i], q, 1.0 - exp(-12.0 * dt))
+	_gift = maxf(_gift - dt, 0.0)
+	var list := shown()
+	for q in list.size():
+		var i := race.world.order[list[q]]
+		row_y[i] = lerpf(row_y[i], q, 1.0 - exp(-12.0 * dt)) if absf(row_y[i] - q) < 4.0 else float(q)
 	queue_redraw()
+
+## I posti che si vedono nella classifica: tutti se sono pochi, altrimenti i primi tre, quelli attorno a chi gioca e il confine dell'eliminazione.
+func shown() -> Array[int]:
+	var n := race.world.order.size()
+	var out: Array[int] = []
+	var safe := _safe()
+	for p in n:
+		if n <= 9 or p < 3 or absi(p - (rank - 1)) <= (1 if safe > 0 else 2) or (safe > 0 and p in [safe - 1, safe]):
+			out.append(p)
+	return out
+
+## Quanti passano il turno; 0 = nessuna eliminazione.
+func _safe() -> int:
+	return int(race.info.get("serie", {}).get("salvi", 0))
+
+func gift() -> void:
+	_gift = 1.6
 
 func slipstream_burst() -> void:
 	wake_burst = 0.95
@@ -141,10 +168,24 @@ func _draw() -> void:
 		draw_set_transform(Vector2.ZERO)
 		_draw_lights()
 		return
+	if race.mode == "tempo":
+		_draw_clock()
+		draw_set_transform(map.position)
+		_dot(race.mine, 11)
+		draw_set_transform(Vector2.ZERO)
+		_draw_lights()
+		_draw_notice()
+		return
 	var time := maxf(w.time, 0.0) if m.finish_time < 0.0 else m.finish_time
 	draw_style_box(_panel(), Rect2(40, 22, 330, 60))
-	words("GIRO %d/%d" % [clampi(m.lap + 1, 1, w.laps()), w.laps()], Vector2(60, 64), 32, Color("ffc93c"), 8)
-	words(Race.clock(time), Vector2(232, 64), 32, Color.WHITE, 8)
+	if w.arena():
+		words("BOMBA" if race.mode == "bomba" else "BATTAGLIA", Vector2(60, 63), 28, Color("ffc93c"), 8)
+		var hot: bool = w.rules.left < 10.0
+		words("%d" % ceili(w.rules.left) if race.mode == "bomba" else Race.clock(w.rules.left).left(4), Vector2(270, 64), 32, Color("ff6a5c") if hot else Color.WHITE, 8)
+		_draw_arena(m)
+	else:
+		words("GIRO %d/%d" % [clampi(m.lap + 1, 1, w.laps()), w.laps()], Vector2(60, 64), 32, Color("ffc93c"), 8)
+		words(Race.clock(time), Vector2(232, 64), 32, Color.WHITE, 8)
 	# posizione
 	var cols: Array[Color] = [Color("ffd23f"), Color("dfe6f2"), Color("e79a5b")]
 	var c := cols[rank - 1] if rank >= 1 and rank <= 3 else Color("8fd0ff")
@@ -152,18 +193,110 @@ func _draw() -> void:
 	draw_set_transform(Vector2(48, 190 + pop * 8.0), 0.0, Vector2.ONE * (1.0 + pop * 46.0 / 104.0))
 	words("%d°" % rank, Vector2.ZERO, 104, c, 20)
 	draw_set_transform(Vector2.ZERO)
-	words("/%d" % w.karts.size(), Vector2(150 + pop * 30.0, 190), 36, Color.WHITE, 10)
+	words("/%d" % w.karts.size(), Vector2((150 if rank < 10 else 206) + pop * 30.0, 190), 36, Color.WHITE, 10)
+	if _safe() > 0 and rank > _safe() and w.time > 0.0:
+		words("A RISCHIO", Vector2(290 if rank > 9 else 236, 188), 27, Color("ff6a5c") if fmod(_t, 0.8) < 0.55 else Color("ffb0a6"), 9)
+	if race.mode == "squadre":
+		_draw_teams()
 	if Settings.v.standings:
 		_draw_standings()
 	# minimappa, in alto al centro-destra
 	draw_set_transform(map.position)
 	for i in w.karts.size():
-		if i != race.mine:
+		if i != race.mine and not w.karts[i].out:
 			_dot(i, 7)
 	_dot(race.mine, 11)
 	draw_set_transform(Vector2.ZERO)
 	_draw_threat()
 	_draw_lights()
+	_draw_notice()
+
+## Contro il tempo: i secondi che restano, grandi, e la strada fatta.
+func _draw_clock() -> void:
+	var r: ClockRules = race.world.rules
+	var hot := r.left < 5.0
+	var c := Color("ff5d4d") if hot and fmod(_t, 0.5) < 0.3 else (Color("ffc93c") if hot else Color.WHITE)
+	var s := "%.1f" % r.left
+	var x := size.x * 0.5 - font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, 74).x * 0.5
+	if race.world.time > 1.2:
+		words(s, Vector2(x, 92), 74, c, 16)
+	if _gift > 0.0:
+		words("+%.1f" % r.bonus, Vector2(size.x * 0.5 - 45, 140 - (1.6 - _gift) * 12.0), 40, Color(0.45, 1.0, 0.72, minf(_gift * 2.0, 1.0)), 10)
+	draw_style_box(_panel(), Rect2(40, 22, 330, 104))
+	words("%d m" % int(r.distance()), Vector2(60, 64), 34, Color("ffc93c"), 8)
+	if _top_for != 0:
+		_top_for = 0
+		_top = Records.farthest(race.world.track.data.id, race.cc)
+	words("RECORD  %s" % ("%d m" % int(_top.tempo) if not _top.is_empty() else "—"), Vector2(60, 106), 22, Color("75dfdf"), 6)
+
+## Arene: palloncini rimasti, oppure che cosa fare con la bomba.
+func _draw_arena(m: KartSim) -> void:
+	if race.mode == "battaglia":
+		for i in ArenaRules.LIVES:
+			var p := Vector2(size.x * 0.5 + (i - 1) * 54.0, 52)
+			if i < m.lives:
+				draw_line(p + Vector2(0, 20), p + Vector2(0, 40), Color.WHITE, 2.0, true)
+				draw_circle(p, 24, Color("150d24"))
+				draw_circle(p, 20, KartBadge.COLORS[i])
+				draw_circle(p + Vector2(-6, -7), 5, Color(1, 1, 1, 0.6))
+			else:
+				draw_arc(p, 19, 0, TAU, 28, Color(1, 1, 1, 0.35), 3.0, true)
+		return
+	if race.world.time < 1.4 or race.watch:
+		return
+	var text := "HAI LA BOMBA: PASSALA!" if m.bomb else ""
+	for i in race.world.karts.size():
+		if race.world.karts[i].bomb and not m.bomb:
+			text = "Scappa da " + names[i]
+	var w := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 34).x
+	if text != "":
+		words(text, Vector2((size.x - w) * 0.5, 62), 34, (Color("ff5d4d") if fmod(_t, 0.5) < 0.32 else Color("ffc93c")) if m.bomb else Color.WHITE, 10)
+
+## Squadre: i punti che ognuna avrebbe se la gara finisse adesso.
+func _draw_teams() -> void:
+	var s := Modes.team_score(race.info, race.world.order)
+	var x := size.x * 0.5
+	if race.world.time < 1.4 or wake_fx > 0.05 or wake_burst > 0.0: # li' sopra c'e' il semaforo o la scia
+		return
+	for t in 2:
+		var at := x - 122.0 + t * 126.0
+		draw_style_box(_panel(), Rect2(at, 20, 118, 62))
+		draw_rect(Rect2(at + 12, 74, 94, 5), Modes.TEAM_COLORS[t])
+		words(str(s[t]), Vector2(at + (40 if s[t] > 9 else 50), 63), 38, Modes.TEAM_COLORS[t].lightened(0.35), 8)
+
+## Sotto il semaforo: che gara sta per cominciare.
+func _draw_notice() -> void:
+	var time := race.world.time
+	if time > 2.4 or race.mode in ["gara", "allenamento"]:
+		return
+	var lines := notice()
+	var a := 1.0 - smoothstep(1.7, 2.4, time)
+	for q in 2:
+		var px: int = [46, 26][q]
+		var w := MenuStyle.HEAD.get_string_size(lines[q], HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
+		var p := Vector2((size.x - w) * 0.5, 250 + q * 38)
+		draw_string_outline(MenuStyle.HEAD, p, lines[q], HORIZONTAL_ALIGNMENT_LEFT, -1, px, 12, Color(0.08, 0.05, 0.14, a))
+		draw_string(MenuStyle.HEAD, p, lines[q], HORIZONTAL_ALIGNMENT_LEFT, -1, px, Color([Color("ffc93c"), Color.WHITE][q], a))
+
+func notice() -> Array:
+	var s: Dictionary = race.info.get("serie", {})
+	match race.mode:
+		"torneo":
+			return ["GARA %d DI %d" % [int(s.tappa) + 1, s.piste.size()], str(race.world.track.data.nome)]
+		"eliminazione":
+			return ["FINALE A %d" % race.grid_info.size() if _safe() == 0 else "PASSANO I PRIMI %d" % _safe(), "In pista siete in %d" % race.grid_info.size()]
+		"squadre":
+			return ["%s CONTRO %s" % Modes.TEAMS, "Sei nei %s" % Modes.TEAMS[race.world.teams[race.mine]]]
+		"battaglia":
+			return ["BATTAGLIA", "Colpisci gli altri, salva i tuoi 3 palloncini"]
+		"bomba":
+			return ["BOMBA", "Se ce l'hai, tocca qualcuno per passarla"]
+		"tempo":
+			return ["CONTRO IL TEMPO", "Ogni arco verde regala secondi"]
+		"sorpresa":
+			var t: Dictionary = Twists.LIST[race.info.twist]
+			return [t.nome, t.nota]
+	return ["", ""]
 
 ## Allenamento: giro in corso, ultimo, migliore e record della pista con il suo kart. Niente posizione ne' classifica.
 func _draw_training() -> void:
@@ -231,17 +364,32 @@ static func _lamp_box() -> StyleBoxFlat:
 ## Classifica in tempo reale: una riga per kart, che scorre quando le posizioni cambiano.
 func _draw_standings() -> void:
 	var w := race.world
-	for place in w.order.size():
+	var list := shown()
+	for q in list.size():
+		var place := list[q]
 		var i := w.order[place]
+		if _safe() > 0 and place == _safe():
+			draw_rect(Rect2(40, ROW_TOP + q * ROW - 3, 236, 3), Color("ff5d4d"))
 		var y := ROW_TOP + row_y[i] * ROW
 		var own := i == race.mine
 		draw_rect(Rect2(40, y, 236, ROW - 3), Color("ffc93c", 0.88) if own else Color(0.08, 0.05, 0.14, 0.55))
 		var ink := Color("1d1430") if own else Color.WHITE
 		draw_string(font, Vector2(48, y + 20), str(place + 1), HORIZONTAL_ALIGNMENT_CENTER, 22, 19, ink)
+		if not w.teams.is_empty():
+			draw_rect(Rect2(40, y, 5, ROW - 3), Modes.TEAM_COLORS[w.teams[i]])
 		draw_circle(Vector2(86, y + ROW * 0.5 - 1.5), 7, Color(Catalog.characters[race.grid_info[i].character].colori[0]))
 		draw_string(font, Vector2(102, y + 20), names[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 19, ink)
 		if w.karts[i].finish_time >= 0.0:
 			draw_rect(Rect2(256, y + 7, 12, 12), Color("35c46a")) # gia' al traguardo
+		elif w.karts[i].out:
+			draw_line(Vector2(48, y + 14), Vector2(268, y + 14), Color(1, 1, 1, 0.6), 2.0)
+		elif w.karts[i].bomb:
+			draw_circle(Vector2(262, y + 14), 8, Color("ff5d4d"))
+		elif w.karts[i].lives > 0:
+			for b in w.karts[i].lives:
+				if own:
+					draw_circle(Vector2(266 - b * 14, y + 14), 6.5, Color("1d1430"))
+				draw_circle(Vector2(266 - b * 14, y + 14), 5, KartBadge.COLORS[b])
 
 func _dot(i: int, r: float) -> void:
 	var p := race.world.karts[i].pos

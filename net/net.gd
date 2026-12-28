@@ -23,8 +23,10 @@ var hosting := false
 var online := false
 var rooms := {} ## ip -> {nome, giocatori, in_gara, visto}
 var players := {} ## id -> profilo {uid, nome, character, kart}
-var setup := {"track": 0, "cc": "100", "bots": true, "bot_level": 1, "laps": 0}
+var setup := {"track": 0, "cc": "100", "bots": true, "bot_level": 1, "laps": 0, "mode": "gara", "arena": 0, "cup": 0, "picks": []}
 var info := {} ## gara in corso
+var stage := {} ## ultima tappa corsa: serve a preparare la seguente di torneo o eliminazione
+var result: Array = [] ## ordine d'arrivo deciso da chi ospita
 var chat: Array = [] ## [nome, testo], dal piu' vecchio
 var _chat_at := {} ## id -> ora dell'ultimo messaggio
 var ready_ids := {}
@@ -150,6 +152,7 @@ func close() -> void:
 		_beacon = null
 	hosting = false; online = false; far = false
 	chat = []; _chat_at = {}
+	stage = {}; result = []
 	players = {}; info = {}; ready_ids = {}; inputs = {}
 	last_snap = PackedByteArray()
 	lost_time = -1.0; _join_t = -1.0
@@ -197,6 +200,7 @@ static func clean(p: Dictionary) -> Dictionary:
 		"nome": str(p.get("nome", "")).strip_edges().left(14) if str(p.get("nome", "")).strip_edges() != "" else "Pilota",
 		"character": clampi(int(p.get("character", 0)), 0, Catalog.characters.size() - 1),
 		"kart": clampi(int(p.get("kart", 0)), 0, Catalog.karts.size() - 1),
+		"team": clampi(int(p.get("team", 0)), 0, 1),
 	}
 
 @rpc("any_peer", "call_remote", "reliable")
@@ -213,7 +217,7 @@ func hello(ver: int, prof: Dictionary) -> void:
 			players.erase(old)
 	players[id] = p
 	_push_lobby()
-	if not info.is_empty() and seat(players[id].uid) >= 0:
+	if not info.is_empty() and (seat(players[id].uid) >= 0 or watching(players[id].uid)):
 		start_race.rpc_id(id, info) # rientro in gara
 
 @rpc("authority", "call_remote", "reliable")
@@ -324,6 +328,10 @@ func seat(uid: String) -> int:
 			return i
 	return -1
 
+## Eliminato in una tappa precedente: non corre ma guarda.
+func watching(uid: String) -> bool:
+	return uid != "" and seat(uid) < 0 and uid in info.get("watch", [])
+
 ## Id di chi guida il posto i; 0 = bot o giocatore caduto.
 func driver_of(i: int) -> int:
 	for id: int in players:
@@ -332,19 +340,26 @@ func driver_of(i: int) -> int:
 	return 0
 
 func launch() -> void:
-	var grid := []
+	var people := []
 	var used := {}
-	if setup.bots:
-		for i in MAX_PLAYERS - players.size():
-			var c := (i * 3 + int(setup.track)) % 20
-			grid.append({"uid": "", "nome": Catalog.characters[c].nome, "character": c, "kart": (i * 7 + 2) % 20})
 	for id: int in players:
 		if not used.has(players[id].uid):
-			grid.append(players[id].duplicate())
+			people.append(players[id].duplicate())
 			used[players[id].uid] = true
+	_begin(Modes.plan(setup, people, randi()))
+
+## Tappa seguente di torneo o eliminazione; falso se era l'ultima.
+func launch_next() -> bool:
+	var more := Modes.next(stage, result) if not stage.is_empty() else {}
+	if more.is_empty():
+		return false
+	_begin(more)
+	return true
+
+func _begin(i: Dictionary) -> void:
 	ready_ids = {1: true}
 	inputs = {}
-	info = {"track": setup.track, "cc": setup.cc, "bot_level": int(setup.get("bot_level", 1)), "laps": int(setup.get("laps", 0)), "grid": grid, "seed": randi()}
+	info = i
 	start_race.rpc(info)
 	race_started.emit(info)
 
@@ -354,7 +369,7 @@ func start_race(i: Dictionary) -> void:
 	lost_time = -1.0
 	last_snap = PackedByteArray()
 	info = i
-	if seat(profile.uid) < 0:
+	if seat(profile.uid) < 0 and not watching(profile.uid):
 		info = {}
 		return
 	if again:
@@ -373,13 +388,18 @@ func im_ready() -> void:
 func all_ready() -> bool:
 	return players.keys().all(func(id: int) -> bool: return ready_ids.has(id) or seat(players[id].uid) < 0)
 
-func finish_race() -> void:
-	over.rpc()
+func finish_race(order: Array) -> void:
+	result = order.duplicate()
+	over.rpc(result)
+	stage = info
 	info = {}
 	race_over.emit()
 
 @rpc("authority", "call_remote", "reliable")
-func over() -> void:
+func over(order: Array) -> void:
+	if order.size() == info.get("grid", []).size() and range(order.size()).all(func(i: int) -> bool: return i in order):
+		result = order
+	stage = info
 	info = {}
 	lost_time = -1.0
 	race_over.emit()

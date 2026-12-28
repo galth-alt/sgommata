@@ -58,9 +58,10 @@ func build(w: RaceWorld) -> void:
 		add_child(Luci.ramp(t, r.s - r.len, r.len, t.main.half - 0.3))
 	for p: Dictionary in (t.pads if Catalog.phys.free_boosts else []):
 		_patch(p.s, p.len, p.lat, p.w, Color("19c0ff"), 3)
-	_patch(-1.0, 2.0, 0.0, t.main.half, Color.WHITE, 1)
-	_gantry()
-	_arrows()
+	if not t.data.get("arena", false):
+		_patch(-1.0, 2.0, 0.0, t.main.half, Color.WHITE, 1)
+		_gantry()
+		_arrows()
 	for u: Dictionary in t.data.get("tunnel", []):
 		add_child(Tunnel.build(t, float(u.at), float(u.to), floor_y))
 	for o: Dictionary in t.data.obstacles:
@@ -262,7 +263,7 @@ func _strip(index: int, road: Color, side: Color, edge: Color) -> void:
 				tri4(g, pa + Vector3(0, 0.15, 0), pb + Vector3(0, 0.15, 0), pb + Vector3(0, 0.43, 0), pa + Vector3(0, 0.43, 0), edge)
 			elif not (onto and open):
 				tri4(g, pa, pb, Vector3(pb.x, floor_y, pb.z) + rb * s * 3.0, Vector3(pa.x, floor_y, pa.z) + ra * s * 3.0, side.darkened(0.15))
-		if onto == null and i % 6 < 3:
+		if onto == null and i % 6 < 3 and not world.track.data.get("arena", false):
 			quad(g, a + Vector3(0, 0.02, 0), b + Vector3(0, 0.02, 0), ra, rb, -0.12, 0.12, Color(1, 1, 1))
 	if not segment.is_empty(): bridge_decks.append(segment)
 	if not piers.idx.is_empty():
