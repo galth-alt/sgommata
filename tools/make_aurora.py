@@ -9,7 +9,7 @@ ANGOLI = [(0, 0, 40, 0), (170, 0, 40, 32), (235, -90, 38, 36), (180, -190, 35, 2
 
 PISTA = {
     "id": "nastro_aurora", "nome": "Nastro d'Aurora", "tema": "Sospesi fra le luci del nord", "diff": 5, "sospesa": True,
-    "width": 15, "shoulder": 1.0, "surface": "asfalto", "pads": [], "ramps": [],
+    "width": 17, "shoulder": 1.0, "surface": "asfalto", "ramps": [],
     "obstacles": [{"tipo": "medusa", "at": 0.3119, "lat": 0, "amp": 4.5, "period": 5, "phase": 0, "r": 1.2, "h": 2.6}, {"tipo": "medusa", "at": 0.7125, "lat": 0, "amp": 4.5, "period": 4.5, "phase": 1.5, "r": 1.2, "h": 2.6}],
     "look": {"cielo": "#070b2a", "orizzonte": "#1f6f78", "suolo": "#12304a", "strada": "#1c2b57", "bordo": "#8dffe0", "sole": [-55, 30], "luce": "#c8dcff", "nebbia": 0.0012, "scenario": "aurora"},
     "brano": "aurora",
@@ -20,5 +20,6 @@ if __name__ == '__main__':
     f = ROOT / 'data/tracks.json'; tracks = json.loads(f.read_text(encoding='utf-8')); t = {**PISTA, 'points': build(ANGOLI)}
     at = next((i for i, x in enumerate(tracks) if x['id'] == t['id']), len(tracks))   # resta al suo posto: il gioco ricorda le piste per posizione
     first = list(tracks[at] if at < len(tracks) else tracks[0])
+    t['pads'] = tracks[at]['pads'] if at < len(tracks) else []   # le strisce le mette make_strisce.py
     tracks[at:at + 1] = [{**{k: t[k] for k in first if k in t}, **{k: v for k, v in t.items() if k not in first}}]
     f.write_text(dump(tracks), encoding='utf-8')

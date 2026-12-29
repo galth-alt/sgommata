@@ -73,7 +73,7 @@ func _init(d: Dictionary) -> void:
 	_resample(main, _smooth_closed(ctrl))
 	length = main.length
 	for r: Dictionary in d.ramps:
-		ramps.append({"s": float(r.at) * length, "h": float(r.h), "len": float(r.len)})
+		ramps.append({"s": float(r.at) * length, "h": float(r.h), "len": float(r.len), "stunt": bool(r.get("salto", false))})
 	for sc: Dictionary in d.shortcuts:
 		branches.append(make_branch(float(sc.from), float(sc.to), sc.get("surface", "taglio")))
 	for p: Dictionary in d.pads:
@@ -141,14 +141,13 @@ func _lay(st: Strip) -> void:
 	var free := main.limit + st.half + 1.0
 	for i in st.n:
 		var p := st.pts[i]
-		var best := INF
-		var h := p.y
-		for k in range(-6, steps + 7):
-			var q := main.pts[main.wrap_i(a + k)]
-			var d := _flat(p, q)
-			if d < best:
-				best = d
-				h = q.y + ramp_height(main.wrap_i(a + k) * main.step)
+		var near := _beside(p, a - 6, a + steps + 6)
+		var best := _flat(p, main.pts[near])
+		# la quota si prende a meta' fra il centro del taglio e il punto in cui tocca la strada: in discesa uno dei due farebbe uno scalino
+		var q := main.pts[near]
+		var gap := clampf((best - main.half + st.half) * 0.5, 0.0, st.limit) * 0.5
+		near = _beside(p + st.right[i] * signf((q - p).dot(st.right[i])) * gap, a - 6, a + steps + 6)
+		var h := main.pts[near].y + ramp_height(near * main.step)
 		st.pts[i].y = lerpf(h, p.y, smoothstep(free, free + 14.0, best))
 	for _pass in 3: # toglie gli scalini dove cambia il punto piu' vicino
 		var y := PackedFloat32Array()
@@ -157,12 +156,31 @@ func _lay(st: Strip) -> void:
 		for i in range(1, st.n - 1):
 			st.pts[i].y = y[i]
 
+## Il campione del giro piu' vicino in pianta, cercato fra due indici.
+func _beside(p: Vector3, from: int, to: int) -> int:
+	var best := INF
+	var at := main.wrap_i(from)
+	for k in range(from, to + 1):
+		var i := main.wrap_i(k)
+		var d := _flat(p, main.pts[i])
+		if d < best:
+			best = d
+			at = i
+	return at
+
 func ramp_height(s: float) -> float:
 	for r: Dictionary in ramps:
 		var d := fposmod(s - (r.s - r.len), length)
 		if d <= r.len:
 			return r.h * d / r.len
 	return 0.0
+
+## Vero appena oltre la cima di una rampa da salto acrobatico.
+func stunt_edge(s: float) -> bool:
+	for r: Dictionary in ramps:
+		if r.stunt and fposmod(s - r.s, length) < 5.0:
+			return true
+	return false
 
 func on_pad(s: float, lat: float) -> bool:
 	for p: Dictionary in pads:

@@ -2,22 +2,22 @@ class_name Prato
 ## Erba, fiori, sassi, foglie cadute e cespi: migliaia di copie disegnate dalla scheda grafica con pochissime chiamate (MultiMesh).
 ## Solo decorazione: non tocca la gara. Stessa pista, stesso prato su ogni telefono.
 
-const SPAN := 40.0 ## metri di pista per blocco
+const SPAN := 60.0 ## metri di pista per blocco
 const FAR := 105.0 ## oltre, il blocco non si disegna; prima di sparire i pezzi si abbassano, cosi' non scattano
 
 ## scenario -> tipo: [quanti ogni 100 metri per lato, colori, misura minima, massima, quanto stanno a macchie 0..1]
 const LOOKS := {
-	"palazzi": {"erba": [170, ["a08c4a", "b79f58", "7f8a48"], 0.5, 0.95, 0.7], "fiore": [26, ["ff8a5c", "ffd166", "f7f1e3"], 0.6, 0.95, 0.8], "foglia": [70, ["d9772f", "c2552b", "e8a540"], 0.7, 1.3, 0.3], "sasso": [18, ["9a8478", "7d6a62"], 0.3, 0.9, 0.2]},
-	"scogli": {"erba": [300, ["5fae58", "7cc468", "97cf74"], 0.55, 1.15, 0.55], "fiore": [46, ["ff6f91", "ffd84d", "ffffff", "b58cff"], 0.65, 1.1, 0.85], "cespo": [7, ["4f9a5a", "69b364"], 0.7, 1.4, 0.5], "sasso": [20, ["d9c9a8", "b8a88c"], 0.3, 1.1, 0.2]},
-	"alberi": {"erba": [270, ["2f6a44", "3f8354", "27573c"], 0.6, 1.3, 0.5], "fiore": [30, ["8dffc4", "a8ff8a", "9adfff"], 0.6, 1.0, 0.8], "foglia": [100, ["6b5a2c", "4d5a2e", "7d4a2a"], 0.7, 1.4, 0.2], "cespo": [9, ["1f4a32", "2f6a44"], 0.8, 1.6, 0.5], "sasso": [14, ["56605a", "3f4a47"], 0.4, 1.2, 0.2]},
-	"pini": {"erba": [46, ["b9c6a4", "9fb29a"], 0.5, 0.9, 0.85], "sasso": [46, ["ffffff", "e3f0f8", "a9bccb"], 0.4, 1.4, 0.3]},
+	"palazzi": {"erba": [246, ["a08c4a", "b79f58", "7f8a48"], 0.5, 0.95, 0.7], "fiore": [42, ["ff8a5c", "ffd166", "f7f1e3"], 0.6, 0.95, 0.8], "foglia": [105, ["d9772f", "c2552b", "e8a540"], 0.7, 1.3, 0.3], "sasso": [18, ["9a8478", "7d6a62"], 0.3, 0.9, 0.2], "alta": [180, ["b79f58", "8f9a4c", "a08c4a"], 0.75, 1.25, 0.8]},
+	"scogli": {"erba": [435, ["5fae58", "7cc468", "97cf74"], 0.55, 1.15, 0.55], "fiore": [74, ["ff6f91", "ffd84d", "ffffff", "b58cff"], 0.65, 1.1, 0.85], "cespo": [7, ["4f9a5a", "69b364"], 0.7, 1.4, 0.5], "sasso": [20, ["d9c9a8", "b8a88c"], 0.3, 1.1, 0.2], "alta": [360, ["6fbb5c", "8ccf6c", "5fae58"], 0.75, 1.25, 0.8]},
+	"alberi": {"erba": [392, ["2f6a44", "3f8354", "27573c"], 0.6, 1.3, 0.5], "fiore": [48, ["8dffc4", "a8ff8a", "9adfff"], 0.6, 1.0, 0.8], "foglia": [150, ["6b5a2c", "4d5a2e", "7d4a2a"], 0.7, 1.4, 0.2], "cespo": [9, ["1f4a32", "2f6a44"], 0.8, 1.6, 0.5], "sasso": [14, ["56605a", "3f4a47"], 0.4, 1.2, 0.2], "alta": [330, ["3f8354", "2f6a44", "4f9a62"], 0.75, 1.25, 0.8]},
+	"pini": {"erba": [67, ["b9c6a4", "9fb29a"], 0.5, 0.9, 0.85], "sasso": [46, ["ffffff", "e3f0f8", "a9bccb"], 0.4, 1.4, 0.3], "alta": [78, ["b9c6a4", "a8b89a"], 0.75, 1.25, 0.8]},
 	"rocce": {"sasso": [120, ["4a3540", "2f2028", "6a4a4e"], 0.35, 1.7, 0.35], "erba": [24, ["6b4a34", "8a5a38"], 0.5, 0.9, 0.85]},
-	"canyon": {"erba": [84, ["c9a85a", "b58f48", "a8a058"], 0.55, 1.1, 0.75], "sasso": [64, ["c4683a", "a9512f", "dd8d56"], 0.35, 1.6, 0.3], "cespo": [4, ["8f8a4a", "a89a58"], 0.6, 1.1, 0.5]},
-	"fabbrica": {"sasso": [40, ["5b5869", "35333f", "7a4a3a"], 0.3, 0.9, 0.3], "erba": [44, ["5d6a52", "6f7a4c"], 0.4, 0.8, 0.85], "foglia": [24, ["28e0d0", "ffc93c", "d8d4e4"], 0.7, 1.2, 0.5]},
-	"rovine": {"erba": [310, ["4c8a3e", "6aa94e", "86b858"], 0.6, 1.35, 0.5], "fiore": [28, ["ff9a3c", "ff5f7e", "fff0a8"], 0.7, 1.15, 0.85], "cespo": [10, ["3f8a4a", "58a552"], 0.8, 1.6, 0.5], "sasso": [26, ["b9ae92", "8f8870"], 0.4, 1.3, 0.3], "foglia": [30, ["7a9a3c", "b58f3c"], 0.8, 1.4, 0.3]},
-	"porto": {"fiore": [20, ["e2333f", "ffffff", "ffc93c"], 0.6, 0.9, 0.9], "foglia": [20, ["e2333f", "ffffff", "ffc93c"], 0.6, 1.0, 0.3], "erba": [34, ["6a9a55", "7fae60"], 0.4, 0.75, 0.9]},
-	"ardenne": {"erba": [310, ["5f9a4c", "74ad58", "4d8644"], 0.55, 1.2, 0.5], "fiore": [30, ["f2c230", "ffffff", "8fa8ff"], 0.6, 1.0, 0.85], "foglia": [44, ["c98a34", "9a5a2c"], 0.7, 1.3, 0.3], "cespo": [6, ["528c46", "6fab52"], 0.8, 1.5, 0.5]},
-	"shanghai": {"erba": [230, ["8fae58", "a4c068", "74984c"], 0.5, 1.0, 0.6], "fiore": [30, ["d8342f", "ff9fb8", "ffffff"], 0.6, 1.0, 0.85], "foglia": [90, ["ffb3c7", "ff8fae", "ffe0e8"], 0.5, 0.9, 0.25], "cespo": [6, ["6f9a48", "86ae58"], 0.7, 1.2, 0.5]},
+	"canyon": {"erba": [122, ["c9a85a", "b58f48", "a8a058"], 0.55, 1.1, 0.75], "sasso": [64, ["c4683a", "a9512f", "dd8d56"], 0.35, 1.6, 0.3], "cespo": [4, ["8f8a4a", "a89a58"], 0.6, 1.1, 0.5], "alta": [138, ["c9a85a", "b5a058"], 0.75, 1.25, 0.8]},
+	"fabbrica": {"sasso": [40, ["5b5869", "35333f", "7a4a3a"], 0.3, 0.9, 0.3], "erba": [64, ["5d6a52", "6f7a4c"], 0.4, 0.8, 0.85], "foglia": [36, ["28e0d0", "ffc93c", "d8d4e4"], 0.7, 1.2, 0.5], "alta": [60, ["6f7a4c", "5d6a52"], 0.75, 1.25, 0.8]},
+	"rovine": {"erba": [450, ["4c8a3e", "6aa94e", "86b858"], 0.6, 1.35, 0.5], "fiore": [45, ["ff9a3c", "ff5f7e", "fff0a8"], 0.7, 1.15, 0.85], "cespo": [10, ["3f8a4a", "58a552"], 0.8, 1.6, 0.5], "sasso": [26, ["b9ae92", "8f8870"], 0.4, 1.3, 0.3], "foglia": [45, ["7a9a3c", "b58f3c"], 0.8, 1.4, 0.3], "alta": [390, ["6aa94e", "86b858", "4c8a3e"], 0.75, 1.25, 0.8]},
+	"porto": {"fiore": [32, ["e2333f", "ffffff", "ffc93c"], 0.6, 0.9, 0.9], "foglia": [30, ["e2333f", "ffffff", "ffc93c"], 0.6, 1.0, 0.3], "erba": [49, ["6a9a55", "7fae60"], 0.4, 0.75, 0.9], "alta": [72, ["6a9a55", "7fae60"], 0.75, 1.25, 0.8]},
+	"ardenne": {"erba": [450, ["5f9a4c", "74ad58", "4d8644"], 0.55, 1.2, 0.5], "fiore": [48, ["f2c230", "ffffff", "8fa8ff"], 0.6, 1.0, 0.85], "foglia": [66, ["c98a34", "9a5a2c"], 0.7, 1.3, 0.3], "cespo": [6, ["528c46", "6fab52"], 0.8, 1.5, 0.5], "alta": [360, ["74ad58", "5f9a4c", "8cbf62"], 0.75, 1.25, 0.8]},
+	"shanghai": {"erba": [334, ["8fae58", "a4c068", "74984c"], 0.5, 1.0, 0.6], "fiore": [48, ["d8342f", "ff9fb8", "ffffff"], 0.6, 1.0, 0.85], "foglia": [135, ["ffb3c7", "ff8fae", "ffe0e8"], 0.5, 0.9, 0.25], "cespo": [6, ["6f9a48", "86ae58"], 0.7, 1.2, 0.5], "alta": [270, ["8fae58", "a4c068"], 0.75, 1.25, 0.8]},
 }
 const CODE := """
 shader_type spatial;
@@ -34,7 +34,7 @@ void vertex() {
 	vec3 push = (vec4(0.9, 0.0, 0.45, 0.0) * MODEL_MATRIX).xyz;
 	VERTEX += push * gust * bend * 0.16;
 	NORMAL = normalize(mix((vec4(0.0, 1.0, 0.0, 0.0) * MODEL_MATRIX).xyz, NORMAL, bend > 0.0 ? 0.15 : 0.8));
-	col = pow(COLOR.rgb, vec3(2.2));
+	col = pow(mix(COLOR.rgb, vec3(0.98, 0.97, 0.92), UV2.x), vec3(2.2));
 }
 void fragment() {
 	ALBEDO = col;
@@ -50,6 +50,7 @@ static func shape(kind: String) -> Mesh:
 	if _shapes.has(kind):
 		return _shapes[kind]
 	var k := MeshKit.new()
+	var white: Array[int] = [] ## vertici che restano bianchi qualunque sia il colore del ciuffo
 	match kind:
 		"erba":
 			for i in 7:
@@ -58,6 +59,20 @@ static func shape(kind: String) -> Mesh:
 				var o := f * (0.03 + 0.02 * (i % 3)); var h := 0.36 + 0.07 * (i % 4)
 				var mid := o + f * 0.07 + Vector3(0, h * 0.55, 0); var tip := o + f * 0.24 + Vector3(0, h, 0)
 				_leaf(k, [o - s, o + s, mid + s * 0.8, mid - s * 0.8, tip], [Color(0.7, 0.72, 0.68, 0.0), Color(0.95, 0.96, 0.9, 0.35), Color(1.0, 1.0, 0.92, 1.0)])
+		"alta": # ciuffo alto con fiorellini bianchi in cima: a macchie forma un prato fitto accanto alla pista
+			for i in 9:
+				var a := i * 2.4
+				var f := Vector3(cos(a), 0, sin(a)); var s := Vector3(-f.z, 0, f.x) * 0.045
+				var o := f * (0.05 + 0.05 * (i % 4)); var h := 0.62 + 0.09 * (i % 4)
+				var mid := o + f * 0.06 + Vector3(0, h * 0.58, 0); var tip := o + f * 0.27 + Vector3(0, h, 0)
+				_leaf(k, [o - s, o + s, mid + s * 0.8, mid - s * 0.8, tip], [Color(0.55, 0.6, 0.52, 0.0), Color(0.9, 0.93, 0.85, 0.5), Color(1.0, 1.0, 0.9, 1.4)])
+				if i % 3 == 0:
+					var c := tip + Vector3(0, 0.03, 0)
+					var b := k.p.size()
+					for q: Vector3 in [Vector3(-0.05, 0, 0), Vector3(0, 0.045, -0.05), Vector3(0.05, 0, 0), Vector3(0, -0.01, 0.05)]:
+						k.p.append(c + q); k.n.append(Vector3.UP); k.c.append(Color(1, 1, 1, 0.0))
+					k.idx.append_array([b, b + 1, b + 2, b, b + 2, b + 3])
+					white.append(b)
 		"fiore":
 			_leaf(k, [Vector3(-0.012, 0, 0), Vector3(0.012, 0, 0), Vector3(0.014, 0.22, 0.02), Vector3(-0.01, 0.22, 0.02), Vector3(0, 0.4, 0.03)], [Color(0.2, 0.4, 0.2, 0.0), Color(0.3, 0.55, 0.28, 0.4), Color(0.35, 0.6, 0.3, 1.0)])
 			for i in 5:
@@ -75,7 +90,14 @@ static func shape(kind: String) -> Mesh:
 		"cespo":
 			Forme.foliage(k, Vector3(0, 0.36, 0), Vector3(1.0, 0.9, 1.0), Color(0.82, 0.82, 0.82), 8, 5, 0.26)
 			for i in k.c.size(): k.c[i].a = clampf(k.p[i].y * 0.25, 0.0, 0.25)
-	var m := k.mesh()
+	var arrays := k._arrays()
+	if not white.is_empty(): # UV2.x = 1: petalo bianco
+		var uv := PackedVector2Array(); uv.resize(k.p.size())
+		for b in white:
+			for q in 4: uv[b + q] = Vector2.ONE
+		arrays[Mesh.ARRAY_TEX_UV2] = uv
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	m.surface_set_material(0, _material())
 	_shapes[kind] = m
 	return m
@@ -155,8 +177,8 @@ static func _segment(land: Landscape, look: Dictionary, spots: Dictionary, index
 			var side := 1.0 if rng.randf() < 0.5 else -1.0
 			var wall := st.limit + TrackView.WALL
 			var flat := kind == "foglia" # le foglie arrivano anche dentro i bordi
-			var d := rng.randf_range(st.half + 0.3, wall) if flat and rng.randf() < 0.45 else wall + 0.55 + 24.0 * pow(rng.randf(), 2.1)
-			if kind in ["erba", "fiore"] and rng.randf() < 0.2: d = wall - rng.randf_range(0.05, 0.35) # ciuffi al piede del muretto
+			var d := rng.randf_range(st.half + 0.3, wall) if flat and rng.randf() < 0.45 else wall + 0.55 + (24.0 * pow(rng.randf(), 2.1) if kind != "alta" else 11.0 * pow(rng.randf(), 1.4))
+			if kind in ["erba", "fiore", "alta"] and rng.randf() < 0.3: d = wall - 0.05 - (st.limit - st.half) * 0.95 * pow(rng.randf(), 1.6) # la banchina: ci si passa sopra
 			var p := st.pts[i] + st.right[i] * side * d + st.tan[i] * rng.randf_range(-1.2, 1.2)
 			if Forme.noise(Vector3(p.x, n % 3 * 0.02, p.z) * 0.11) * 0.5 + 0.5 < float(rule[4]) * rng.randf_range(0.55, 1.0):
 				continue
@@ -177,7 +199,7 @@ static func _segment(land: Landscape, look: Dictionary, spots: Dictionary, index
 				for q: Vector3 in spots.get(Vector2i(floori(p.x / 16.0), floori(p.z / 16.0)), PackedVector3Array()):
 					busy = busy or Vector2(p.x - q.x, p.z - q.y).length_squared() < q.z * q.z
 				if busy: continue
-			var size: float = rng.randf_range(rule[2], rule[3]) * (0.62 if d < wall else 1.0) * {"erba": 1.9, "fiore": 1.7, "foglia": 1.25}.get(kind, 1.2)
+			var size: float = rng.randf_range(rule[2], rule[3]) * (0.55 if d < wall else 1.0) * {"erba": 1.9, "fiore": 1.7, "foglia": 1.25, "alta": 1.7}.get(kind, 1.2)
 			var b := Basis(Vector3.UP, rng.randf() * TAU).scaled_local(Vector3(size, size * rng.randf_range(0.85, 1.2), size))
 			var o := p - at
 			var c := Color(rule[1][rng.randi() % rule[1].size()])

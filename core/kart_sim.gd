@@ -2,7 +2,7 @@ class_name KartSim
 extends RefCounted
 ## Fisica arcade di un kart: deterministica e senza nodi. La usano host, client (predizione), bot e test.
 
-enum Ev { HOP = 1, DRIFT = 2, LEVEL = 4, TURBO = 8, WALL = 16, SPIN = 32, PAD = 64, TRICK = 128, LAND = 256, SLIP = 512, LAP = 1024, FINISH = 2048, STALL = 4096, RESPAWN = 8192, ITEM = 16384, BLOCK = 32768, FALL = 65536, CREAM = 131072, GATE = 262144 }
+enum Ev { HOP = 1, DRIFT = 2, LEVEL = 4, TURBO = 8, WALL = 16, SPIN = 32, PAD = 64, TRICK = 128, LAND = 256, SLIP = 512, LAP = 1024, FINISH = 2048, STALL = 4096, RESPAWN = 8192, ITEM = 16384, BLOCK = 32768, FALL = 65536, CREAM = 131072, GATE = 262144, STUNT = 524288 }
 
 var specs: KartSpecs
 var track: TrackPath
@@ -27,6 +27,9 @@ var stall := 0.0
 var slip := 0.0
 var trick := false
 var held_drift := false
+var glide := 0.0 ## salto acrobatico in corso: ritmo del volo (1 = kart a 26 m/s); 0 = non sta planando
+var stunt_t := 0.0 ## secondi che mancano alla fine dell'acrobazia in corso
+var stunts := 0 ## acrobazie iniziate in questo volo; quella non finita all'atterraggio non vale
 var ground_vy := 0.0
 var item := -1 ## indice in Catalog.items
 var item_n := 0
@@ -67,6 +70,7 @@ func place(s: float, lat: float) -> void:
 	speed = 0.0; vy = 0.0; ground_vy = 0.0
 	grounded = true
 	fall = 0.0; back = 0.0; trick = false
+	_fold()
 	drift_dir = 0; drift_charge = 0.0; drift_level = 0; boost = 0.0; mini = 0.0; spin = 0.0; slip = 0.0; rocket = 0.0; handoff = 0.0; drift_amt = 0.0; steer_now = 0.0
 
 func respawn() -> void:
@@ -82,6 +86,7 @@ func _drop() -> void:
 	fall = Catalog.phys.fall_time
 	grounded = false
 	trick = false
+	_fold()
 	boost = 0.0; mini = 0.0; slip = 0.0; spin = 0.0; star = 0.0; handoff = 0.0
 	_end_drift(false, true)
 	events |= Ev.FALL
@@ -135,6 +140,7 @@ func ride(t: float) -> void:
 	_end_drift(false, true)
 	boost = 0.0; mini = 0.0; star = 0.0; handoff = 0.0
 	trick = false
+	_fold()
 	rocket = t
 	leash = 0.0
 
@@ -165,6 +171,7 @@ func strike(t: float) -> void:
 	if mighty() or lost() or _absorb():
 		return
 	slow = t
+	stunt_t = 0.0; stunts = 0
 	boost = 0.0
 	mini = 0.0
 	slip = 0.0
@@ -179,12 +186,41 @@ func hit(force := 1.0) -> bool:
 	invuln = float(Catalog.phys.spin_invuln) + spin - float(Catalog.phys.spin_time)
 	handoff = 0.0
 	speed *= 0.3
+	stunt_t = 0.0; stunts = 0 # il volo continua, il premio no
 	boost = 0.0
 	mini = 0.0
 	slip = 0.0
 	_end_drift(false, true)
 	events |= Ev.SPIN
 	return true
+
+# ---------- salti acrobatici ----------
+# La rampa lancia sempre alla stessa distanza: chi va piu' forte (500 e 1000 cc) vola con lo stesso arco, solo piu' in fretta.
+
+func _launch() -> void:
+	var a: Dictionary = Catalog.phys.stunt
+	glide = clampf(speed / float(a.velocita), a.ritmo[0], a.ritmo[1])
+	vy = float(a.lancio) * glide
+	trick = false
+	stunt_t = 0.0; stunts = 0
+
+func _fold() -> void:
+	glide = 0.0; stunt_t = 0.0; stunts = 0
+
+func stunt_time() -> float:
+	return float(Catalog.phys.stunt.durata) / maxf(glide, 0.1)
+
+## Fra quanti secondi si tocca terra, se la strada resta alla quota di adesso.
+func air_left() -> float:
+	var g := float(Catalog.phys.stunt.gravita) * glide * glide
+	return (vy + sqrt(maxf(vy * vy + 2.0 * g * maxf(pos.y - loc.h, 0.0), 0.0))) / g if glide > 0.0 else 0.0
+
+func _touch_down() -> void:
+	var done := stunts - int(stunt_t > 0.0)
+	_fold()
+	if done > 0:
+		add_boost(float(Catalog.phys.stunt.scatto[done]) * specs.turbo)
+		events |= Ev.TRICK
 
 func slip_progress() -> float:
 	return clampf(slip / maxf(float(Catalog.phys.slip_time), 0.001), 0.0, 1.0) if Catalog.phys.slip_enabled else 0.0
@@ -256,7 +292,7 @@ func step(inp: KartInput, dt: float) -> void:
 
 	# --- motore ---
 	var k := float(surf.speed)
-	k += (1.0 - k) * (1.0 if star > 0.0 else specs.traction) # con la Discosfera ogni fondo e' asfalto
+	k += (1.0 - k) * (1.0 if star > 0.0 or glide > 0.0 else specs.traction) # con la Discosfera, o in volo, ogni fondo e' asfalto
 	var normal_top := specs.vmax * k * (float(p.slow_factor) if slow > 0.0 else 1.0) * (float(p.star_speed) if star > 0.0 else 1.0) * (float(p.bomb_speed) if bomb else 1.0)
 	var top := normal_top
 	var loss_blend := smoothstep(0.0, 1.0, absf(drift_amt))
@@ -288,8 +324,14 @@ func step(inp: KartInput, dt: float) -> void:
 	# --- hop, drift e salto con acrobazia ---
 	var pressed := inp.drift and not held_drift
 	held_drift = inp.drift
+	stunt_t = maxf(stunt_t - dt, 0.0)
 	if pressed and ctl:
-		if grounded:
+		if glide > 0.0:
+			if stunt_t <= 0.0 and stunts < int(p.stunt.massimo):
+				stunts += 1
+				stunt_t = stunt_time()
+				events |= Ev.STUNT
+		elif grounded:
 			vy = float(p.drift_hop_speed if eligible else p.hop_speed)
 			grounded = false
 			trick = false
@@ -304,7 +346,7 @@ func step(inp: KartInput, dt: float) -> void:
 			_end_drift(false)
 		elif not inp.drift:
 			_end_drift(true)
-	elif inp.drift and eligible and absf(requested_steer) > float(p.drift_min_steer) and absf(steer) > float(p.drift_min_steer) and requested_steer * steer > 0.0:
+	elif glide <= 0.0 and inp.drift and eligible and absf(requested_steer) > float(p.drift_min_steer) and absf(steer) > float(p.drift_min_steer) and requested_steer * steer > 0.0:
 		# si riparte anche mentre il kart si sta ancora raddrizzando dal drift precedente, dalla stessa parte o dall'altra
 		drift_dir = 1 if steer > 0.0 else -1 # la carica resta: una esse vale come un drift lungo
 		events |= Ev.DRIFT
@@ -346,6 +388,9 @@ func step(inp: KartInput, dt: float) -> void:
 		grip *= lerpf(1.0, float(p.drift_grip), blend)
 		vyaw = lerp_angle(vyaw, target, 1.0 - exp(-grip * dt))
 
+	elif glide > 0.0: # le ali fanno virare: in volo si puo' correggere la traiettoria
+		vyaw = lerp_angle(vyaw, yaw, 1.0 - exp(-float(p.stunt.sterzo) * glide * dt))
+
 	# --- moto, bordi ---
 	var prev_s := loc.s
 	pos += dir(vyaw) * speed * dt
@@ -381,11 +426,13 @@ func step(inp: KartInput, dt: float) -> void:
 			grounded = false
 			vy = maxf(ground_vy, 0.0)
 			trick = true
+			if loc.branch < 0 and speed > specs.vmax * float(p.stunt.minima) and track.stunt_edge(loc.s):
+				_launch()
 		else:
 			ground_vy = lerpf(ground_vy, (h - pos.y) / dt, 0.4)
 			pos.y = h
 	if not grounded:
-		vy -= float(p.gravity) * dt
+		vy -= (float(p.stunt.gravita) * glide * glide if glide > 0.0 else float(p.gravity)) * dt
 		pos.y += vy * dt
 		if pos.y <= h and vy <= 0.0:
 			if adrift: # in volo si puo' ancora rientrare: si cade solo quando si doveva toccare terra
@@ -397,8 +444,10 @@ func step(inp: KartInput, dt: float) -> void:
 			ground_vy = 0.0
 			vy = 0.0
 			events |= Ev.LAND
+			if glide > 0.0:
+				_touch_down()
 
-	if _advance(prev_s) and free and grounded and loc.branch < 0 and track.on_pad(loc.s, loc.lat):
+	if _advance(prev_s) and p.strisce and grounded and loc.branch < 0 and track.on_pad(loc.s, loc.lat):
 		if boost < 0.2:
 			events |= Ev.PAD
 		add_boost(p.pad_boost)
@@ -479,9 +528,9 @@ func _can_land() -> bool:
 ## Stato completo per rete e verifica di determinismo.
 func snapshot() -> Array:
 	return [pos, yaw, vyaw, speed, vy, grounded, drift_dir, drift_charge, drift_level, boost, spin, invuln, stall, slip, trick, held_drift, ground_vy, progress, best_cp, lap, finish_time, loc.branch, loc.main_i,
-		item, item_n, roulette, golden, shield, slow, held_item, drift_amt, steer_now, mini, fall, back, rocket, star, cream, handoff, leash]
+		item, item_n, roulette, golden, shield, slow, held_item, drift_amt, steer_now, mini, fall, back, rocket, star, cream, handoff, leash, glide, stunt_t, stunts]
 
-const SNAPSHOT := 40 ## quanti valori: li controlla net/snap.gd
+const SNAPSHOT := 43 ## quanti valori: li controlla net/snap.gd
 
 func restore(a: Array) -> void:
 	pos = a[0]; yaw = a[1]; vyaw = a[2]; speed = a[3]; vy = a[4]; grounded = a[5]
@@ -491,4 +540,5 @@ func restore(a: Array) -> void:
 	loc.branch = a[21]; loc.main_i = a[22]
 	item = a[23]; item_n = a[24]; roulette = a[25]; golden = a[26]; shield = a[27]; slow = a[28]; held_item = a[29]; drift_amt = a[30]; steer_now = a[31]; mini = a[32]; fall = a[33]; back = a[34]
 	rocket = a[35]; star = a[36]; cream = a[37]; handoff = a[38]; leash = a[39]
+	glide = a[40]; stunt_t = a[41]; stunts = a[42]
 	track.locate(loc, pos)

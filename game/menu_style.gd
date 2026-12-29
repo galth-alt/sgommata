@@ -103,3 +103,59 @@ static func spacer(v: Control, horizontal := true) -> Control:
 	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	v.add_child(c)
 	return c
+
+## Pulsanti affiancati di cui uno solo acceso.
+static func choice(parent: Control, values: Array, selected: int, action: Callable, height := 48) -> Array[Button]:
+	var row := HBoxContainer.new()
+	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_theme_constant_override("separation", 6)
+	parent.add_child(row)
+	var all: Array[Button] = []
+	for i in values.size():
+		var b := button(str(values[i]), func() -> void:
+			for j in all.size(): select_button(all[j], j == i)
+			action.call(i), false, height)
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.add_theme_font_size_override("font_size", 20)
+		select_button(b, i == selected)
+		row.add_child(b)
+		all.append(b)
+	return all
+
+## Acceso o spento, legato a una voce delle impostazioni.
+static func switch(parent: Control, title: String, key: String) -> Button:
+	var b := Button.new()
+	b.custom_minimum_size.y = 48
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	b.add_theme_font_override("font", BOLD)
+	b.add_theme_font_size_override("font_size", 20)
+	var show := func() -> void:
+		b.text = title + "  " + ("SÌ" if Settings.v[key] else "NO")
+		select_button(b, bool(Settings.v[key]))
+	show.call()
+	b.pressed.connect(func() -> void:
+		Settings.put(key, not Settings.v[key])
+		show.call())
+	parent.add_child(b)
+	return b
+
+static func slider(parent: Control, title: String, key: String, lo := 0.0, hi := 1.0) -> HSlider:
+	var v := VBoxContainer.new()
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	v.add_theme_constant_override("separation", 0)
+	parent.add_child(v)
+	var row := HBoxContainer.new()
+	v.add_child(row)
+	row.add_child(label(title, 20, MUTED, false, true))
+	spacer(row)
+	var number := label("%d%%" % roundi(Settings.v[key] * 100), 20, WHITE)
+	row.add_child(number)
+	var s := HSlider.new()
+	s.min_value = lo; s.max_value = hi; s.step = 0.05 if hi - lo > 0.5 else 0.01
+	s.value = Settings.v[key]
+	s.custom_minimum_size.y = 36
+	s.value_changed.connect(func(x: float) -> void:
+		Settings.put(key, x)
+		number.text = "%d%%" % roundi(x * 100))
+	v.add_child(s)
+	return s

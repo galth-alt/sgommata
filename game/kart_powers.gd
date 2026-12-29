@@ -77,8 +77,10 @@ func draw(dt: float) -> void:
 		parts.nuvola.position = Vector3(sin(_t * 1.8) * 0.12, 2.5, 0)
 		if parts.has("fulmine"):
 			parts.fulmine.position = Vector3(0, 1.45, 0)
-	_show("panna", view.close.head, sim.cream > 0.0)
+	_show("panna", view.model.head, sim.cream > 0.0)
 	if sim.cream > 0.0:
+		if parts.panna.get_parent() != view.model.head: # il kart ha cambiato modello con la distanza
+			parts.panna.reparent(view.model.head, false)
 		parts.panna.scale = Vector3.ONE * clampf(sim.cream, 0.35, 1.0)
 
 func _show(id: String, to: Node3D, on: bool) -> void:

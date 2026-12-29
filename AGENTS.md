@@ -13,10 +13,14 @@ Questo repository è l'unica fonte: non si scambiano APK o zip. Chi modifica par
 | guida, drift, scatti, scia | `data/physics.json` (numeri), `core/kart_sim.gd` (regole) |
 | cilindrate | `cc`, `cc_spinta`, `cc_sterzo` in `data/physics.json`; prova `tests/test_cc.gd` |
 | piste | `data/tracks.json`, ma ciò che scrive un generatore (tracciato; nelle otto originali anche ostacoli, rampe, cubi, zone e scorciatoie; tutta Nastro d'Aurora) si cambia nella sua sorgente e si rigenera: `tests/check_generatori.py` segnala i ritocchi che andrebbero persi. Piste nuove in fondo all'elenco. Montecarlo si rigenera con `tools/make_montecarlo.py`, Spa e Shanghai con `tools/make_circuiti.py`, Nastro d'Aurora con `tools/make_aurora.py`. Le altre otto nascono da `tools/piste_base.json` con `tools/make_curve.py` (vertici `[x, y, quota, raggio]`: rettilinei veri e curve di larghezza diversa, circa 60-70% di dritto e 6-9 curve al km come nei circuiti reali), poi `tests/find_shortcuts.gd` e `tools/make_curve.py --tagli`. Facoltativi: `tunnel`, `mare`, `solo_pista` (senza tagli), `sospesa` (senza bordi: si cade) |
+| strisce dello scatto per terra | `tools/make_strisce.py`, che scrive `pads` in `data/tracks.json` (va rilanciato per ultimo se cambi un tracciato, rampe, cubi, ostacoli o scorciatoie); si accendono con `strisce` in `data/physics.json`, disegno in `art/luci.gd` (`ramp`) |
+| larghezza delle piste | `width` in `data/tracks.json` (Nastro d'Aurora: `tools/make_aurora.py`) |
+| menu di pausa | `game/options_panel.gd`; in pausa `Sound.hush` lascia solo la musica |
+| salti acrobatici | rampe con `"salto": true` in `tools/piste_base.json` (poi `tools/make_curve.py`), numeri `stunt` in `data/physics.json`, regole in `core/kart_sim.gd` (`_launch`, `_touch_down`), rampa in `art/trampolino.gd`, ali e capriole in `game/stunt_view.gd`; prova `tests/test_salti.gd` |
 | difficoltà dei bot | `bot_levels` in `data/physics.json`, guida in `core/bot_driver.gd` |
 | caduta e ritorno in pista | `core/kart_sim.gd` (`wheels_on`, `_drop`, `_lost_step`), scena in `art/aurora.gd`, animazione in `game/kart_view.gd` |
 | scorciatoie nascoste | `art/hideout.gd` |
-| paesaggi | `data/landscapes.json`, modelli in `art/landscape_models.gd`, `art/harbor_models.gd`, `art/theme_models.gd` (anche ostacoli), `art/circuit_models.gd`; ostacoli in `art/obstacle_models.gd` |
+| paesaggi | `data/landscapes.json`, modelli in `art/landscape_models.gd`, `art/harbor_models.gd`, `art/theme_models.gd` (anche ostacoli), `art/place_models.gd` (edifici dei luoghi e arredi accanto al muretto: `edge` in `data/landscapes.json`), `art/circuit_models.gd`; ostacoli in `art/obstacle_models.gd` |
 | piloti e kart | `tools/make_roster.py`, che scrive `data/characters.json` e `data/karts.json` |
 | oggetti: regole | `data/items.json` (numeri), `core/item_system.gd` (in testa: come aggiungerne uno), probabilità in `core/item_odds.gd`, collisioni in `core/item_hit.gd`, effetti su chi li subisce in `core/kart_sim.gd` |
 | oggetti: aspetto | icone `game/item_icons.gd`, modelli `game/item_art.gd`, effetti sul kart `game/kart_powers.gd`, panna sullo schermo `game/splat_view.gd`; `tests/preview_items.gd` disegna `docs/oggetti.png` |
@@ -38,7 +42,7 @@ Questo repository è l'unica fonte: non si scambiano APK o zip. Chi modifica par
 | multiplayer online | `net/far_peer.gd`, strada diretta fra i telefoni in `net/direct_link.gd`, server in `server/stanze.py` (gira su un computer, non nel gioco), indirizzo in `data/online.json` (vuoto = online spento); prove `tests/online_test.sh` e `tests/pausa_test.sh` (gioco ridotto a icona). Se cambi `server/stanze.py` va reinstallato con `server/installa.sh`: la release non lo aggiorna |
 | quando suonano e si vedono gli effetti in gara (urti, turbo, conto, giri, vibrazioni) | `game/race_effects.gd` |
 | motori dei kart | `data/motori.json` (una voce per kart), poi `tools/make_motori.py`; marce e giri in `game/engine_sound.gd` |
-| suoni e musiche | `tools/make_audio.py`, `tools/make_music.py`; il campo `brano` di ogni pista sceglie la musica (importarle con `compress/mode=2`) |
+| suoni e musiche | `tools/make_audio.py`, `tools/make_caduta.py`, `tools/make_music.py`; il campo `brano` di ogni pista sceglie la musica (`audio/musica_*.ogg`), `Sound.TWIN` quella che la sostituisce se si rigioca subito. Le musiche vogliono numpy e ffmpeg |
 | icona | `tools/make_icon.py`, poi `tools/render_icon.gd` |
 
 ## Come scorre il programma
@@ -53,7 +57,7 @@ In gara `RaceWorld` calcola tutto a 60 passi al secondo; `Race`, `TrackView` e `
 - Se cambi `KartSim.snapshot()` cambia anche `restore()` e `net/snap.gd`.
 - Un aggiornamento dal gioco sostituisce codice, dati, immagini e suoni. **Non** può cambiare motore, permessi, icona o `project.godot`: in quel caso aumenta `SHELL` in `boot/updater.gd`, così il gioco manda a scaricare l'APK nuovo.
 - Il nome del pacchetto `it.sgommata.gioco` e la chiave di firma non si cambiano: Android rifiuterebbe l'aggiornamento.
-- Il gioco deve restare leggero: dopo aver toccato piste, paesaggi o modelli confronta i numeri di `tests/misure.gd` (Godot con `--headless --path . -s tests/misure.gd`) prima e dopo. Se cambia la colonna "impronta" è cambiata la guida o la gara.
+- Il gioco deve restare leggero: dopo aver toccato piste, paesaggi o modelli confronta i numeri di `tests/misure.gd` (Godot con `--headless --path . -s tests/misure.gd`) prima e dopo. Quel conto ignora ombre e semplificazioni da lontano: il peso vero si misura con `tests/misure_schermo.gd`, che vuole uno schermo. Se cambia la colonna "impronta" è cambiata la guida o la gara.
 - Mai mettere nel repository chiavi, password, APK o dati personali.
 - Niente materiale di terzi senza licenza libera. Font: Barlow Condensed e DM Sans (OFL); forma di Montecarlo, Spa e Shanghai da bacinger/f1-circuits (MIT). Licenze in `art/menu/`.
 

@@ -1,5 +1,22 @@
 [
  {
+  "versione": "0.14.0",
+  "data": "2026-12-29",
+  "titolo": "Salti acrobatici e strisce turbo",
+  "novita": [
+   "SALTI ACROBATICI su sei piste: in volo si aprono le ali, premi DRIFT per le acrobazie e atterra per avere lo scatto",
+   "STRISCE TURBO: frecce arancioni sull'asfalto di tutte le piste. Passaci sopra e parti",
+   "Tutte le piste sono un po' più larghe",
+   "Mappe più ricche: edifici nuovi, staccionate, stendardi, erba alta, fiori e foglie. E la grafica pesa meno di prima",
+   "12 musiche nuove, una per pista, da 2 a 3 minuti. Se rigiochi la stessa pista la musica cambia",
+   "Motori un po' più cattivi, soprattutto quando acceleri",
+   "Menu di pausa rifatto: ora il giroscopio si accende da lì, e in pausa resta solo la musica",
+   "Schermata prima della gara più ordinata, con un solo pulsante per tutte le modalità",
+   "Le piste sono cambiate: i vecchi record restano, ma ora si possono battere più facilmente",
+   "Per giocare insieme dovete avere tutti la 0.14.0"
+  ]
+ },
+ {
   "versione": "0.13.0",
   "data": "2026-12-28",
   "titolo": "Otto modi nuovi di giocare",

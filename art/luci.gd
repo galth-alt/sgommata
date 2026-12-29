@@ -77,7 +77,8 @@ static func light(m: MeshInstance3D, c: Color, strength: float) -> void:
 		m.set_instance_shader_parameter("tinta", c)
 		m.set_instance_shader_parameter("forza", strength)
 
-static func ramp(t: TrackPath, s: float, l: float, half: float) -> MeshInstance3D:
+## Tappeto di frecce luminose: rampe (tutta la strada) e strisce dello scatto (mid = quanto sono spostate di lato).
+static func ramp(t: TrackPath, s: float, l: float, half: float, mid := 0.0, tint := Color("30d060")) -> MeshInstance3D:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var rows := maxi(4, int(l / 1.2))
@@ -88,7 +89,7 @@ static func ramp(t: TrackPath, s: float, l: float, half: float) -> MeshInstance3
 			st.set_uv(Vector2(lat, l * y / rows))
 			st.set_uv2(Vector2(half - absf(lat), 0.0))
 			st.set_normal(Vector3.UP)
-			st.add_vertex(t.point(s + l * y * 0.999 / rows, lat) + Vector3(0, 0.05, 0))
+			st.add_vertex(t.point(s + l * y * 0.999 / rows, mid + lat) + Vector3(0, 0.05, 0))
 	for y in rows:
 		for x in COLS:
 			var i := y * (COLS + 1) + x
@@ -96,6 +97,7 @@ static func ramp(t: TrackPath, s: float, l: float, half: float) -> MeshInstance3
 				st.add_index(q)
 	var m := MeshInstance3D.new()
 	m.mesh = st.commit()
-	m.material_override = Shaders.make(RAMPA, Color("30d060"), false)
+	m.material_override = Shaders.make(RAMPA, tint, false)
+	(m.material_override as ShaderMaterial).set_shader_parameter("tinta", tint)
 	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return m

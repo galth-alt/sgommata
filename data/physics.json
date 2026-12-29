@@ -1,8 +1,8 @@
 {
-  "_note": "free_boosts riaccende strisce, partenza e acrobazie. slip_enabled controlla la scia indipendentemente. Tutti i numeri del feel di guida. Unita: metri, secondi, radianti. I range [a,b] sono interpolati dalle statistiche 1..10.",
+  "_note": "strisce accende le strisce dello scatto per terra (le mette tools/make_strisce.py). free_boosts riaccende partenza e acrobazie sui dossi. slip_enabled controlla la scia indipendentemente. Tutti i numeri del feel di guida. Unita: metri, secondi, radianti. I range [a,b] sono interpolati dalle statistiche 1..10.",
   "vmax": [24.6, 27.4], "accel": [9.0, 15.0], "turn": [1.25, 1.6], "mass": [0.7, 1.5],
   "turbo_mult": [0.8, 1.3], "traction": [0.0, 0.55],
-  "free_boosts": false, "mushroom_boost": 1.25, "slow_factor": 0.62,
+  "free_boosts": false, "strisce": true, "mushroom_boost": 1.25, "slow_factor": 0.62,
   "cc": {"50": 0.78, "100": 0.9, "150": 1.0, "200": 1.18, "500": 1.5, "1000": 2.0},
   "cc_spinta": {"500": 1.5, "1000": 2.2}, "cc_sterzo": {"500": 1.15, "1000": 1.4},
   "brake": 30.0, "reverse_max": 8.0, "coast": 5.0, "overspeed_decay": 14.0,
@@ -16,6 +16,7 @@
   "drift_slip_min": 0.055, "drift_slip": 0.22, "drift_grip": 0.84, "drift_align": 7.0,
   "drift_levels": [0.85, 2.0, 3.25], "drift_exit": true, "drift_exit_min": 0.85, "drift_exit_time": [0.48, 2.25], "drift_reward_curve": 1.2, "drift_exit_speed": 1.19, "drift_exit_accel": 20.0,
   "boost_speed": 1.28, "boost_accel": 45.0, "pad_boost": 0.9, "trick_boost": 0.6,
+  "stunt": {"lancio": 9.0, "gravita": 11.5, "velocita": 26.0, "ritmo": [0.75, 2.4], "minima": 0.5, "sterzo": 2.4, "durata": 0.5, "massimo": 3, "scatto": [0.0, 0.55, 0.9, 1.25]},
   "wall_loss": 0.55, "spin_time": 1.1, "spin_invuln": 2.4,
   "slip_enabled": true, "slip_min": 3.4, "slip_max": 18.0, "slip_ideal": 8.0,
   "slip_width_near": 1.3, "slip_width": 2.6, "slip_alignment": 0.88, "slip_height": 1.4,

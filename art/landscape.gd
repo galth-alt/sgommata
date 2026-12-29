@@ -2,11 +2,13 @@ class_name Landscape
 extends Node3D
 ## Riempie i lati della pista con gli elementi di data/landscapes.json (4 zone per pista, 3 distanze). Controlla che nulla finisca sulla strada e fonde tutto in pochi blocchi per zona: ogni blocco e' una sola chiamata di disegno.
 
-const CELL := 150.0 ## lato dei blocchi con gli elementi grandi e con le luci
-const CELL_SMALL := 75.0
+const CELL := 125.0 ## lato dei blocchi con gli elementi grandi: piu' sono larghi, meno la semplificazione da lontano serve, perche' conta il punto piu' vicino
+const CELLS := {"piccoli": 100.0, "lucine": 110.0, "bordo": 110.0, "luci": 220.0} ## lato dei blocchi leggeri: qui pesa di piu' il numero dei blocchi che i triangoli
 const SMALL := 8.0 ## sotto questa misura un elemento e' "piccolo"
 const SMALL_RANGE := 340.0 ## oltre, un elemento piccolo e' di pochi pixel: non si disegna
 const CLEARANCE := 3.2
+const EDGE_STEP := 15.0 ## metri fra un arredo e il seguente accanto al muretto
+const EDGE_RANGE := 170.0
 var placements: Array[Dictionary] = []
 var models := {}
 static var _models := {} ## gia' costruiti: l'anteprima del menu e la gara usano gli stessi
@@ -116,6 +118,7 @@ func build(t: TrackPath, y: float, q: int, g: RoadGrid = null) -> void:
 					if raise > 0.35 or track.data.id == "scogliera_azzurra":
 						_terrace(candidate, raise, radius - 1.2, platform_bottom)
 					break
+	_edges()
 	_flush()
 	add_child(Prato.build(self))
 	set_meta("decorations", placements.size())
@@ -152,6 +155,61 @@ func _centre(kind: String) -> void:
 	used_kinds[kind] = true
 	_queue(model, Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * 1.6), p))
 
+## Staccionate, stendardi, aiuole e massi in fila appena dietro il muretto, dove il terreno e' alla quota della strada. Non davanti alle uscite, ai ponti, alle gallerie e alle frecce delle curve.
+func _edges() -> void:
+	if quality == 0:
+		return
+	var dice := RandomNumberGenerator.new() # a parte: il resto del paesaggio non cambia se cambiano gli arredi
+	dice.seed = hash(str(track.data.id)) + 5
+	var st := track.main
+	var step := EDGE_STEP * (0.8 if quality == 2 else 1.0)
+	var count := int(track.length / step)
+	for j in count:
+		var u := (j + 0.5) / count
+		var list: Array = districts[mini(int(u * districts.size()), districts.size() - 1)].get("edge", [])
+		if list.is_empty() or Prato._tunnel(track, u):
+			continue
+		for side: float in [-1.0, 1.0]:
+			var kind: String = list[dice.randi_range(0, list.size() - 1)]
+			var v := dice.randi_range(0, 2)
+			var i := st.wrap_i(int(u * st.n) + dice.randi_range(-2, 2))
+			if dice.randf() < 0.18: continue # qualche vuoto: una fila perfetta sembrerebbe finta
+			var ends := _edge_ends(i, side)
+			if ends.is_empty(): continue
+			var z := -st.right[i] * side
+			var x := (ends[1] - ends[0]).normalized()
+			var t := Transform3D(Basis(x, z.cross(x).normalized(), z).orthonormalized(), (ends[0] + ends[1]) * 0.5)
+			if t.basis.determinant() < 0.0: continue
+			var model := _model(kind, v)
+			used_kinds[kind] = true
+			_append("bordo", model.body, t)
+			if not model.light.idx.is_empty(): _append("lucine", model.light, t)
+
+## I due capi di un arredo, gia' alla quota del terreno; vuoto se li' non ci sta.
+func _edge_ends(i: int, side: float) -> Array[Vector3]:
+	var st := track.main
+	var out: Array[Vector3] = []
+	for r in track.ramps:
+		if r.stunt and absf(wrapf(i * st.step - float(r.s) + 6.0, -track.length * 0.5, track.length * 0.5)) < 17.0: return out
+	var d := st.limit + TrackView.WALL + 1.75
+	for along: float in [-3.8, 0.0, 3.8]:
+		var at := st.wrap_i(i + int(roundf(along / st.step)))
+		if absf(st.curv[at]) > 1.0 / 45.0 or not track.walled(-1, at, side): return []
+		var p := st.pts[i] + st.right[i] * side * d + st.tan[i] * along
+		var flat := Vector2(p.x, p.z)
+		if harbor and harbor.side(flat, 1.2) != 0: return []
+		for g in grid.strips.size():
+			if grid.near(g, p, grid.strips[g].limit + 1.5): return []
+		for q in spots:
+			if Vector2(q.x, q.y).distance_squared_to(flat) < pow(q.z + 0.5, 2.0): return []
+		var road := st.pts[at].y
+		p.y = maxf(relief.height_at(flat), lerpf(road, floor_y, clampf(1.75 / 3.0, 0.0, 1.0)))
+		if road - p.y > 1.3 or p.y - road > 1.5: return []
+		if along != 0.0: out.append(p - Vector3(0, 0.08, 0))
+	# con x lungo la strada e z verso la strada la terna deve restare destrorsa
+	if side > 0.0: out.reverse()
+	return out
+
 func _yacht(p: Vector3, zone: String) -> void:
 	var model := _model("yacht", rng.randi_range(0, 2))
 	var radius: float = model.radius + 1.0
@@ -168,11 +226,13 @@ func _model(kind: String, variant: int) -> Dictionary:
 		var m := LandscapeModels.make(kind, variant)
 		assert(not m.body.idx.is_empty(), "Unknown model: " + kind)
 		var bounds: AABB = m.body.bounds()
-		m.small = bounds.size.length() < SMALL
+		m.small = bounds.size.length() < SMALL or kind in PlaceModels.EDGE
 		if not m.light.idx.is_empty(): bounds = bounds.merge(m.light.bounds())
 		var x := maxf(absf(bounds.position.x), absf(bounds.end.x))
 		var z := maxf(absf(bounds.position.z), absf(bounds.end.z))
 		m.radius = Vector2(x, z).length()
+		m.body.simplify()
+		if not m.light.idx.is_empty(): m.light.simplify()
 		_models[key] = m
 	models[key] = _models[key]
 	return _models[key]
@@ -207,10 +267,10 @@ func _terrace(p: Vector3, h: float, r: float, bottom: float) -> void:
 func _queue(model: Dictionary, t: Transform3D) -> void:
 	_append("piccoli" if model.small else "grandi", model.body, t)
 	if not model.light.idx.is_empty():
-		_append("luci", model.light, t)
+		_append("lucine" if model.small else "luci", model.light, t)
 
 func _append(group: String, kit: MeshKit, t: Transform3D) -> void:
-	var side := CELL_SMALL if group == "piccoli" else CELL
+	var side: float = CELLS.get(group, CELL)
 	var id := "%s_%d_%d" % [group, floori(t.origin.x / side), floori(t.origin.z / side)]
 	if not blocks.has(id):
 		blocks[id] = {"group": group, "kit": MeshKit.new(), "parts": []}
@@ -228,12 +288,14 @@ func _flush() -> void:
 	WorkerThreadPool.wait_for_group_task_completion(job)
 	for id: String in blocks:
 		var b: Dictionary = blocks[id]
-		var node: MeshInstance3D = b.kit.node((Materia.make(Materia.MAGMA) if track.data.look.scenario == "rocce" else MeshKit.glow()) if b.group == "luci" else Materia.scene())
+		var node: MeshInstance3D = b.kit.node((Materia.make(Materia.MAGMA) if track.data.look.scenario == "rocce" else MeshKit.glow()) if b.group in ["luci", "lucine"] else Materia.scene())
 		node.name = id
-		var shadow: bool = quality > 0 and b.group == "grandi" or quality == 2 and b.group == "piccoli"
+		var shadow: bool = quality > 0 and b.group == "grandi" or quality == 2 and b.group in ["piccoli", "bordo"]
 		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadow else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		if b.group == "piccoli":
+		if b.group in ["piccoli", "lucine"]:
 			node.visibility_range_end = SMALL_RANGE
+		elif b.group == "bordo":
+			node.visibility_range_end = EDGE_RANGE
 		add_child(node)
 	blocks.clear()
 

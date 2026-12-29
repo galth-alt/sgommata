@@ -48,6 +48,8 @@ func choose(id: String) -> void:
 		main.page.show_step(0)
 		await frames()
 	await tap(find("ModeSolo"))
+	await tap(find("ModePick"))
+	check(inside(find("Mode_allenamento")) and inside(find("ModesClose")), "elenco delle modalita' tutto dentro lo schermo")
 	await tap(find("Mode_" + id))
 	check(Settings.v.mode == id and inside(find("Next")) and inside(find("Extra")), id + ": scelta con un tocco, tutto dentro lo schermo")
 	for i in 3:

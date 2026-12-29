@@ -17,6 +17,7 @@ var item := -1 ## oggetto da mostrare sul pulsante; -1 = vuoto
 var item_n := 0
 var no_items := false ## allenamento senza cubi: il pulsante OGGETTO non serve
 var left := 0.0 ## parte che resta del potenziamento in corso, disegnata attorno a OGGETTO
+var stunt := false ## in volo, con il tempo per un'acrobazia: DRIFT lampeggia
 var charge := 0.0 ## carica dello scatto, disegnata attorno a DRIFT
 var level := 0
 var finger := Vector2.ZERO
@@ -35,8 +36,7 @@ func buttons() -> Dictionary:
 		"brake": [Vector2(s.x - 330, s.y - 90), 62.0, "FRENO"],
 		"item": [Vector2(s.x - 130, s.y - 330), 66.0, "OGGETTO"],
 		"look": [Vector2(s.x - 252, s.y - 402), 44.0, ""], # nell'arco del pollice fra GAS e OGGETTO: si tiene premuto mentre si guida
-		"gyro": [Vector2(s.x - 210, 60), 42.0, "GYRO"],
-		"pause": [Vector2(s.x - 90, 60), 42.0, "II"],
+		"pause": [Vector2(s.x - 90, 60), 42.0, ""],
 	}
 	if no_items:
 		b.erase("item")
@@ -57,9 +57,7 @@ func _input(e: InputEvent) -> void:
 		for id: String in buttons():
 			var b: Array = buttons()[id]
 			if e.position.distance_to(b[0]) < b[1] * 1.2:
-				if id == "gyro":
-					toggle_gyro()
-				elif id == "pause":
+				if id == "pause":
 					clear()
 					pause_pressed.emit()
 				else:
@@ -147,10 +145,10 @@ func _draw() -> void:
 	var on := held.values()
 	for id: String in buttons():
 		var b: Array = buttons()[id]
-		var lit: bool = id in on or (id == "gyro" and Settings.v.gyro) or (id == "gas" and inp.gas) or (id == "look" and looking())
+		var lit: bool = id in on or (id == "gas" and inp.gas) or (id == "look" and looking())
 		var tone: Color = {"drift": Color("38a9ff"), "gas": Color("35c46a"), "brake": Color("ef4b55"), "item": Color("a15cff"), "look": Color("ffb020")}.get(id, Color("5b6480"))
 		draw_circle(b[0] + Vector2(0, 6), b[1], Color(0.05, 0.03, 0.1, 0.45))
-		draw_circle(b[0] + (Vector2(0, 4) if lit else Vector2.ZERO), b[1], Color(tone.lightened(0.25), 0.92) if lit else Color(tone, 0.55))
+		draw_circle(b[0], b[1], Color(tone.lightened(0.25), 0.92) if lit else Color(tone, 0.55), true, -1.0, true)
 		draw_arc(b[0], b[1], 0, TAU, 40, Color(1, 1, 1, 0.8), 3, true)
 		if id == "item" and left > 0.0: # negli ultimi istanti l'anello lampeggia
 			var blink := left < 0.28 and fmod(Time.get_ticks_msec() * 0.005, 1.0) < 0.5
@@ -165,8 +163,19 @@ func _draw() -> void:
 		if id == "look":
 			_mirror(b[0], lit)
 			continue
+		if id == "pause":
+			for d: float in [-9.0, 9.0]:
+				draw_rect(Rect2(b[0] + Vector2(d - 4.5, -15), Vector2(9, 30)), Color.WHITE)
+			continue
 		var w := font.get_string_size(b[2], HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x
-		draw_string(font, b[0] + Vector2(-w / 2, 8), b[2], HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color.WHITE)
+		draw_string(font, b[0] + Vector2(-w / 2, (font.get_ascent(22) - font.get_descent(22)) * 0.5), b[2], HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color.WHITE)
+	if stunt:
+		var b: Array = buttons().drift
+		var beat := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.02)
+		draw_arc(b[0], b[1] + 12 + beat * 10, 0, TAU, 48, Color("ffc23d", 1.0 - beat * 0.5), 12, true)
+		var w := font.get_string_size("ACROBAZIA", HORIZONTAL_ALIGNMENT_LEFT, -1, 26).x
+		draw_string_outline(font, b[0] + Vector2(-w / 2, -b[1] - 32), "ACROBAZIA", HORIZONTAL_ALIGNMENT_LEFT, -1, 26, 9, Color("150d24"))
+		draw_string(font, b[0] + Vector2(-w / 2, -b[1] - 32), "ACROBAZIA", HORIZONTAL_ALIGNMENT_LEFT, -1, 26, Color("ffc23d"))
 	if charge > 0.0:
 		var b: Array = buttons().drift
 		draw_arc(b[0], b[1] + 12, -PI / 2, -PI / 2 + TAU * charge, 48, KartView.LEVELS[level - 1] if level > 0 else Color.WHITE, 12, true)

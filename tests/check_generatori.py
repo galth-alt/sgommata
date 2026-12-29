@@ -1,7 +1,7 @@
 """Rigenera tutte le piste in una copia e controlla che data/tracks.json resti identico: scopre i ritocchi a mano che andrebbero persi. Uso: python3 tests/check_generatori.py"""
 import json, pathlib, shutil, subprocess, sys, tempfile
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-PASSI = (['make_curve.py'], ['make_curve.py', '--tagli'], ['make_montecarlo.py'], ['make_circuiti.py'], ['make_aurora.py'])
+PASSI = (['make_curve.py'], ['make_curve.py', '--tagli'], ['make_montecarlo.py'], ['make_circuiti.py'], ['make_aurora.py'], ['make_strisce.py'])
 
 bad = 0
 with tempfile.TemporaryDirectory() as d:

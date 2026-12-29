@@ -54,6 +54,6 @@ func drive(dt: float, f: float, slide: bool, vol: float) -> void:
 	low.pitch_scale = maxf(pitch, 0.05)
 	high.pitch_scale = maxf(pitch / _span, 0.05)
 	var mix := smoothstep(0.25, 0.75, revs + _load * 0.12)
-	var loud := vol * (0.62 + 0.2 * revs + 0.25 * _load) * (0.45 if _cut > 0.0 else 1.0)
+	var loud := vol * (0.6 + 0.22 * revs + 0.33 * _load) * (0.45 if _cut > 0.0 else 1.0)
 	low.volume_db = linear_to_db(maxf(loud * cos(mix * PI * 0.5), 0.0001))
 	high.volume_db = linear_to_db(maxf(loud * sin(mix * PI * 0.5), 0.0001))

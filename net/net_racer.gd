@@ -152,6 +152,7 @@ func _others() -> void:
 		k.yaw = lerp_angle(x.yaw, y.yaw, f)
 		k.vyaw = lerp_angle(x.vyaw, y.vyaw, f)
 		k.speed = y.speed; k.ground_vy = y.ground_vy; k.drift_dir = y.drift_dir; k.spin = y.spin
+		k.glide = y.glide; k.stunt_t = y.stunt_t; k.stunts = y.stunts
 		var ease := float(Catalog.phys.drift_ease) if k.drift_dir != 0 else float(Catalog.phys.drift_release_ease)
 		k.drift_amt = move_toward(k.drift_amt, float(k.drift_dir), ease * RaceWorld.DT)
 		k.progress = y.progress; k.lap = y.lap; k.finish_time = y.finish

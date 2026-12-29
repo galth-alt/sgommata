@@ -18,8 +18,8 @@ var web_mode := false
 var menu_root: VBoxContainer
 var body: HBoxContainer
 var forward: Button
-var mode_buttons: Array[Button] = []
-var mode_note: Label
+var mode_pick: Button ## dice la modalita' scelta e apre l'elenco
+var modes_box: Control ## elenco delle modalita' aperto sopra il menu
 var showroom: MenuShowroom
 var choice_buttons: Array[Button] = []
 var detail_name: Label
@@ -168,7 +168,8 @@ func advance() -> void:
 	else: solo.emit()
 
 func previous() -> void:
-	if is_instance_valid(board) and not board.is_queued_for_deletion(): board.close()
+	if is_instance_valid(modes_box): close_modes()
+	elif is_instance_valid(board) and not board.is_queued_for_deletion(): board.close()
 	elif step > 0: show_step(step - 1)
 	else: home.emit()
 
@@ -181,171 +182,171 @@ func _unhandled_key_input(event: InputEvent) -> void:
 func race_menu_active() -> bool:
 	return is_inside_tree() and visible and not is_queued_for_deletion()
 
+## Primo passo: a sinistra che gara si fa, a destra come si guida, si vede e si sente.
 func _configuration() -> void:
 	var left := MenuStyle.panel(body, Color("11283a"), 18)
 	left.get_parent().custom_minimum_size.x = 620
-	left.add_child(MenuStyle.label("MODALITÀ DI GIOCO", 30, MenuStyle.MINT, true))
+	left.add_theme_constant_override("separation", 7)
+	left.add_child(MenuStyle.label("LA GARA", 30, MenuStyle.MINT, true))
 	var people := HBoxContainer.new()
 	people.add_theme_constant_override("separation", 8)
 	left.add_child(people)
 	people_buttons.clear()
 	for i in 2:
-		var b := MenuStyle.button(["DA SOLO", "CON GLI AMICI"][i], _choose_people.bind(i == 1), false, 54)
+		var b := MenuStyle.button(["DA SOLO", "CON GLI AMICI"][i], _choose_people.bind(i == 1), false, 52)
 		b.name = ["ModeSolo", "ModeMulti"][i]
 		b.size_flags_horizontal = SIZE_EXPAND_FILL
 		b.disabled = i == 1 and web_mode
 		people.add_child(b)
 		people_buttons.append(b)
-	var modes := GridContainer.new()
-	modes.columns = 3
-	modes.size_flags_vertical = SIZE_EXPAND_FILL
-	modes.add_theme_constant_override("h_separation", 8)
-	modes.add_theme_constant_override("v_separation", 8)
-	left.add_child(modes)
-	mode_buttons.clear()
-	for m in Modes.LIST:
-		var b := MenuStyle.button("%s\n%s" % [m.nome, m.sotto], _choose_mode.bind(m.id), false, 74)
-		b.name = "Mode_" + str(m.id)
-		b.custom_minimum_size.x = 186
-		b.size_flags_horizontal = SIZE_EXPAND_FILL
-		b.size_flags_vertical = SIZE_EXPAND_FILL
-		b.add_theme_font_size_override("font_size", 18)
-		b.clip_text = true
-		modes.add_child(b)
-		mode_buttons.append(b)
-	mode_note = MenuStyle.label("", 19, MenuStyle.WHITE)
-	mode_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	mode_note.custom_minimum_size.y = 52
-	left.add_child(mode_note)
+	mode_pick = MenuStyle.button("", _open_modes, true, 84)
+	mode_pick.name = "ModePick"
+	mode_pick.add_theme_font_size_override("font_size", 23)
+	left.add_child(mode_pick)
 	extra = HBoxContainer.new()
 	extra.name = "Extra"
+	extra.custom_minimum_size.y = 48 # lo spazio resta: cambiando modalita' il resto non salta
 	extra.add_theme_constant_override("separation", 8)
 	left.add_child(extra)
+	MenuStyle.spacer(left, false)
+	left.add_child(MenuStyle.label("Cilindrata (cc)", 20, MenuStyle.MUTED, false, true))
+	var sizes: Array = Catalog.phys.cc.keys()
+	MenuStyle.choice(left, sizes, sizes.find(Settings.v.cc), func(i: int) -> void:
+		Settings.put("cc", sizes[i])
+		_status())
+	left.add_child(MenuStyle.label("Difficoltà dei bot", 20, MenuStyle.MUTED, false, true))
+	MenuStyle.choice(left, Catalog.phys.bot_levels.map(func(l: Dictionary) -> String: return l.nome), int(Settings.v.bot_level), func(i: int) -> void: Settings.put("bot_level", i))
 	_choose_people(local_multi)
-	var right := MenuStyle.panel(body, MenuStyle.PANEL, 20)
-	right.get_parent().size_flags_stretch_ratio = 1.18
-	right.add_child(MenuStyle.label("IMPOSTAZIONI", 30, MenuStyle.MINT, true))
-	right.add_child(MenuStyle.label("Cilindrata", 22, MenuStyle.WHITE, false, true))
-	var cc := HBoxContainer.new()
-	cc.add_theme_constant_override("separation", 9)
-	right.add_child(cc)
-	var cc_buttons: Array[Button] = []
-	for k: String in Catalog.phys.cc:
-		var b := MenuStyle.button(k + " cc", func() -> void:
-			Settings.put("cc", k)
-			for other in cc_buttons: MenuStyle.select_button(other, other.text == k + " cc")
-			_status(), false, 53)
+	var right := VBoxContainer.new()
+	right.size_flags_horizontal = SIZE_EXPAND_FILL
+	right.size_flags_stretch_ratio = 1.18
+	right.add_theme_constant_override("separation", 10)
+	body.add_child(right)
+	var drive := _section(right, "COMANDI")
+	MenuStyle.choice(drive, ["Slider", "Due frecce", "Giroscopio"], 2 if Settings.v.gyro else int(Settings.v.steer_mode), func(i: int) -> void:
+		Settings.put("gyro", i == 2)
+		if i < 2: Settings.put("steer_mode", i))
+	var helps := HBoxContainer.new()
+	helps.add_theme_constant_override("separation", 8)
+	drive.add_child(helps)
+	MenuStyle.switch(helps, "Gas automatico", "auto_gas")
+	MenuStyle.switch(helps, "Aiuto in curva", "assist")
+	var view := _section(right, "GRAFICA")
+	var both := HBoxContainer.new()
+	both.add_theme_constant_override("separation", 18)
+	view.add_child(both)
+	var a := _titled(both, "Qualità")
+	MenuStyle.choice(a, ["Bassa", "Media", "Alta"], int(Settings.v.quality), func(i: int) -> void: Settings.put("quality", i))
+	var rates := [30, 60, 120]
+	var c := _titled(both, "Fotogrammi al secondo (FPS)")
+	MenuStyle.choice(c, rates, maxi(rates.find(int(Settings.v.fps)), 0), func(i: int) -> void:
+		Settings.put("fps", rates[i])
+		Engine.max_fps = rates[i])
+	MenuStyle.switch(view, "Classifica durante la gara", "standings")
+	var sound := _section(right, "AUDIO")
+	var vols := HBoxContainer.new()
+	vols.add_theme_constant_override("separation", 24)
+	sound.add_child(vols)
+	MenuStyle.slider(vols, "Effetti e motore", "vol_fx")
+	MenuStyle.slider(vols, "Musica", "vol_music")
+
+func _section(v: Control, title: String) -> VBoxContainer:
+	var box := MenuStyle.panel(v, MenuStyle.PANEL, 12)
+	box.add_theme_constant_override("separation", 6)
+	box.add_child(MenuStyle.label(title, 26, MenuStyle.MINT, true))
+	return box
+
+func _titled(h: Control, title: String) -> VBoxContainer:
+	var v := VBoxContainer.new()
+	v.size_flags_horizontal = SIZE_EXPAND_FILL
+	v.add_theme_constant_override("separation", 2)
+	h.add_child(v)
+	v.add_child(MenuStyle.label(title, 20, MenuStyle.MUTED, false, true))
+	return v
+
+## Tutte le modalita' in un riquadro sopra il menu: si tocca quella voluta e si torna.
+func _open_modes() -> void:
+	close_modes()
+	modes_box = Control.new()
+	modes_box.name = "Modes"
+	add_child(modes_box)
+	modes_box.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	var veil := ColorRect.new()
+	veil.color = Color(0.03, 0.05, 0.1, 0.8)
+	modes_box.add_child(veil)
+	veil.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	var margin := MarginContainer.new()
+	modes_box.add_child(margin)
+	margin.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	for q in ["left", "right"]: margin.add_theme_constant_override("margin_" + q, 90)
+	for q in ["top", "bottom"]: margin.add_theme_constant_override("margin_" + q, 34)
+	var v := MenuStyle.panel(margin, MenuStyle.BG, 22)
+	var top := HBoxContainer.new()
+	v.add_child(top)
+	top.add_child(MenuStyle.label("MODALITÀ DI GARA", 42, MenuStyle.ACCENT, true))
+	MenuStyle.spacer(top)
+	var shut := MenuStyle.button("CHIUDI", close_modes, false, 52)
+	shut.name = "ModesClose"
+	shut.custom_minimum_size.x = 150
+	top.add_child(shut)
+	var grid := GridContainer.new()
+	grid.columns = 3
+	grid.size_flags_vertical = SIZE_EXPAND_FILL
+	grid.add_theme_constant_override("h_separation", 10)
+	grid.add_theme_constant_override("v_separation", 10)
+	v.add_child(grid)
+	for m in Modes.LIST:
+		var off: bool = local_multi and not m.amici
+		var here: bool = Settings.v.mode == m.id
+		var b := MenuStyle.button("", func() -> void:
+			_choose_mode(m.id)
+			close_modes(), false, 120)
+		b.name = "Mode_" + str(m.id)
+		b.disabled = off
 		b.size_flags_horizontal = SIZE_EXPAND_FILL
-		MenuStyle.select_button(b, Settings.v.cc == k)
-		cc.add_child(b); cc_buttons.append(b)
-	var choices := HBoxContainer.new()
-	choices.add_theme_constant_override("separation", 12)
-	right.add_child(choices)
-	var a := VBoxContainer.new(); a.size_flags_horizontal = SIZE_EXPAND_FILL; choices.add_child(a)
-	var bcol := VBoxContainer.new(); bcol.size_flags_horizontal = SIZE_EXPAND_FILL; choices.add_child(bcol)
-	_option(a, "Qualità grafica", ["Bassa", "Media", "Alta"], int(Settings.v.quality), func(v: int) -> void: Settings.put("quality", v))
-	var foes := VBoxContainer.new(); foes.size_flags_horizontal = SIZE_EXPAND_FILL; choices.add_child(foes)
-	_option(foes, "Difficoltà dei bot", Catalog.phys.bot_levels.map(func(l: Dictionary) -> String: return l.nome), int(Settings.v.bot_level), func(v: int) -> void: Settings.put("bot_level", v))
-	_option(bcol, "Sterzo", ["Slider", "Due frecce", "Giroscopio"], 2 if Settings.v.gyro else int(Settings.v.steer_mode), func(v: int) -> void:
-		Settings.put("gyro", v == 2)
-		if v < 2: Settings.put("steer_mode", v))
-	var checkrow := HBoxContainer.new()
-	checkrow.add_theme_constant_override("separation", 10)
-	right.add_child(checkrow)
-	_toggle(checkrow, "Gas automatico", "auto_gas")
-	_toggle(checkrow, "Aiuto in curva", "assist")
-	_toggle(checkrow, "Classifica in gara", "standings")
-	var sound := HBoxContainer.new()
-	sound.add_theme_constant_override("separation", 20)
-	right.add_child(sound)
-	_slider(sound, "Effetti sonori", "vol_fx")
-	_slider(sound, "Musica", "vol_music")
-	var fps_row := HBoxContainer.new()
-	right.add_child(fps_row)
-	fps_row.add_child(MenuStyle.label("Limite FPS", 20, MenuStyle.MUTED, false, true))
-	MenuStyle.spacer(fps_row)
-	var o := OptionButton.new()
-	for f in [30, 60, 120]: o.add_item(str(f) + " FPS", f)
-	o.selected = maxi([30, 60, 120].find(int(Settings.v.fps)), 0)
-	o.custom_minimum_size = Vector2(184, 43)
-	o.item_selected.connect(func(i: int) -> void:
-		var f: int = o.get_item_id(i)
-		Settings.put("fps", f); Engine.max_fps = f)
-	fps_row.add_child(o)
-	MenuStyle.spacer(right, false)
+		b.size_flags_vertical = SIZE_EXPAND_FILL
+		MenuStyle.select_button(b, here)
+		grid.add_child(b)
+		var text := VBoxContainer.new()
+		text.mouse_filter = MOUSE_FILTER_IGNORE
+		text.alignment = BoxContainer.ALIGNMENT_CENTER
+		text.add_theme_constant_override("separation", 2)
+		b.add_child(text)
+		text.set_anchors_and_offsets_preset(PRESET_FULL_RECT, PRESET_MODE_MINSIZE, 14)
+		text.add_child(MenuStyle.label(m.nome, 28, MenuStyle.BG if here else (MenuStyle.MUTED if off else MenuStyle.WHITE), true))
+		var note := MenuStyle.label("Solo in singolo" if off else str(m.nota), 18, Color(MenuStyle.BG, 0.85) if here else MenuStyle.MUTED)
+		note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		text.add_child(note)
+
+func close_modes() -> void:
+	if is_instance_valid(modes_box):
+		remove_child(modes_box)
+		modes_box.queue_free()
+	modes_box = null
 
 func _choose_people(friends: bool) -> void:
 	local_multi = friends and not web_mode
 	for i in 2:
 		MenuStyle.select_button(people_buttons[i], (i == 1) == local_multi)
-	for i in mode_buttons.size():
-		mode_buttons[i].disabled = local_multi and not Modes.LIST[i].amici
 	_choose_mode(str(Settings.v.mode) if not local_multi or Modes.by_id(Settings.v.mode).amici else "gara")
 
 func _choose_mode(id: String) -> void:
 	if Settings.v.mode != id:
 		Settings.put("mode", id)
 	practice = id == "allenamento"
-	for i in mode_buttons.size():
-		MenuStyle.select_button(mode_buttons[i], Modes.LIST[i].id == id)
-	mode_note.text = Modes.by_id(id).nota
+	var m := Modes.by_id(id)
+	mode_pick.text = "MODALITÀ DI GARA:  %s  ›\n%s" % [m.nome, m.sotto]
 	for c in extra.get_children():
 		extra.remove_child(c)
 		c.queue_free()
 	if practice:
-		_toggle(extra, "Cubi", "train_cubes")
-		_toggle(extra, "Fantasma del record", "ghost")
+		MenuStyle.switch(extra, "Cubi", "train_cubes")
+		MenuStyle.switch(extra, "Fantasma del record", "ghost")
 	elif id == "squadre":
+		var teams := MenuStyle.choice(extra, Modes.TEAMS.map(func(t: String) -> String: return "SEI NEI " + t), int(Settings.v.team), func(t: int) -> void: Settings.put("team", t))
 		for t in 2:
-			var b := MenuStyle.button("SEI NEI " + Modes.TEAMS[t], func() -> void:
-				Settings.put("team", t)
-				_choose_mode(id), false, 48)
-			b.name = "Squadra%d" % t
-			b.size_flags_horizontal = SIZE_EXPAND_FILL
-			MenuStyle.select_button(b, int(Settings.v.team) == t)
-			extra.add_child(b)
+			teams[t].name = "Squadra%d" % t
 	_status()
-
-func _option(v: VBoxContainer, title: String, values: Array, selected: int, cb: Callable) -> void:
-	v.add_child(MenuStyle.label(title, 20, MenuStyle.MUTED, false, true))
-	var o := OptionButton.new()
-	o.custom_minimum_size.y = 49
-	o.size_flags_horizontal = SIZE_EXPAND_FILL
-	for val in values: o.add_item(str(val))
-	o.selected = clampi(selected, 0, values.size() - 1)
-	o.item_selected.connect(cb)
-	v.add_child(o)
-
-func _toggle(v: Control, title: String, key: String) -> void:
-	var b := Button.new()
-	b.custom_minimum_size.y = 48
-	b.size_flags_horizontal = SIZE_EXPAND_FILL
-	b.add_theme_font_override("font", MenuStyle.BOLD)
-	b.text = title + "  " + ("SÌ" if Settings.v[key] else "NO")
-	MenuStyle.select_button(b, bool(Settings.v[key]))
-	b.pressed.connect(func() -> void:
-		Settings.put(key, not Settings.v[key])
-		b.text = title + "  " + ("SÌ" if Settings.v[key] else "NO")
-		MenuStyle.select_button(b, bool(Settings.v[key])))
-	v.add_child(b)
-
-func _slider(parent: Control, title: String, key: String) -> void:
-	var v := VBoxContainer.new()
-	v.size_flags_horizontal = SIZE_EXPAND_FILL
-	parent.add_child(v)
-	var row := HBoxContainer.new()
-	v.add_child(row)
-	row.add_child(MenuStyle.label(title, 20, MenuStyle.MUTED, false, true))
-	MenuStyle.spacer(row)
-	var number := MenuStyle.label(str(int(round(Settings.v[key] * 100))) + "%", 20, MenuStyle.WHITE)
-	row.add_child(number)
-	var s := HSlider.new()
-	s.min_value = 0; s.max_value = 1; s.step = 0.05; s.value = Settings.v[key]
-	s.custom_minimum_size.y = 38
-	s.value_changed.connect(func(x: float) -> void:
-		Settings.put(key, x)
-		number.text = str(int(round(x * 100))) + "%")
-	v.add_child(s)
 
 func _roster() -> void:
 	var left := MenuStyle.panel(body, Color("10283a"), 18)

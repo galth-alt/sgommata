@@ -10,9 +10,12 @@ var beep := 4 ## ultimo numero del conto alla rovescia suonato; 0 = via, -1 = ar
 var was_item := -1 ## oggetto in mano al passo prima: serve a capire quando viene usato
 var was_n := 0
 var was_roll := false
+var jumps := {} ## kart -> acrobazie gia' mostrate
 var bodies := {} ## corpi in pista visti al passo prima: id -> dati
 var powered := {} ## kart -> Discosfera o Gazzosa gia' annunciate
 var was_cream := 0.0
+var was_stunts := 0 ## acrobazie del volo in corso, da nominare all'atterraggio
+var flying := false
 var _alarm := 0.0
 var _slow := 0.0
 
@@ -35,6 +38,19 @@ func play(e: int) -> void:
 		race.sound.play("giro")
 		if last_lap == race.world.laps() - 1:
 			race.sound.hurry()
+
+## Decollo del proprio kart e nome dell'acrobazia riuscita.
+func _stunts(e: int) -> void:
+	var k := race.me()
+	if (k.glide > 0.0) != flying:
+		flying = k.glide > 0.0
+		if flying:
+			race.sound.play("lancio", 0.9, 0.8)
+			race.shake = maxf(race.shake, 0.3)
+	if e & KartSim.Ev.TRICK and was_stunts > 0:
+		race.big.text = ["ACROBAZIA!", "DOPPIA ACROBAZIA!", "TRIPLA ACROBAZIA!"][was_stunts - 1]
+		race.flash = maxf(race.flash, 0.9)
+	was_stunts = k.stunts - int(k.stunt_t > 0.0) if flying else 0
 
 ## Suoni ed esplosioni: si ricavano dai cambi di stato, quindi valgono uguali per host e ospiti.
 func _effects(e: int) -> void:
@@ -62,6 +78,12 @@ func _effects(e: int) -> void:
 			if own:
 				race.shake = maxf(race.shake, 0.25)
 		seen[i] = [v.hits, v.boosts, v.lands, v.exits]
+		if v.stunt and v.stunt.started != jumps.get(i, 0):
+			jumps[i] = v.stunt.started
+			if v.near:
+				Fx.burst(race, "acrobazia", v.sim.pos + Vector3(0, 1.0, 0))
+			race.sound.play("salto", loud, 0.95 + 0.17 * v.sim.stunts)
+	_stunts(e)
 	race.skids.step(race.views, race.world.time)
 	for i in race.world.items.boxes.size():
 		var on: bool = race.world.items.boxes[i].wait <= 0.0

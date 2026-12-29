@@ -53,8 +53,8 @@ func run() -> void:
 
 	print("== avanti, scegliendo")
 	check(m.step == 0 and by_text("‹   SCHERMATA INIZIALE") != null and find("Home") == null and by_text("PILOTA").disabled, "si parte dal primo passo: un solo pulsante per la schermata iniziale, niente salti in avanti")
-	await tap(by_text("150 cc"))
-	await tap(by_text("Classifica in gara"))
+	await tap(by_text("150"))
+	await tap(by_text("Classifica durante la gara"))
 	check(Settings.v.cc == "150" and not Settings.v.standings, "cilindrata e classifica cambiate con un tocco")
 	await tap(find("Next"))
 	check(m.step == 1, "passo 2: pilota")
@@ -93,7 +93,7 @@ func run() -> void:
 	await tap(find("Back"))
 	check(m.step == 1 and chosen(m.choice_buttons) == [5] and m.detail_name.text == str(Catalog.characters[5].nome).to_upper(), "pilota ancora scelto")
 	await tap(find("Back"))
-	check(m.step == 0 and by_text("Classifica in gara").text.ends_with("NO") and "150 cc" in m.nav_status.text, "impostazioni ancora scelte")
+	check(m.step == 0 and by_text("Classifica durante la gara").text.ends_with("NO") and "150 cc" in m.nav_status.text, "impostazioni ancora scelte")
 
 	print("== altri modi di muoversi")
 	await tap(find("Next"))
@@ -138,7 +138,9 @@ func run() -> void:
 
 	print("== allenamento")
 	check(not by_text("Cubi"), "la scelta dei cubi compare solo in allenamento")
+	await tap(find("ModePick"))
 	await tap(find("Mode_allenamento"))
+	check(find("Modes") == null, "scelta la modalita' l'elenco si chiude")
 	var cubes_were: bool = Settings.v.train_cubes
 	await tap(by_text("Cubi"))
 	check(Settings.v.train_cubes != cubes_were and Rect2(Vector2.ZERO, root.get_visible_rect().size).encloses(find("Next").get_global_rect()), "cubi scelti con un tocco, tutto dentro lo schermo")

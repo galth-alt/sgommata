@@ -5,7 +5,7 @@ import json, math, pathlib, sys
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 D = 3.0        # passo di lavoro, in metri
 STEP = 11.0    # distanza fra i punti scritti nel JSON
-CAMPI = ('ramps', 'pads', 'obstacles', 'item_rows', 'zones')
+CAMPI = ('ramps', 'obstacles', 'item_rows', 'zones')   # le strisce dello scatto le mette make_strisce.py
 
 def cubic(a, b, pre, post, t):
     return 0.5 * (2 * a + (b - pre) * t + (2 * pre - 5 * a + 4 * b - post) * t * t + (-pre + 3 * a - 3 * b + post) * t ** 3)

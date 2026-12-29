@@ -55,9 +55,11 @@ func build(w: RaceWorld) -> void:
 		_strip(b + 1, Materia.di(Color(look.suolo).lerp(Color(look.strada), 0.3).lightened(0.04), soil.a8), soil, soil.darkened(0.12)) # stesso colore del terreno: non deve farsi notare
 	add_child(Hideout.build(t, grid, look.scenario))
 	for r: Dictionary in t.ramps:
-		add_child(Luci.ramp(t, r.s - r.len, r.len, t.main.half - 0.3))
-	for p: Dictionary in (t.pads if Catalog.phys.free_boosts else []):
-		_patch(p.s, p.len, p.lat, p.w, Color("19c0ff"), 3)
+		add_child(Trampolino.build(t, r) if r.stunt else Luci.ramp(t, r.s - r.len, r.len, t.main.half - 0.3))
+	for p: Dictionary in (t.pads if Catalog.phys.strisce else []):
+		var strip := Luci.ramp(t, p.s, p.len, p.w, p.lat, Color("ff6a00"))
+		strip.name = "Striscia"
+		add_child(strip, true)
 	if not t.data.get("arena", false):
 		_patch(-1.0, 2.0, 0.0, t.main.half, Color.WHITE, 1)
 		_gantry()

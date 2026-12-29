@@ -6,6 +6,7 @@ signal quit_race
 signal again ## rifare la stessa gara
 signal onward ## tappa seguente di torneo o eliminazione
 
+const LOD := 2.5 ## errore ammesso, in pixel su uno schermo largo 1600, prima di passare a un modello del paesaggio piu' semplice
 var world: RaceWorld
 var net: Net
 var racer: NetRacer ## solo se la gara e ospitata da un altro telefono
@@ -51,7 +52,7 @@ var res_max := 1.0
 var slow_t := 0.0
 var fast_t := 0.0
 var big := Label.new()
-var pause_box: Control
+var pause_box: OptionsPanel
 var cam_yaw := 0.0
 var flash := 0.0
 var eye := TrackPath.Loc.new() ## strada sotto la telecamera quando si guarda dietro
@@ -145,6 +146,7 @@ func begin(setup: Dictionary, n: int, link: Net = null) -> void:
 	res_max = [0.6, 0.8, 1.0][clampi(Settings.v.quality, 0, 2)]
 	res = res_max
 	get_viewport().scaling_3d_scale = res
+	get_viewport().mesh_lod_threshold = LOD * maxf(get_viewport().get_visible_rect().size.x, 1.0) / 1600.0
 	cam.fov = 68
 	cam.far = 900
 	add_child(cam)
@@ -154,6 +156,7 @@ func begin(setup: Dictionary, n: int, link: Net = null) -> void:
 	sound.song = Sound.song_of(world.track.data)
 	add_child(sound)
 	add_child(skids)
+	Fx.warm(self, me().pos + KartSim.dir(cam_yaw) * 45.0 - Vector3(0, 12, 0))
 	if OS.is_debug_build():
 		add_child(HitboxView.new(self))
 	var wind: GPUParticles3D = Fx.air(world.track.data.look.scenario) if int(Settings.v.quality) > 0 else null
@@ -244,6 +247,7 @@ func _physics_process(dt: float) -> void:
 	touch.item = int(world.tick / 5) % Catalog.items.size() if k.roulette > 0.0 else k.item
 	touch.charge = k.charge() if k.drift_dir != 0 else 0.0
 	touch.level = k.drift_level
+	touch.stunt = k.glide > 0.0 and k.stunt_t <= 0.0 and k.stunts < int(Catalog.phys.stunt.massimo) and k.air_left() > k.stunt_time()
 	touch.item_n = k.item_n if k.roulette <= 0.0 else 0
 	touch.left = _left(k)
 
@@ -284,8 +288,8 @@ func _adapt(dt: float) -> void:
 	var fps := Engine.get_frames_per_second()
 	slow_t = slow_t + dt if fps < 52.0 else 0.0
 	fast_t = fast_t + dt if fps >= 58.0 else 0.0
-	if slow_t > 1.5 and res > 0.5:
-		res = maxf(res - 0.1, 0.5)
+	if slow_t > 0.8 and res > 0.5:
+		res = maxf(res - (0.1 if fps > 42.0 else 0.2), 0.5) # un calo forte si corregge in un colpo solo
 		slow_t = 0.0
 		fast_t = -20.0
 	elif fast_t > 8.0 and res < res_max:
@@ -498,7 +502,7 @@ func _process(dt: float) -> void:
 	var sh := shake * shake * 0.35
 	cam.position += Vector3(randf_range(-sh, sh), randf_range(-sh, sh), randf_range(-sh, sh))
 	cam.rotation.z = views[mine].model._roll * (0.12 if touch.looking() else -0.12) + randf_range(-sh, sh) * 0.1
-	cam.fov = lerpf(cam.fov, 86.0 if k.rocket > 0.0 else 82.0 if k.boost > 0.0 or k.star > 0.0 else (75.0 if k.mini > 0.0 else 68.0 + k.slip_progress() * 3.0), 1.0 - exp(-6.0 * dt))
+	cam.fov = lerpf(cam.fov, 86.0 if k.rocket > 0.0 else 78.0 if k.glide > 0.0 and k.boost <= 0.0 else 82.0 if k.boost > 0.0 or k.star > 0.0 else (75.0 if k.mini > 0.0 else 68.0 + k.slip_progress() * 3.0), 1.0 - exp(-6.0 * dt))
 	flash = maxf(flash - dt, 0.0)
 	var pos := world.order.find(mine) + 1
 	gui.tick(dt, pos, k.boost > 0.0 or k.mini > 0.0 or k.rocket > 0.0, k.slip_progress())
@@ -570,13 +574,18 @@ func toggle_pause() -> void:
 	if pause_box:
 		pause_box.queue_free()
 		pause_box = null
+		sound.hush(false)
 		touch.visible = banner == null and not watch
 		return
 	touch.clear()
 	touch.hide()
 	pause_box = OptionsPanel.new()
 	hud.add_child(pause_box)
-	pause_box.setup(touch, true)
+	var where := "" if world.arena() else ("GIRO %d/%d  ·  %d° POSTO" % [clampi(me().lap + 1, 1, world.laps()), world.laps(), world.order.find(mine) + 1])
+	if training:
+		where = "ALLENAMENTO"
+	pause_box.setup(touch, str(world.track.data.nome), where, net != null)
+	sound.hush(true)
 	pause_box.closed.connect(toggle_pause)
 	pause_box.leave.connect(func() -> void:
 		if training and not laps_done().is_empty(): # prima di uscire si vedono i propri giri

@@ -1,93 +1,98 @@
 {
  "corso_tramonto": {
+  "densita": 1.25,
   "districts": [
-   {"name": "Passeggiata degli aranci", "near": ["lamp", "planter", "kiosk"], "mid": ["townhouse", "cafe", "villa"], "far": ["tower", "townhouse"]},
-   {"name": "Quartiere dei tetti colorati", "near": ["planter", "lamp", "kiosk"], "mid": ["townhouse", "villa", "cafe"], "far": ["tower", "townhouse"]},
-   {"name": "Piazza dell'orologio", "near": ["fountain", "planter", "lamp"], "mid": ["clocktower", "cafe", "villa"], "far": ["tower", "clocktower"]},
-   {"name": "Giardini della sera", "near": ["planter", "lamp", "fountain"], "mid": ["villa", "cafe", "townhouse"], "far": ["tower", "villa"]}
+   {"name": "Passeggiata degli aranci", "edge": ["aiuola", "panche", "stendardi"], "near": ["lamp", "planter", "kiosk"], "mid": ["townhouse", "cafe", "villa", "portici", "mercato"], "far": ["tower", "townhouse", "campanile"]},
+   {"name": "Quartiere dei tetti colorati", "edge": ["aiuola", "staccionata", "panche"], "near": ["planter", "lamp", "kiosk"], "mid": ["townhouse", "villa", "cafe", "portici", "campanile"], "far": ["tower", "townhouse", "portici"]},
+   {"name": "Piazza dell'orologio", "edge": ["stendardi", "panche", "aiuola"], "near": ["fountain", "planter", "lamp"], "mid": ["clocktower", "cafe", "villa", "portici", "mercato"], "far": ["tower", "clocktower", "campanile"]},
+   {"name": "Giardini della sera", "edge": ["aiuola", "canneto", "staccionata"], "near": ["planter", "lamp", "fountain"], "mid": ["villa", "cafe", "townhouse", "portici", "campanile"], "far": ["tower", "villa", "portici"]}
   ]
  },
  "scogliera_azzurra": {
+  "densita": 1.25,
   "districts": [
-   {"name": "Borgo marinaro", "near": ["palm", "beach", "buoy"], "mid": ["beach_house", "cliff", "palm"], "far": ["lighthouse", "cliff"]},
-   {"name": "Calette di sabbia", "near": ["beach", "palm", "buoy"], "mid": ["cliff", "beach_house", "palm"], "far": ["sea_stack", "cliff"]},
-   {"name": "Promontorio del faro", "near": ["palm", "buoy", "beach"], "mid": ["lighthouse", "cliff", "beach_house"], "far": ["sea_stack", "lighthouse"]},
-   {"name": "Terrazze sul mare", "near": ["palm", "beach", "buoy"], "mid": ["beach_house", "cliff", "palm"], "far": ["cliff", "sea_stack"]}
+   {"name": "Borgo marinaro", "edge": ["staccionata", "canneto", "stendardi"], "near": ["palm", "beach", "buoy"], "mid": ["beach_house", "cliff", "palm", "terrazze", "mercato", "campanile"], "far": ["lighthouse", "cliff", "mulino"]},
+   {"name": "Calette di sabbia", "edge": ["canneto", "massi", "staccionata"], "near": ["beach", "palm", "buoy"], "mid": ["cliff", "beach_house", "palm", "terrazze", "mulino"], "far": ["sea_stack", "cliff", "mulino"]},
+   {"name": "Promontorio del faro", "edge": ["massi", "canneto", "stendardi"], "near": ["palm", "buoy", "beach"], "mid": ["lighthouse", "cliff", "beach_house", "mulino", "terrazze"], "far": ["sea_stack", "lighthouse", "campanile"]},
+   {"name": "Terrazze sul mare", "edge": ["staccionata", "aiuola", "canneto"], "near": ["palm", "beach", "buoy"], "mid": ["beach_house", "cliff", "palm", "terrazze", "campanile", "terrazze"], "far": ["cliff", "sea_stack", "mulino"]}
   ]
  },
  "bosco_lucciole": {
+  "densita": 1.2,
   "districts": [
-   {"name": "Sentiero delle radici", "near": ["fern", "mushroom", "wood_lamp"], "mid": ["oak", "log", "pine_dark"], "far": ["ancient_tree", "oak"]},
-   {"name": "Radure luminose", "near": ["mushroom", "fern", "wood_lamp"], "mid": ["oak", "mushroom_grove", "cabin"], "far": ["ancient_tree", "pine_dark"]},
-   {"name": "Villaggio degli alberi", "near": ["wood_lamp", "fern", "mushroom"], "mid": ["cabin", "oak", "log"], "far": ["ancient_tree", "oak"]},
-   {"name": "Bosco profondo", "near": ["fern", "mushroom", "wood_lamp"], "mid": ["pine_dark", "mushroom_grove", "oak"], "far": ["ancient_tree", "pine_dark"]}
+   {"name": "Sentiero delle radici", "edge": ["canneto", "massi", "staccionata"], "near": ["fern", "mushroom", "wood_lamp"], "mid": ["oak", "log", "pine_dark", "casa_albero"], "far": ["ancient_tree", "oak"]},
+   {"name": "Radure luminose", "edge": ["canneto", "staccionata", "massi"], "near": ["mushroom", "fern", "wood_lamp"], "mid": ["oak", "mushroom_grove", "cabin", "casa_albero"], "far": ["ancient_tree", "pine_dark"]},
+   {"name": "Villaggio degli alberi", "edge": ["staccionata", "canneto", "massi"], "near": ["wood_lamp", "fern", "mushroom"], "mid": ["cabin", "oak", "log", "casa_albero", "casa_albero"], "far": ["ancient_tree", "oak"]},
+   {"name": "Bosco profondo", "edge": ["massi", "canneto"], "near": ["fern", "mushroom", "wood_lamp"], "mid": ["pine_dark", "mushroom_grove", "oak", "casa_albero"], "far": ["ancient_tree", "pine_dark"]}
   ]
  },
  "vetta_cristallo": {
+  "densita": 1.25,
   "districts": [
-   {"name": "Villaggio alpino", "near": ["snow_pine", "snow_rock", "snow_sign"], "mid": ["chalet", "ice_crystal", "snow_pine"], "far": ["peak", "chalet"]},
-   {"name": "Valle dei cristalli", "near": ["ice_crystal", "snow_rock", "snow_pine"], "mid": ["ice_cluster", "snow_pine", "chalet"], "far": ["peak", "ice_cluster"]},
-   {"name": "Passo delle cime", "near": ["snow_rock", "snow_pine", "snow_sign"], "mid": ["peak", "ice_crystal", "snow_pine"], "far": ["peak", "ice_cluster"]},
-   {"name": "Laghi ghiacciati", "near": ["snow_rock", "ice_crystal", "snow_sign"], "mid": ["ice_lake", "chalet", "snow_pine"], "far": ["peak", "ice_cluster"]}
+   {"name": "Villaggio alpino", "edge": ["paletti_neve", "staccionata"], "near": ["snow_pine", "snow_rock", "snow_sign"], "mid": ["chalet", "ice_crystal", "snow_pine", "rifugio", "funivia"], "far": ["peak", "chalet"]},
+   {"name": "Valle dei cristalli", "edge": ["paletti_neve", "stendardi"], "near": ["ice_crystal", "snow_rock", "snow_pine"], "mid": ["ice_cluster", "snow_pine", "chalet", "rifugio", "funivia"], "far": ["peak", "ice_cluster"]},
+   {"name": "Passo delle cime", "edge": ["paletti_neve", "staccionata"], "near": ["snow_rock", "snow_pine", "snow_sign"], "mid": ["peak", "ice_crystal", "snow_pine", "funivia", "rifugio"], "far": ["peak", "ice_cluster"]},
+   {"name": "Laghi ghiacciati", "edge": ["paletti_neve", "stendardi"], "near": ["snow_rock", "ice_crystal", "snow_sign"], "mid": ["ice_lake", "chalet", "snow_pine", "rifugio", "funivia"], "far": ["peak", "ice_cluster"]}
   ]
  },
  "cuore_vulcano": {
+  "densita": 1.2,
   "districts": [
-   {"name": "Valle di ossidiana", "near": ["basalt", "ember", "ash_rock"], "mid": ["basalt_group", "lava_pool", "ash_rock"], "far": ["volcano", "ridge"]},
-   {"name": "Terrazze di lava", "near": ["ember", "basalt", "ash_rock"], "mid": ["lava_pool", "basalt_group", "ridge"], "far": ["ridge", "volcano"]},
-   {"name": "Fumarole", "near": ["ash_rock", "ember", "basalt"], "mid": ["vent", "basalt_group", "lava_pool"], "far": ["volcano", "ridge"]},
-   {"name": "Guglie di magma", "near": ["basalt", "ember", "ash_rock"], "mid": ["ridge", "lava_pool", "vent"], "far": ["volcano", "ridge"]}
+   {"name": "Valle di ossidiana", "edge": ["catena"], "near": ["basalt", "ember", "ash_rock"], "mid": ["basalt_group", "lava_pool", "ash_rock", "fucina", "osservatorio"], "far": ["volcano", "ridge"]},
+   {"name": "Terrazze di lava", "edge": ["catena"], "near": ["ember", "basalt", "ash_rock"], "mid": ["lava_pool", "basalt_group", "ridge", "osservatorio", "fucina"], "far": ["ridge", "volcano"]},
+   {"name": "Fumarole", "edge": ["catena"], "near": ["ash_rock", "ember", "basalt"], "mid": ["vent", "basalt_group", "lava_pool", "fucina", "osservatorio"], "far": ["volcano", "ridge"]},
+   {"name": "Guglie di magma", "edge": ["catena"], "near": ["basalt", "ember", "ash_rock"], "mid": ["ridge", "lava_pool", "vent", "osservatorio", "fucina"], "far": ["volcano", "ridge"]}
   ]
  },
  "montecarlo": {
   "densita": 1.7,
   "simboli": [{"kind": "casino", "at": 0.262, "lato": 1, "distanza": 3}, {"kind": "tribuna", "at": 0.03, "lato": -1, "distanza": 0}, {"kind": "tribuna", "at": 0.715, "lato": -1, "distanza": 0}, {"kind": "tribuna", "at": 0.8, "lato": -1, "distanza": 0}],
   "districts": [
-   {"name": "Salita al Casinò", "near": ["bandiere", "palm", "planter"], "mid": ["palazzo", "palazzo", "cafe"], "far": ["grattacielo", "palazzo"]},
-   {"name": "Tornante e tunnel", "near": ["cipresso", "palm", "lamp"], "mid": ["palazzo", "villa", "palazzo"], "far": ["grattacielo", "palazzo"]},
-   {"name": "Porto", "near": ["palm", "bandiere", "lamp"], "mid": ["tribuna", "palazzo", "palazzo"], "far": ["palazzo", "grattacielo"]},
-   {"name": "Piscine e Rascasse", "near": ["palm", "bandiere", "planter"], "mid": ["tribuna", "palazzo", "kiosk"], "far": ["palazzo", "grattacielo"]}
+   {"name": "Salita al Casinò", "edge": ["aiuola", "panche", "stendardi"], "near": ["bandiere", "palm", "planter"], "mid": ["palazzo", "palazzo", "cafe", "portici", "terrazze"], "far": ["grattacielo", "palazzo"]},
+   {"name": "Tornante e tunnel", "edge": ["aiuola", "panche"], "near": ["cipresso", "palm", "lamp"], "mid": ["palazzo", "villa", "palazzo", "portici", "campanile"], "far": ["grattacielo", "palazzo"]},
+   {"name": "Porto", "edge": ["stendardi", "aiuola"], "near": ["palm", "bandiere", "lamp"], "mid": ["tribuna", "palazzo", "palazzo", "portici", "terrazze"], "far": ["palazzo", "grattacielo"]},
+   {"name": "Piscine e Rascasse", "edge": ["panche", "stendardi", "aiuola"], "near": ["palm", "bandiere", "planter"], "mid": ["tribuna", "palazzo", "kiosk", "portici", "mercato"], "far": ["palazzo", "grattacielo"]}
   ]
  },
  "canyon_rosso": {
   "densita": 1.25,
   "districts": [
-   {"name": "Orlo del canyon", "near": ["cactus", "ash_rock", "cactus"], "mid": ["arco_roccia", "mesa", "carro"], "far": ["mesa"]},
-   {"name": "Tornanti", "near": ["cactus", "ash_rock"], "mid": ["mesa", "traliccio", "arco_roccia"], "far": ["mesa"]},
-   {"name": "Letto del fiume", "near": ["cactus", "carro", "cactus"], "mid": ["traliccio", "arco_roccia", "mesa"], "far": ["mesa"]},
-   {"name": "Risalita", "near": ["ash_rock", "cactus"], "mid": ["mesa", "carro", "arco_roccia"], "far": ["mesa"]}
+   {"name": "Orlo del canyon", "edge": ["massi_rossi", "staccionata"], "near": ["cactus", "ash_rock", "cactus"], "mid": ["arco_roccia", "mesa", "carro", "saloon", "pueblo"], "far": ["mesa", "pueblo"]},
+   {"name": "Tornanti", "edge": ["massi_rossi", "stendardi"], "near": ["cactus", "ash_rock"], "mid": ["mesa", "traliccio", "arco_roccia", "pueblo", "pompa_vento"], "far": ["mesa"]},
+   {"name": "Letto del fiume", "edge": ["staccionata", "massi_rossi"], "near": ["cactus", "carro", "cactus"], "mid": ["traliccio", "arco_roccia", "mesa", "saloon", "pompa_vento", "saloon"], "far": ["mesa"]},
+   {"name": "Risalita", "edge": ["massi_rossi", "stendardi"], "near": ["ash_rock", "cactus"], "mid": ["mesa", "carro", "arco_roccia", "pueblo", "saloon"], "far": ["mesa", "pueblo"]}
   ]
  },
  "fabbrica_neon": {
   "densita": 1.25,
   "districts": [
-   {"name": "Piazzale di carico", "near": ["container", "insegna", "lamp"], "mid": ["capannone", "container", "gru"], "far": ["ciminiera", "capannone"]},
-   {"name": "Altiforni", "near": ["tubi", "insegna", "container"], "mid": ["capannone", "ciminiera", "tubi"], "far": ["ciminiera", "gru"]},
-   {"name": "Reparto assemblaggio", "near": ["insegna", "tubi", "lamp"], "mid": ["capannone", "gru", "container"], "far": ["ciminiera", "capannone"]},
-   {"name": "Deposito", "near": ["container", "insegna"], "mid": ["capannone", "container", "tubi"], "far": ["gru", "ciminiera"]}
+   {"name": "Piazzale di carico", "edge": ["ringhiera_neon"], "near": ["container", "insegna", "lamp"], "mid": ["capannone", "container", "gru", "silos", "torre_uffici"], "far": ["ciminiera", "capannone", "torre_uffici"]},
+   {"name": "Altiforni", "edge": ["ringhiera_neon"], "near": ["tubi", "insegna", "container"], "mid": ["capannone", "ciminiera", "tubi", "torre_uffici", "silos"], "far": ["ciminiera", "gru", "silos"]},
+   {"name": "Reparto assemblaggio", "edge": ["ringhiera_neon"], "near": ["insegna", "tubi", "lamp"], "mid": ["capannone", "gru", "container", "silos", "torre_uffici"], "far": ["ciminiera", "capannone", "torre_uffici"]},
+   {"name": "Deposito", "edge": ["ringhiera_neon"], "near": ["container", "insegna"], "mid": ["capannone", "container", "tubi", "torre_uffici", "silos"], "far": ["gru", "ciminiera", "torre_uffici"]}
   ]
  },
  "rovine_perdute": {
   "densita": 1.25,
   "districts": [
-   {"name": "Ingresso della giungla", "near": ["fern", "torcia", "colonna"], "mid": ["albero_giungla", "muro_rotto", "volto"], "far": ["piramide", "albero_giungla"]},
-   {"name": "Tempio", "near": ["torcia", "colonna", "fern"], "mid": ["volto", "albero_giungla", "muro_rotto"], "far": ["piramide", "albero_giungla"]},
-   {"name": "Ponte antico", "near": ["fern", "muro_rotto", "torcia"], "mid": ["albero_giungla", "colonna", "volto"], "far": ["albero_giungla", "piramide"]},
-   {"name": "Via dei totem", "near": ["colonna", "torcia", "fern"], "mid": ["albero_giungla", "volto", "muro_rotto"], "far": ["piramide", "albero_giungla"]}
+   {"name": "Ingresso della giungla", "edge": ["muretto", "canneto", "massi"], "near": ["fern", "torcia", "colonna"], "mid": ["albero_giungla", "muro_rotto", "volto", "tempio", "capanna"], "far": ["piramide", "albero_giungla"]},
+   {"name": "Tempio", "edge": ["muretto", "stendardi", "canneto"], "near": ["torcia", "colonna", "fern"], "mid": ["volto", "albero_giungla", "muro_rotto", "tempio", "capanna"], "far": ["piramide", "albero_giungla", "tempio"]},
+   {"name": "Ponte antico", "edge": ["canneto", "muretto"], "near": ["fern", "muro_rotto", "torcia"], "mid": ["albero_giungla", "colonna", "volto", "capanna", "capanna"], "far": ["albero_giungla", "piramide"]},
+   {"name": "Via dei totem", "edge": ["massi", "muretto", "canneto"], "near": ["colonna", "torcia", "fern"], "mid": ["albero_giungla", "volto", "muro_rotto", "tempio", "capanna"], "far": ["piramide", "albero_giungla", "tempio"]}
   ]
  },
  "spa": {"densita": 1.9, "simboli": [{"kind": "tribuna", "at": 0.985, "lato": 1, "distanza": 0}, {"kind": "tabellone", "at": 0.97, "lato": 1, "distanza": 0}, {"kind": "tribuna", "at": 0.045, "lato": -1, "distanza": 0}, {"kind": "tribuna", "at": 0.15, "lato": 1, "distanza": 4}, {"kind": "tabellone", "at": 0.31, "lato": -1, "distanza": 0}, {"kind": "tribuna", "at": 0.47, "lato": -1, "distanza": 3}], 
   "districts": [
-   {"name": "La Source e Raidillon", "near": ["gomme", "bandiere", "fern"], "mid": ["abete", "casa_ardenne", "faggio"], "far": ["abete", "faggio"]},
-   {"name": "Bosco di Les Combes", "near": ["fern", "log", "fern"], "mid": ["abete", "faggio", "abete"], "far": ["abete", "faggio"]},
-   {"name": "Valle di Stavelot", "near": ["fern", "gomme"], "mid": ["faggio", "casa_ardenne", "abete"], "far": ["casa_ardenne", "abete"]},
-   {"name": "Blanchimont", "near": ["gomme", "fern", "bandiere"], "mid": ["abete", "abete", "faggio"], "far": ["abete", "faggio"]}]},
+   {"name": "La Source e Raidillon", "edge": ["staccionata", "stendardi"], "near": ["gomme", "bandiere", "fern"], "mid": ["abete", "casa_ardenne", "faggio", "fattoria"], "far": ["abete", "faggio"]},
+   {"name": "Bosco di Les Combes", "edge": ["staccionata", "canneto", "massi"], "near": ["fern", "log", "fern"], "mid": ["abete", "faggio", "abete", "fattoria"], "far": ["abete", "faggio"]},
+   {"name": "Valle di Stavelot", "edge": ["staccionata", "muretto"], "near": ["fern", "gomme"], "mid": ["faggio", "casa_ardenne", "abete", "fattoria", "casa_ardenne"], "far": ["casa_ardenne", "abete"]},
+   {"name": "Blanchimont", "edge": ["stendardi", "staccionata", "canneto"], "near": ["gomme", "fern", "bandiere"], "mid": ["abete", "abete", "faggio", "fattoria"], "far": ["abete", "faggio"]}]},
  "shanghai": {"densita": 1.35, "simboli": [{"kind": "torre_sfere", "at": 0.3, "lato": -1, "distanza": 60}, {"kind": "tettoia_fiore", "at": 0.985, "lato": 1, "distanza": 0}, {"kind": "tettoia_fiore", "at": 0.965, "lato": 1, "distanza": 0}, {"kind": "tabellone", "at": 0.02, "lato": -1, "distanza": 0}, {"kind": "tettoia_fiore", "at": 0.75, "lato": -1, "distanza": 3}], 
   "districts": [
-   {"name": "La chiocciola", "near": ["lanterne", "gomme", "bambu"], "mid": ["tettoia_fiore", "vetro", "pagoda"], "far": ["vetro", "grattacielo"]},
-   {"name": "Giardini", "near": ["bambu", "lanterne", "planter"], "mid": ["pagoda", "bambu", "vetro"], "far": ["vetro", "pagoda"]},
-   {"name": "Rettilineo della metropoli", "near": ["lanterne", "bandiere"], "mid": ["vetro", "grattacielo", "tettoia_fiore"], "far": ["vetro", "grattacielo"]},
-   {"name": "Ultima curva", "near": ["bambu", "gomme", "lanterne"], "mid": ["tettoia_fiore", "vetro", "pagoda"], "far": ["vetro", "grattacielo"]}]},
+   {"name": "La chiocciola", "edge": ["aiuola", "stendardi"], "near": ["lanterne", "gomme", "bambu"], "mid": ["tettoia_fiore", "vetro", "pagoda", "casa_te"], "far": ["vetro", "grattacielo"]},
+   {"name": "Giardini", "edge": ["canneto", "aiuola"], "near": ["bambu", "lanterne", "planter"], "mid": ["pagoda", "bambu", "vetro", "casa_te", "mercato"], "far": ["vetro", "pagoda"]},
+   {"name": "Rettilineo della metropoli", "edge": ["stendardi", "aiuola"], "near": ["lanterne", "bandiere"], "mid": ["vetro", "grattacielo", "tettoia_fiore", "casa_te"], "far": ["vetro", "grattacielo"]},
+   {"name": "Ultima curva", "edge": ["aiuola", "canneto", "stendardi"], "near": ["bambu", "gomme", "lanterne"], "mid": ["tettoia_fiore", "vetro", "pagoda", "casa_te", "mercato"], "far": ["vetro", "grattacielo"]}]},
  "nastro_aurora": {
   "districts": [
    {"name": "Porto delle lanterne", "near": [], "mid": [], "far": []},

@@ -7,6 +7,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 OUT = ROOT / 'audio' / 'motori'
 R = 32000  # un secondo; multiplo di 20, come vuole la compressione di Godot
 T = math.tau
+RABBIA = 1.22  # quanto si spinge la distorsione di tutte le schede: sopra 1.4 le voci cominciano a somigliarsi
 IMPORT = '[remap]\n\nimporter="wav"\ntype="AudioStreamWAV"\n\n[params]\n\nforce/8_bit=false\nforce/mono=false\nforce/max_rate=false\nforce/max_rate_hz=44100\nedit/trim=false\nedit/normalize=false\nedit/loop_mode=2\nedit/loop_begin=0\nedit/loop_end=-1\ncompress/mode=2\n'
 
 def ring(x, f, hold):
@@ -43,7 +44,8 @@ def voice(m, high, rng):
     long_ = max(24, min(long_, 420))
     for c in range(fc):
         for at, force in zip(m['scoppi'], m['forze']):
-            a = force * (1 + rng.uniform(-.13, .13)); o = int(((c + at) / fc + rng.uniform(-.008, .008) / fc) * R)
+            a = force * (1 + rng.uniform(-.17, .17)) * (1.0 if c % 2 else .86); # un giro si' e uno no spinge meno: e' il borbottio dei motori cattivi
+            o = int(((c + at) / fc + rng.uniform(-.008, .008) / fc) * R)
             for i in range(long_):
                 e = math.exp(-5.0 * i / long_) * min(1, i / 4)
                 hit[(o + i) % R] += a * e * (1.0 if i < long_ * .5 else .6)
@@ -66,7 +68,7 @@ def voice(m, high, rng):
         if vol: # fischio di turbina, elica, motore elettrico: poche armoniche che respirano piano
             p = T * fc * mult * t
             w = (math.sin(p) + .5 * math.sin(2 * p + .7 * math.sin(T * 3 * t)) + .22 * math.sin(3 * p)) * vol * (.85 + .15 * math.sin(T * 2 * t))
-        out[i] = math.tanh((out[i] / top * .55 + tick[i] * .5) * m['grinta'] * (1.15 if high else 1.0)) + w
+        out[i] = math.tanh((out[i] / top * .55 + tick[i] * .5) * m['grinta'] * RABBIA * (1.2 if high else 1.0)) + w
     mean = sum(out) / R
     out = [v - mean for v in out]
     peak = max(abs(v) for v in out)

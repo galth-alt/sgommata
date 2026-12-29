@@ -387,7 +387,7 @@ func test_star() -> void:
 	print("== discosfera")
 	var speeds := []
 	for on in [false, true]:
-		for lat: float in [0.0, 8.8]:
+		for lat: float in [0.0, float(Catalog.tracks[0].width) * 0.5 + 0.8]:
 			var w := world(0, 1)
 			put(w, 0, 20.0, lat, 20.0)
 			var k := w.karts[0]

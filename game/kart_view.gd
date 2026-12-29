@@ -7,10 +7,12 @@ const GROUND := {"terra": "8d6a58", "sabbia": "e0c088", "neve": "ffffff", "ghiac
 
 var sim: KartSim
 var model := KartModel.new()
+var stunt: StuntView ## ali e giravolte dei salti acrobatici
 var powers: KartPowers ## bolla, gazzosa, discosfera, nuvola, panna
 var offset := Vector3.ZERO ## correzione di rete da nascondere
 var close: KartModel ## da vicino: tondo e con il contorno
 var far: KartModel ## da lontano: pochi lati, senza contorno
+var bodywork: Array[MeshInstance3D] = [] ## carrozzeria, ruote e pilota del modello leggero
 var shade: MeshInstance3D ## ombra di contatto: tiene il kart a terra anche dove il sole non fa ombra e a qualita' bassa
 var beam: MeshInstance3D ## fari sull'asfalto, solo sulle piste buie
 var under: MeshInstance3D ## luce sotto il kart: derapata e scatto
@@ -19,7 +21,8 @@ var _speed := 0.0
 var lamps: Node3D ## lanterne del ritorno in pista, solo sulle piste sospese
 var _tumble := Vector3.ZERO
 var _lean := Vector2.ZERO
-var outline := true ## contorno nero: solo da vicino
+var outline := true ## contorno nero: non da lontano, dove sarebbe piu' sottile di un pixel
+var fine := true ## modello pieno di dettagli: solo a pochi metri. Pesa 20 mila triangoli, l'altro 6 mila
 var near := true ## vicino alla camera: solo allora si emettono particelle
 var hits := 0 ## contatori letti dalla gara per suoni e vibrazioni
 var boosts := 0
@@ -48,7 +51,7 @@ func setup(k: KartSim, ch: Dictionary, kart: Dictionary) -> void:
 	far = KartModel.new()
 	add_child(far)
 	far.build(ch, kart, false)
-	far.visible = false
+	_casters()
 	shade = contact()
 	add_child(shade)
 	under = Luci.halo(Vector2(4.2, 5.0), Vector3(0, 0.06, 0.2))
@@ -67,9 +70,14 @@ func setup(k: KartSim, ch: Dictionary, kart: Dictionary) -> void:
 			p.position = Vector3(0, 0.5, 1.4)
 		add_child(p)
 		fx[id] = p
+	_greens()
 	powers = KartPowers.new()
 	add_child(powers)
 	powers.setup(self)
+	if sim.track.ramps.any(func(r: Dictionary) -> bool: return r.stunt):
+		stunt = StuntView.new()
+		add_child(stunt)
+		stunt.setup(self, kart.colori)
 	_yaw = sim.yaw
 	push()
 	a = b
@@ -77,17 +85,40 @@ func setup(k: KartSim, ch: Dictionary, kart: Dictionary) -> void:
 ## Sceglie il modello da vicino o da lontano; le due soglie evitano che lampeggi.
 func set_distance(d: float) -> void:
 	near = d < 45.0
-	var want := d < (42.0 if outline else 36.0)
-	if want == outline:
+	var line := d < (42.0 if outline else 36.0)
+	if line != outline:
+		outline = line
+		for m in bodywork:
+			m.material_override = MeshKit.toon() if line else MeshKit.toon_far()
+	var want := d < (17.0 if fine else 14.0)
+	if want == fine:
 		return
-	outline = want
+	fine = want
 	var old := model
 	model = close if want else far
 	model.transform = old.transform
 	model._roll = old._roll
 	model._t = old._t
-	old.visible = false
-	model.visible = true
+	close.visible = want
+	_dress_far()
+
+## Il modello leggero resta sempre in scena: quando si vede quello bello, lui fa soltanto l'ombra, che cosi' costa un terzo.
+func _casters() -> void:
+	for m: MeshInstance3D in close.find_children("*", "MeshInstance3D", true, false):
+		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for m: MeshInstance3D in far.find_children("*", "MeshInstance3D", true, false):
+		if m.material_override == MeshKit.toon_far():
+			bodywork.append(m)
+			m.material_override = MeshKit.toon()
+	_dress_far()
+
+func _dress_far() -> void:
+	for m in bodywork:
+		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY if fine else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	if far.lights:
+		far.lights.visible = not fine
+	for f in far.flames:
+		f.visible = false
 
 ## Valgono anche per i kart degli altri telefoni, di cui si conosce solo la posizione.
 func falling() -> bool:
@@ -109,6 +140,8 @@ func label(text: String) -> void:
 ## Dopo ogni passo di fisica: tiene gli ultimi due stati per interpolare a 90/120 Hz.
 func push() -> void:
 	a = b
+	if stunt:
+		stunt.push()
 	var pitch := atan(sim.ground_vy / maxf(sim.speed, 5.0)) if sim.grounded else clampf(sim.vy * 0.02, -0.15, 0.2)
 	b = Transform3D(Basis.from_euler(Vector3(pitch, sim.yaw, 0)), sim.pos + offset)
 	if a.origin.distance_to(b.origin) > 10.0:
@@ -132,6 +165,8 @@ func push() -> void:
 
 func draw_at(f: float, dt := 0.016) -> void:
 	transform = a.interpolate_with(b, f)
+	if stunt:
+		stunt.undo()
 	var boost := sim.boost > 0.0 or sim.mini > 0.0
 	model.animate(dt, sim.speed, steer, sim.drift_amt * (0.5 + 0.5 * absf(steer)), boost, sim.finish_time >= 0.0)
 	var twist := -sim.drift_amt * (0.065 + 0.1 * absf(steer))
@@ -162,6 +197,10 @@ func draw_at(f: float, dt := 0.016) -> void:
 		size *= clampf(1.0 + (sim.pos.y - sim.loc.h) * 0.022, 0.4, 1.0)
 	var sq := sin(_squash * PI) * 0.16
 	model.scale = model.scale.lerp(Vector3(size + sq, size - sq, size + sq), minf(12.0 * dt, 1.0))
+	if stunt:
+		stunt.draw(dt)
+	if fine:
+		far.transform = model.transform
 	powers.draw(dt)
 	var gap := maxf(sim.pos.y - sim.loc.h, 0.0)
 	shade.visible = near and gap < 5.0 and not falling()
@@ -171,7 +210,7 @@ func draw_at(f: float, dt := 0.016) -> void:
 	var slide := near and sim.rocket <= 0.0 and absf(sim.drift_amt) > 0.15 and sim.grounded
 	fx.fumo.emitting = slide
 	fx.scintille.emitting = slide and sim.drift_dir != 0 and sim.drift_level > 0
-	fx.scia.emitting = near and boost
+	fx.scia.emitting = near and (boost or sim.stunt_t > 0.0)
 	if near:
 		if model.lights:
 			model.lights.set_instance_shader_parameter("frena", brake)
@@ -189,12 +228,30 @@ func draw_at(f: float, dt := 0.016) -> void:
 	var loose: bool = near and sim.grounded and sim.rocket <= 0.0 and s != "ghiaccio" and (s != "asfalto" or sim.track.data.surface != "asfalto")
 	fx.detriti.emitting = loose and not sim.track.open and sim.speed > (8.0 if slide else 14.0)
 	fx.schizzi.emitting = near and sim.grounded and sim.speed > 9.0 and (s in ["neve", "ghiaccio"] or (s == "fuori" and scene in ["scogli", "porto"]))
+	var off := s == "fuori" or s.begins_with("taglio")
+	if fx.has("prato"):
+		fx.prato.emitting = loose and off and sim.speed > 6.0
+	if fx.has("foglie"):
+		fx.foglie.emitting = near and sim.grounded and not off and sim.speed > 16.0
 	if s != _on: # il colore si cambia solo quando cambia il fondo
 		_on = s
 		Fx.tint(fx.polvere, dust())
 	if sim.drift_level != _level:
 		_level = sim.drift_level
 		Fx.tint(fx.scintille, LEVELS[_level - 1] if _level > 0 else Color.WHITE)
+
+## Dove cresce l'erba le ruote alzano fili e petali; dove cadono le foglie, il kart le solleva passando. Stessi colori del prato.
+func _greens() -> void:
+	var look: Dictionary = Prato.LOOKS.get(sim.track.data.look.scenario, {})
+	if look.is_empty() or int(Settings.v.quality) == 0:
+		return
+	for q: Array in [["prato", look.get("erba", [0, []])[1] + look.get("fiore", [0, []])[1]], ["foglie", look.get("foglia", [0, []])[1]]]:
+		if q[1].is_empty() or q[0] == "prato" and int(look.erba[0]) < 80:
+			continue
+		var p := Fx.make(q[0], Vector3(0.8, 0.05, 0.4), q[1])
+		p.position = Vector3(0, 0.15, 0.7)
+		add_child(p)
+		fx[q[0]] = p
 
 ## La polvere ha il colore del fondo di quella pista, non uno uguale per tutte.
 func dust() -> Color:

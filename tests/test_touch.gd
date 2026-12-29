@@ -42,7 +42,7 @@ func run() -> void:
 			for y: String in ids:
 				if x != y:
 					inside = inside and (b[x][0] as Vector2).distance_to(b[y][0]) > b[x][1] + b[y][1]
-		check(inside, "gas, freno, drift, oggetto, gyro e pausa visibili e non sovrapposti")
+		check(inside, "gas, freno, drift, oggetto e pausa visibili e non sovrapposti")
 		r.world.tick = 170
 		await steps(20)
 		finger(0, b.gas[0], true)
@@ -85,11 +85,17 @@ func run() -> void:
 		await steps(150)
 		check(r.me().speed < 0.0, "FRENO: si ferma e fa retromarcia")
 		finger(0, b.brake[0], false)
-		finger(0, b.gyro[0], true); finger(0, b.gyro[0], false)
-		check(Settings.v.gyro, "GYRO si accende")
+		check(not b.has("gyro"), "in gara niente pulsante del giroscopio")
 		finger(0, b.pause[0], true); finger(0, b.pause[0], false)
 		await steps(3)
-		check(r.pause_box != null and Rect2(Vector2.ZERO, view).encloses(r.pause_box.get_rect()), "pausa aperta e tutta dentro lo schermo %s" % (r.pause_box.get_rect() if r.pause_box else ""))
+		check(r.pause_box != null and Rect2(Vector2.ZERO, view).encloses(r.pause_box.find_child("Card", true, false).get_global_rect()), "pausa aperta e tutta dentro lo schermo")
+		var bus := AudioServer.get_bus_index(Sound.BUS)
+		check(AudioServer.is_bus_mute(bus) and r.sound.engine.low.bus == Sound.BUS and r.sound.music.bus == &"Master", "in pausa tace tutto tranne la musica")
+		r.pause_box.steer_buttons[2].pressed.emit()
+		await steps(3)
+		check(Settings.v.gyro and r.pause_box.needle != null and Rect2(Vector2.ZERO, view).encloses(r.pause_box.find_child("Card", true, false).get_global_rect()), "il giroscopio si accende dalla pausa e le sue regolazioni ci stanno")
+		r.toggle_pause()
+		check(not AudioServer.is_bus_mute(bus), "riprendendo i suoni tornano")
 		r.queue_free()
 		await process_frame
 	root.size = Vector2i(3120, 1440)

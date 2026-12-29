@@ -6,6 +6,8 @@ var p := PackedVector3Array()
 var n := PackedVector3Array()
 var c := PackedColorArray()
 var idx := PackedInt32Array()
+var far: Array[PackedInt32Array] = [] ## stessi vertici, meno triangoli: una lista per ogni misura di FAR; vuoto = nessuna semplificazione
+const FAR: Array[float] = [0.12, 0.4, 1.3, 4.0] ## di quanti metri puo' sbagliare la forma semplificata: il motore la usa quando l'errore e' sotto il pixel
 static var _toon: ShaderMaterial
 static var _toon_far: ShaderMaterial
 static var _line: StandardMaterial3D
@@ -130,6 +132,32 @@ func add(o: MeshKit, t: Transform3D) -> void:
 	idx.append_array(o.idx)
 	for i in range(from, idx.size()):
 		idx[i] += base
+	if far.is_empty() and not o.far.is_empty(): # cio' che c'era prima resta intero a ogni distanza
+		for l in FAR.size(): far.append(idx.slice(0, from))
+	for l in far.size():
+		var at := far[l].size()
+		far[l].append_array(o.far[l] if not o.far.is_empty() else o.idx)
+		for i in range(at, far[l].size()):
+			far[l][i] += base
+
+## Prepara le versioni da lontano. Le calcola il motore, in circa un millesimo di secondo a modello.
+func simplify() -> MeshKit:
+	var maker := ImporterMesh.new()
+	maker.add_surface(Mesh.PRIMITIVE_TRIANGLES, _arrays())
+	maker.generate_lods(60.0, 25.0, [])
+	far.clear()
+	for size in FAR:
+		var best := idx
+		for l in maker.get_surface_lod_count(0):
+			if maker.get_surface_lod_size(0, l) <= size: best = maker.get_surface_lod_indices(0, l)
+		far.append(best)
+	return self
+
+func _arrays() -> Array:
+	var a := []
+	a.resize(Mesh.ARRAY_MAX)
+	a[Mesh.ARRAY_VERTEX] = p; a[Mesh.ARRAY_NORMAL] = n; a[Mesh.ARRAY_COLOR] = c; a[Mesh.ARRAY_INDEX] = idx
+	return a
 
 func bounds() -> AABB:
 	if p.is_empty():
@@ -158,10 +186,13 @@ func mesh() -> ArrayMesh:
 	var m := ArrayMesh.new()
 	if idx.is_empty():
 		return m
-	var a := []
-	a.resize(Mesh.ARRAY_MAX)
-	a[Mesh.ARRAY_VERTEX] = p; a[Mesh.ARRAY_NORMAL] = n; a[Mesh.ARRAY_COLOR] = c; a[Mesh.ARRAY_INDEX] = idx
-	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+	var lods := {}
+	var last := idx.size()
+	for l in far.size():
+		if far[l].size() < last * 0.9 and not far[l].is_empty(): # un gradino che non toglie quasi nulla e' solo memoria
+			lods[FAR[l]] = far[l]
+			last = far[l].size()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, _arrays(), [], lods)
 	return m
 
 func node(mat: Material) -> MeshInstance3D:

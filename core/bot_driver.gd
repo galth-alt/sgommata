@@ -68,6 +68,8 @@ func think(k: KartSim, w: RaceWorld) -> KartInput:
 		inp.drift = mean * k.drift_dir > 0.008 and err * k.drift_dir > -0.25 and k.drift_level < 3
 	if k.trick and not k.grounded:
 		inp.drift = not k.held_drift
+	if k.glide > 0.0: # in volo: un'acrobazia se resta il tempo di finirla; i piu' bravi ne provano di piu'
+		inp.drift = not k.held_drift and k.stunt_t <= 0.0 and k.stunts < 1 + int(skill * 2.0) and k.air_left() > k.stunt_time() * lerpf(1.6, 1.15, skill)
 	inp.item = _item(k, w, mean)
 	_stuck = _stuck + RaceWorld.DT if k.speed < 1.5 and k.spin <= 0.0 and k.stall <= 0.0 else 0.0
 	if _stuck > 2.5:
@@ -84,7 +86,16 @@ func _aim(k: KartSim, tr: TrackPath, look: float) -> Vector3:
 			if at + look < st.length:
 				return st.pts[st.wrap_i(int((at + look) / st.step))]
 			return tr.point(st.from_s + st.span + at + look - st.length)
-	return tr.point(k.loc.s + look, lane)
+	return tr.point(k.loc.s + look, _strip_lane(k, tr, look))
+
+## Se davanti c'e' una striscia dello scatto ci si sposta sopra: i piu' bravi sempre, gli altri solo se e' dalla loro parte.
+func _strip_lane(k: KartSim, tr: TrackPath, look: float) -> float:
+	if not Catalog.phys.strisce or skill < 0.3:
+		return lane
+	for p: Dictionary in tr.pads:
+		if fposmod(p.s + p.len - k.loc.s, tr.length) < look + 28.0 and (skill > 0.7 or p.lat * lane > 0.0):
+			return p.lat
+	return lane
 
 func _cuts(k: KartSim) -> bool:
 	if always_cut or not take_shortcut:

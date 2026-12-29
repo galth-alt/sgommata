@@ -224,6 +224,18 @@ static func _recipe(kind: String) -> CPUParticles3D:
 			p.scale_amount_min = 0.12; p.scale_amount_max = 0.26; p.angle_max = 360; p.angular_velocity_min = -500; p.angular_velocity_max = 500; p.particle_flag_rotate_y = true; round_ = false
 			p.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX; p.emission_box_extents = Vector3(5, 0.5, 5)
 			p.color_initial_ramp = _ramp([Color("ff4d5e"), Color("ffc93c"), Color("3ddc84"), Color("38b6ff"), Color("c77dff")])
+		"prato": # fili d'erba e petali strappati dalle ruote
+			p.amount = 34; p.lifetime = 0.75; p.spread = 42; p.initial_velocity_min = 2.5; p.initial_velocity_max = 6.5; p.gravity = Vector3(0, -11, 0); p.damping_min = 1; p.damping_max = 3
+			p.scale_amount_min = 0.12; p.scale_amount_max = 0.34; p.angle_max = 360; p.angular_velocity_min = -500; p.angular_velocity_max = 500; p.particle_flag_rotate_y = true; round_ = false
+			q.size = Vector2(0.4, 1.0)
+		"foglie": # foglie a terra risucchiate dal passaggio
+			p.amount = 7; p.lifetime = 1.1; p.spread = 50; p.initial_velocity_min = 1.2; p.initial_velocity_max = 3.4; p.gravity = Vector3(0.6, -3.6, 0); p.damping_min = 1; p.damping_max = 2
+			p.scale_amount_min = 0.12; p.scale_amount_max = 0.24; p.angle_max = 360; p.angular_velocity_min = -300; p.angular_velocity_max = 300; p.particle_flag_rotate_y = true; round_ = false
+			q.size = Vector2(0.75, 1.0)
+		"acrobazia": # coriandoli della giravolta
+			p.amount = 30; p.lifetime = 0.8; p.one_shot = true; p.explosiveness = 0.9; p.spread = 180; p.initial_velocity_min = 3; p.initial_velocity_max = 8; p.gravity = Vector3(0, -5, 0); p.damping_min = 3; p.damping_max = 6
+			p.scale_amount_min = 0.14; p.scale_amount_max = 0.38; p.scale_amount_curve = _curve(1.2, 1.0, 0.0)
+			p.color_initial_ramp = _ramp([Color("ff5c4a"), Color("ffc23d"), Color("33e6d8"), Color("ffffff")]); add = true
 		"braci":
 			p.amount = 90; p.lifetime = 4.0; p.preprocess = 4.0; p.spread = 30; p.initial_velocity_min = 0.6; p.initial_velocity_max = 2.4; p.gravity = Vector3(0.7, 0.5, 0)
 			p.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX; p.emission_box_extents = Vector3(26, 5, 26)
@@ -250,6 +262,11 @@ static func _recipe(kind: String) -> CPUParticles3D:
 		q.size = Vector2(0.5, 3.2)
 	p.mesh.material = _mat(add, round_, "striscia" if kind in STREAKS else ("sbuffo" if kind in PUFFS else ""))
 	return p
+
+## Mostra una volta, sotto la strada, gli effetti che scoppiano in gara: cosi' la scheda grafica li prepara durante il conto alla rovescia e non al primo urto.
+static func warm(parent: Node, at: Vector3) -> void:
+	for kind: String in ["urto", "tonfo", "cubo", "bolle", "fuochi", "panna", "gomma", "acrobazia"]:
+		burst(parent, kind, at)
 
 static func burst(parent: Node, kind: String, at: Vector3, color := Color.WHITE) -> void:
 	var p := make(kind) if color == Color.WHITE else own(kind)
