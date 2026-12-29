@@ -20,6 +20,7 @@ var steer_now := 0.0 ## sterzo ammorbidito
 var drift_charge := 0.0
 var drift_level := 0
 var boost := 0.0
+var strip := 0.0 ## scatto delle strisce a terra: il piu' debole di tutti
 var mini := 0.0 ## scatto di uscita dal drift: piu debole del fungo e inutile fuori strada
 var spin := 0.0
 var invuln := 0.0
@@ -71,7 +72,7 @@ func place(s: float, lat: float) -> void:
 	grounded = true
 	fall = 0.0; back = 0.0; trick = false
 	_fold()
-	drift_dir = 0; drift_charge = 0.0; drift_level = 0; boost = 0.0; mini = 0.0; spin = 0.0; slip = 0.0; rocket = 0.0; handoff = 0.0; drift_amt = 0.0; steer_now = 0.0
+	drift_dir = 0; drift_charge = 0.0; drift_level = 0; boost = 0.0; mini = 0.0; strip = 0.0; spin = 0.0; slip = 0.0; rocket = 0.0; handoff = 0.0; drift_amt = 0.0; steer_now = 0.0
 
 func respawn() -> void:
 	place(progress, 0.0)
@@ -87,7 +88,7 @@ func _drop() -> void:
 	grounded = false
 	trick = false
 	_fold()
-	boost = 0.0; mini = 0.0; slip = 0.0; spin = 0.0; star = 0.0; handoff = 0.0
+	boost = 0.0; mini = 0.0; strip = 0.0; slip = 0.0; spin = 0.0; star = 0.0; handoff = 0.0
 	_end_drift(false, true)
 	events |= Ev.FALL
 
@@ -138,7 +139,7 @@ func _heal() -> void:
 func ride(t: float) -> void:
 	_heal()
 	_end_drift(false, true)
-	boost = 0.0; mini = 0.0; star = 0.0; handoff = 0.0
+	boost = 0.0; mini = 0.0; strip = 0.0; star = 0.0; handoff = 0.0
 	trick = false
 	_fold()
 	rocket = t
@@ -174,6 +175,7 @@ func strike(t: float) -> void:
 	stunt_t = 0.0; stunts = 0
 	boost = 0.0
 	mini = 0.0
+	strip = 0.0
 	slip = 0.0
 	_end_drift(false, true)
 	events |= Ev.SPIN
@@ -189,6 +191,7 @@ func hit(force := 1.0) -> bool:
 	stunt_t = 0.0; stunts = 0 # il volo continua, il premio no
 	boost = 0.0
 	mini = 0.0
+	strip = 0.0
 	slip = 0.0
 	_end_drift(false, true)
 	events |= Ev.SPIN
@@ -257,6 +260,7 @@ func step(inp: KartInput, dt: float) -> void:
 	var p := Catalog.phys
 	boost = maxf(boost - dt, 0.0)
 	mini = maxf(mini - dt, 0.0)
+	strip = maxf(strip - dt, 0.0)
 	spin = maxf(spin - dt, 0.0)
 	invuln = maxf(invuln - dt, 0.0)
 	stall = maxf(stall - dt, 0.0)
@@ -305,6 +309,9 @@ func step(inp: KartInput, dt: float) -> void:
 	elif mini > 0.0 and ctl and not inp.brake:
 		top = minf(top * float(p.drift_exit_speed), specs.vmax * float(p.boost_speed))
 		speed = move_toward(speed, top, (float(p.drift_exit_accel) * specs.push if speed < top else float(p.overspeed_decay)) * dt)
+	elif strip > 0.0 and ctl and not inp.brake:
+		top = minf(top * float(p.pad_speed), specs.vmax * float(p.boost_speed))
+		speed = move_toward(speed, top, (float(p.boost_accel) * specs.push if speed < top else float(p.overspeed_decay)) * dt)
 	elif not ctl:
 		speed = move_toward(speed, 0.0, float(p.coast) * dt)
 	elif inp.brake:
@@ -448,9 +455,10 @@ func step(inp: KartInput, dt: float) -> void:
 				_touch_down()
 
 	if _advance(prev_s) and p.strisce and grounded and loc.branch < 0 and track.on_pad(loc.s, loc.lat):
-		if boost < 0.2:
+		if strip < 0.2:
 			events |= Ev.PAD
-		add_boost(p.pad_boost)
+			_wash()
+		strip = float(p.pad_boost)
 
 ## Avanzamento lungo il giro: i salti di posizione impossibili non contano.
 func _advance(prev_s: float) -> bool:
@@ -528,9 +536,9 @@ func _can_land() -> bool:
 ## Stato completo per rete e verifica di determinismo.
 func snapshot() -> Array:
 	return [pos, yaw, vyaw, speed, vy, grounded, drift_dir, drift_charge, drift_level, boost, spin, invuln, stall, slip, trick, held_drift, ground_vy, progress, best_cp, lap, finish_time, loc.branch, loc.main_i,
-		item, item_n, roulette, golden, shield, slow, held_item, drift_amt, steer_now, mini, fall, back, rocket, star, cream, handoff, leash, glide, stunt_t, stunts]
+		item, item_n, roulette, golden, shield, slow, held_item, drift_amt, steer_now, mini, fall, back, rocket, star, cream, handoff, leash, glide, stunt_t, stunts, strip]
 
-const SNAPSHOT := 43 ## quanti valori: li controlla net/snap.gd
+const SNAPSHOT := 44 ## quanti valori: li controlla net/snap.gd
 
 func restore(a: Array) -> void:
 	pos = a[0]; yaw = a[1]; vyaw = a[2]; speed = a[3]; vy = a[4]; grounded = a[5]
@@ -540,5 +548,5 @@ func restore(a: Array) -> void:
 	loc.branch = a[21]; loc.main_i = a[22]
 	item = a[23]; item_n = a[24]; roulette = a[25]; golden = a[26]; shield = a[27]; slow = a[28]; held_item = a[29]; drift_amt = a[30]; steer_now = a[31]; mini = a[32]; fall = a[33]; back = a[34]
 	rocket = a[35]; star = a[36]; cream = a[37]; handoff = a[38]; leash = a[39]
-	glide = a[40]; stunt_t = a[41]; stunts = a[42]
+	glide = a[40]; stunt_t = a[41]; stunts = a[42]; strip = a[43]
 	track.locate(loc, pos)

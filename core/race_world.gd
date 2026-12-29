@@ -136,17 +136,28 @@ func _contacts() -> void:
 			var nrm := near / l if l > 0.001 else a.loc.right
 			var share := b.specs.mass / (a.specs.mass + b.specs.mass)
 			touches.append(Vector2i(i, j))
-			if a.mighty() != b.mighty() and not mates(i, j): # Gazzosa o Discosfera: chi le ha non si sposta, l'altro va in testacoda
-				share = 0.0 if a.mighty() else 1.0
+			if a.mighty() != b.mighty(): # Gazzosa o Discosfera: chi le ha non si sposta, l'altro va in testacoda (i compagni no)
 				var hurt := b if a.mighty() else a
-				hurt.struck = i if a.mighty() else j
-				hurt.hit()
+				if not mates(i, j):
+					share = 0.0 if a.mighty() else 1.0
+					hurt.struck = i if a.mighty() else j
+					hurt.hit()
+				var away := nrm if a.mighty() else -nrm
+				if away.dot(hurt.loc.tan) > 0.0: # preso da dietro
+					_run_over(hurt, away, r - l)
+					continue
 			a.pos -= nrm * (r - l) * share
 			b.pos += nrm * (r - l) * (1.0 - share)
 			var rel := (KartSim.dir(a.vyaw) * a.speed - KartSim.dir(b.vyaw) * b.speed).dot(nrm)
 			if rel > 0.0:
 				_push(a, -nrm * rel * share * 1.2)
 				_push(b, nrm * rel * (1.0 - share) * 1.2)
+
+## Chi e' preso da dietro da Gazzosa o Discosfera si sposta di lato e basta: spinto in avanti ci guadagnerebbe strada e velocita'.
+func _run_over(k: KartSim, away: Vector3, deep: float) -> void:
+	var x := away.dot(k.loc.right)
+	var side := signf(x) if absf(x) > 0.05 else (-1.0 if k.loc.lat > 0.0 else 1.0) # in pieno: verso il centro della strada
+	k.pos += k.loc.right * side * maxf(absf(x) * deep, minf(deep, float(Catalog.phys.ram_aside) * DT))
 
 func _push(k: KartSim, dv: Vector3) -> void:
 	var v := KartSim.dir(k.vyaw) * k.speed + dv
@@ -192,7 +203,7 @@ func _slipstream(inputs: Array) -> void:
 	for i in karts.size():
 		var a := karts[i]
 		var inp: KartInput = inputs[i]
-		var disqualified: bool = not p.slip_enabled or a.finish_time >= 0.0 or a.lost() or a.spin > 0.0 or a.stall > 0.0 or a.slow > 0.0 or a.mighty() or a.boost > 0.0 or a.mini > 0.0 or (a.events & (KartSim.Ev.WALL | KartSim.Ev.SPIN | KartSim.Ev.RESPAWN)) != 0
+		var disqualified: bool = not p.slip_enabled or a.finish_time >= 0.0 or a.lost() or a.spin > 0.0 or a.stall > 0.0 or a.slow > 0.0 or a.mighty() or a.boost > 0.0 or a.mini > 0.0 or a.strip > 0.0 or (a.events & (KartSim.Ev.WALL | KartSim.Ev.SPIN | KartSim.Ev.RESPAWN)) != 0
 		if disqualified or inp.brake:
 			a.slip = 0.0
 			continue

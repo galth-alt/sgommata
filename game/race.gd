@@ -502,10 +502,10 @@ func _process(dt: float) -> void:
 	var sh := shake * shake * 0.35
 	cam.position += Vector3(randf_range(-sh, sh), randf_range(-sh, sh), randf_range(-sh, sh))
 	cam.rotation.z = views[mine].model._roll * (0.12 if touch.looking() else -0.12) + randf_range(-sh, sh) * 0.1
-	cam.fov = lerpf(cam.fov, 86.0 if k.rocket > 0.0 else 78.0 if k.glide > 0.0 and k.boost <= 0.0 else 82.0 if k.boost > 0.0 or k.star > 0.0 else (75.0 if k.mini > 0.0 else 68.0 + k.slip_progress() * 3.0), 1.0 - exp(-6.0 * dt))
+	cam.fov = lerpf(cam.fov, 86.0 if k.rocket > 0.0 else 78.0 if k.glide > 0.0 and k.boost <= 0.0 else 82.0 if k.boost > 0.0 or k.star > 0.0 else (75.0 if k.mini > 0.0 or k.strip > 0.0 else 68.0 + k.slip_progress() * 3.0), 1.0 - exp(-6.0 * dt))
 	flash = maxf(flash - dt, 0.0)
 	var pos := world.order.find(mine) + 1
-	gui.tick(dt, pos, k.boost > 0.0 or k.mini > 0.0 or k.rocket > 0.0, k.slip_progress())
+	gui.tick(dt, pos, k.boost > 0.0 or k.mini > 0.0 or k.strip > 0.0 or k.rocket > 0.0, k.slip_progress())
 	sound.drive(dt, k.speed, k.specs.vmax, k.drift_dir != 0 and k.grounded, k.finish_time < 0.0 and not k.out and world.time > -3.5)
 	if net and net.lost_time >= 0.0:
 		big.text = "RICOLLEGAMENTO..."

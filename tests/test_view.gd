@@ -43,8 +43,58 @@ func run() -> void:
 	await test_camera()
 	await test_same()
 	await test_powers()
+	await test_tags()
 	print("PROVE FALLITE: %d" % bad)
 	quit(bad)
+
+## Bollini: chi e' dietro o di fianco si', chi e' davanti o lontano no; mai sotto i pulsanti ne' uno sopra l'altro.
+func test_tags() -> void:
+	print("== bollini dei rivali")
+	for wide: Vector2i in [Vector2i(2340, 1080), Vector2i(1920, 1080)]:
+		root.size = wide
+		await process_frame
+		var r := race(0, 4)
+		r.world.time = 10.0
+		var t: RivalTags = r.gui.tags
+		var put := func(i: int, s: float, lat: float) -> void:
+			r.world.karts[i].place(s, lat)
+			r.world.karts[i].progress = s
+		var others: Array = range(r.world.karts.size()).filter(func(i: int) -> bool: return i != r.mine)
+		put.call(r.mine, 60.0, 0.0)
+		put.call(others[0], 50.0, 2.0) # dietro a destra
+		put.call(others[1], 59.5, -2.5) # di fianco a sinistra
+		put.call(others[2], 72.0, 0.0) # davanti
+		put.call(others[3], 20.0, 0.0) # lontano
+		r.world._rank()
+		for q in 40: t.tick(1.0 / 60.0)
+		var ids := t.tags.keys()
+		ids.sort()
+		var want: Array = [others[0], others[1]]
+		want.sort()
+		check(ids == want, "%d x %d: solo chi e' dietro e di fianco" % [wide.x, wide.y])
+		var back: Dictionary = t.tags[others[0]]
+		var side: Dictionary = t.tags[others[1]]
+		check(back.meters == 10 and back.place == 4 and side.place == 3, "metri e posizione: %d m, %d° e %d°" % [back.meters, back.place, side.place])
+		check(back.at.x > t.size.x * 0.5 and side.at.x < t.size.x * 0.5 and side.at.y < back.at.y and side.near > back.near, "dal lato giusto, e chi affianca e' piu' acceso")
+		var free := true
+		for x: float in [-4.0, -2.0, 0.0, 2.0, 4.0]:
+			for y: float in [-2.0, 0.0, 3.0, 4.0, 5.0, 12.0, 21.0]:
+				var p := t.spot(Vector2(x, y))
+				for b: Array in r.touch.buttons().values():
+					free = free and p.distance_to(b[0]) > b[1] + 46.0
+				for d: float in [-1.0, 1.0]:
+					free = free and p.distance_to(r.touch.arrow(d)) > 104.0 + 46.0
+		check(free, "mai sopra i pulsanti")
+		put.call(others[1], 50.0, 1.8); put.call(others[2], 50.0, 1.6)
+		for q in 90: t.tick(1.0 / 60.0)
+		var xs: Array = t.tags.values().map(func(g: Dictionary) -> float: return g.at.x)
+		xs.sort()
+		check(xs.size() == 3 and xs[1] - xs[0] > 90.0 and xs[2] - xs[1] > 90.0 and xs[2] < t.size.x - 392.0 - 40.0, "tre insieme: uno accanto all'altro, senza coprirsi")
+		for i: int in others: put.call(i, 300.0, 0.0)
+		for q in 30: t.tick(1.0 / 60.0)
+		check(t.tags.is_empty(), "se non c'e' nessuno spariscono")
+		r.queue_free()
+		await process_frame
 
 func test_splat() -> void:
 	print("== panna sulla visuale")

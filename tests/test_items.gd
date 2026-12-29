@@ -23,6 +23,7 @@ func _init() -> void:
 	test_edges()
 	test_hunter()
 	test_rocket()
+	test_run_over()
 	test_star()
 	test_pie()
 	test_odds()
@@ -382,6 +383,26 @@ func test_rocket() -> void:
 	for q in 150:
 		e.step(ins(e))
 	check(e.karts[0].rocket <= 0.0, "a chi e' gia' primo si spegne subito")
+
+## Travolto da dietro: mai piu' veloce di quanto andrebbe da solo, con o senza Bolla, da Gazzosa o Discosfera.
+func test_run_over() -> void:
+	print("== travolto da dietro")
+	for power: String in ["ride", "shine"]:
+		for safe in [false, true]:
+			var worst := 0.0
+			var spins := 0
+			var passed := 0
+			for lat: float in [0.0, 0.8, 1.5]:
+				var w := world(0, 3)
+				put(w, 0, 40.0, 0.0, 40.0); put(w, 1, 46.0, lat, 24.0); put(w, 2, 400.0, 0.0, 26.0)
+				w.karts[0].call(power, 5.0)
+				if safe: w.karts[1].invuln = 5.0
+				for q in 90:
+					w.step(ins(w, -1, gas))
+					worst = maxf(worst, w.karts[1].speed / w.karts[1].specs.vmax)
+					spins += int(w.karts[1].events & KartSim.Ev.SPIN != 0)
+				passed += int(w.karts[0].progress > w.karts[1].progress)
+			check(worst <= 1.001 and passed == 3 and spins == (0 if safe else 3), "%s, %s: al massimo %.2f della sua velocita', testacoda %d, superato %d volte su 3" % [power, "intoccabile" if safe else "colpito", worst, spins, passed])
 
 func test_star() -> void:
 	print("== discosfera")

@@ -167,7 +167,7 @@ func draw_at(f: float, dt := 0.016) -> void:
 	transform = a.interpolate_with(b, f)
 	if stunt:
 		stunt.undo()
-	var boost := sim.boost > 0.0 or sim.mini > 0.0
+	var boost := sim.boost > 0.0 or sim.mini > 0.0 or sim.strip > 0.0
 	model.animate(dt, sim.speed, steer, sim.drift_amt * (0.5 + 0.5 * absf(steer)), boost, sim.finish_time >= 0.0)
 	var twist := -sim.drift_amt * (0.065 + 0.1 * absf(steer))
 	model.rotation.y = lerp_angle(model.rotation.y, twist, 1.0 - exp(-7.0 * dt)) if sim.spin <= 0.0 else sim.spin / float(Catalog.phys.spin_time) * TAU * 2.0

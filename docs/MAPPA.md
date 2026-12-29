@@ -99,6 +99,8 @@ Generata da `python3 tools/mappa.py`: non modificarla a mano. Le funzioni che in
   - `open`, `close`
 - **`game/results_view.gd`** (`ResultsView`): Risultati a fine gara: posizione e tempi di chi gioca a sinistra, sotto il podio (Podium), classifica completa a destra. In allenamento la classifica e' quella dei propri giri.
   - `setup`, `line`
+- **`game/rival_tags.gd`** (`RivalTags`): Bollini di chi sta dietro o di fianco: colore del suo kart, posizione in gara e metri. Il bordo va dal giallo al rosso quando si avvicina.
+  - `setup`, `seen`, `rivals`, `spot`, `tick`, `tint`
 - **`game/settings.gd`** (`Settings`): Preferenze del telefono, salvate in user://settings.cfg.
   - `load_file`, `put`
 - **`game/sound.gd`** (`Sound`): Motore, effetti e musica. I volumi stanno nelle impostazioni.

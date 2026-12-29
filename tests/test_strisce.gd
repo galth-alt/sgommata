@@ -24,7 +24,7 @@ func ride(t: Dictionary, pad: Dictionary, lat: float) -> float:
 		k.yaw = atan2(-k.loc.tan.x, -k.loc.tan.z)
 		k.vyaw = k.yaw
 		w.step([i])
-		top = maxf(top, k.boost)
+		top = maxf(top, k.strip)
 	w.free_refs()
 	return top
 

@@ -34,6 +34,7 @@ Questo repository è l'unica fonte: non si scambiano APK o zip. Chi modifica par
 | fantasma, guardare la gara da eliminati | `game/ghost.gd`; `game/watch_bar.gd` e `Race._spectate` |
 | allenamento, tempi sul giro, record | `Race.practice`, `RaceWorld.marks`; salvataggio in `game/records.gd`, schermata in `game/records_view.gd`; prova `tests/test_allenamento.gd` (con una cartella come argomento salva le foto) |
 | Gazzosa: quanto si avvicina al primo | `rocket_gap`, `rocket_gap_time` in `data/physics.json`, regola in `ItemSystem._leash`; prova `tests/test_razzo.gd` |
+| bollini di chi e' dietro o di fianco | `game/rival_tags.gd` (distanze e quanti in testa al file); prova in `tests/test_view.gd` |
 | telecamera, guardare dietro | `game/race.gd` (`_look_back`), pulsante in `game/touch_controls.gd` (tasto C) |
 | comandi a schermo | `game/touch_controls.gd`, `game/gyro_steer.gd` |
 | menu | `game/menu_flow.gd`, passaggi fra schermate e tasto indietro in `game/main.gd` (`back`, `home`), stile in `game/menu_style.gd` |

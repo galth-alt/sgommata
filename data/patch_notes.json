@@ -1,5 +1,17 @@
 [
  {
+  "versione": "0.15.0",
+  "data": "2026-12-29",
+  "titolo": "Occhio a chi ti insegue",
+  "novita": [
+   "BOLLINI DEI RIVALI: chi è dietro o di fianco si vede sullo schermo, con il colore del suo kart, la posizione e i metri che vi separano",
+   "Più il rivale è vicino, più il bollino cresce e diventa rosso",
+   "Le strisce turbo per terra danno una spinta più leggera",
+   "Se ti travolge un kart con la Gazzosa o la Discosfera non vieni più lanciato in avanti",
+   "Per giocare insieme dovete avere tutti la 0.15.0"
+  ]
+ },
+ {
   "versione": "0.14.0",
   "data": "2026-12-29",
   "titolo": "Salti acrobatici e strisce turbo",

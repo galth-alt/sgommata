@@ -24,6 +24,7 @@ var threat := {} ## {id, near}: oggetto che sta puntando chi gioca
 var names: Array[String] = []
 var row_y := PackedFloat32Array() ## dove sta ora la riga di ogni kart
 const MAP := Vector2(230, 170)
+var tags := RivalTags.new()
 var map := Control.new() ## il disegno della pista: non cambia mai, quindi si fa una volta sola
 
 func setup(r: Race) -> void:
@@ -52,6 +53,8 @@ func setup(r: Race) -> void:
 	map.show_behind_parent = true # i pallini dei kart stanno sopra
 	map.draw.connect(_draw_map)
 	add_child(map)
+	add_child(tags)
+	tags.setup(r)
 	resized.connect(_place_map)
 	_place_map()
 
@@ -87,6 +90,7 @@ func tick(dt: float, place: int, boost: bool, draft := 0.0) -> void:
 	wake_burst = maxf(wake_burst - dt, 0.0)
 	flash.a = maxf(flash.a - dt * 2.2, 0.0)
 	_gift = maxf(_gift - dt, 0.0)
+	tags.tick(dt)
 	var list := shown()
 	for q in list.size():
 		var i := race.world.order[list[q]]
