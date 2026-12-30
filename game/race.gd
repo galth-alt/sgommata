@@ -570,6 +570,14 @@ func _notification(what: int) -> void:
 	if world and results == null and pause_box == null and what in [NOTIFICATION_WM_GO_BACK_REQUEST, NOTIFICATION_APPLICATION_PAUSED]:
 		toggle_pause()
 
+## Cosa si comanda col gamepad quando non si guida.
+func pad_scope() -> Control:
+	if results:
+		return results.board if is_instance_valid(results.board) and not results.board.is_queued_for_deletion() else results
+	if pause_box:
+		return pause_box.get_node_or_null("Gamepad") if pause_box.has_node("Gamepad") else pause_box
+	return bar if is_instance_valid(bar) else null
+
 func toggle_pause() -> void:
 	if pause_box:
 		pause_box.queue_free()

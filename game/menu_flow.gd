@@ -168,7 +168,8 @@ func advance() -> void:
 	else: solo.emit()
 
 func previous() -> void:
-	if is_instance_valid(modes_box): close_modes()
+	if has_node("Gamepad"): get_node("Gamepad").close()
+	elif is_instance_valid(modes_box): close_modes()
 	elif is_instance_valid(board) and not board.is_queued_for_deletion(): board.close()
 	elif step > 0: show_step(step - 1)
 	else: home.emit()
@@ -178,6 +179,13 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		if event.keycode == KEY_ESCAPE:
 			get_viewport().set_input_as_handled() # prima: previous() puo' togliere il menu dalla scena
 			previous()
+
+## Il riquadro aperto sopra il menu, altrimenti il menu.
+func pad_scope() -> Control:
+	if has_node("Gamepad"): return get_node("Gamepad")
+	if is_instance_valid(modes_box): return modes_box
+	if is_instance_valid(board) and not board.is_queued_for_deletion(): return board
+	return self
 
 func race_menu_active() -> bool:
 	return is_inside_tree() and visible and not is_queued_for_deletion()
@@ -231,6 +239,11 @@ func _configuration() -> void:
 	drive.add_child(helps)
 	MenuStyle.switch(helps, "Gas automatico", "auto_gas")
 	MenuStyle.switch(helps, "Aiuto in curva", "assist")
+	var pads := MenuStyle.button("Gamepad  ›", func() -> void: PadPanel.open(self), false, 48)
+	pads.name = "PadOpen"
+	pads.size_flags_horizontal = SIZE_EXPAND_FILL
+	pads.add_theme_font_size_override("font_size", 20)
+	helps.add_child(pads)
 	var view := _section(right, "GRAFICA")
 	var both := HBoxContainer.new()
 	both.add_theme_constant_override("separation", 18)

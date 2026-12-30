@@ -55,6 +55,9 @@ func _side(h: Control, place: String, state: String, live: bool) -> void:
 	go.add_theme_font_override("font", MenuStyle.HEAD)
 	go.add_theme_font_size_override("font_size", 40)
 	v.add_child(go)
+	var pads := MenuStyle.button("GAMEPAD  ›", func() -> void: PadPanel.open(self), false, 50)
+	pads.name = "PadOpen"
+	v.add_child(pads)
 	var out := MenuStyle.button("ESCI DALLA GARA", leave.emit, false, 58)
 	out.name = "Leave"
 	out.add_theme_stylebox_override("normal", MenuStyle.flat(Color(EXIT, 0.14), EXIT, 2, 9, 8))

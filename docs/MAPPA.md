@@ -73,12 +73,12 @@ Generata da `python3 tools/mappa.py`: non modificarla a mano. Le funzioni che in
 - **`game/lobby_chat.gd`** (`LobbyChat`): Chat scritta della stanza. Resta aperta mentre il resto della stanza si aggiorna, cosi' chi scrive non perde il testo.
   - `setup`, `send`, `refresh`
 - **`game/main.gd`**: Menu: gara da soli, oppure stanza con gli amici vicini. Da ogni schermata si torna indietro di una, fino a quella iniziale.
-  - `back`, `leave_room`, `home`, `profile`, `end_race`, `leave_race`, `clear`, `screen`, `menu`, `names_tracks`, `driver_picks`, `pair`, `friends`, `show_rooms`, `enter`, `friends_again`, `room`, `text`, `button`, `pick`, `go_on`, `go`
+  - `pad_scope`, `back`, `leave_room`, `home`, `profile`, `end_race`, `leave_race`, `clear`, `screen`, `menu`, `names_tracks`, `driver_picks`, `pair`, `friends`, `show_rooms`, `enter`, `friends_again`, `room`, `text`, `button`, `pick`, `go_on`, `go`
 - **`game/menu_backdrop.gd`** (`MenuBackdrop`): Sfondo disegnato dei menu.
 - **`game/menu_circuit.gd`** (`MenuCircuit`): Mappa del tracciato nel menu: disegna pista, partenza e il punto dello scorcio scelto.
   - `set_course`, `select_sector`
 - **`game/menu_flow.gd`** (`MenuFlow`): Menu principale in 4 passi (0 configura, 1 pilota, 2 kart, 3 circuito). Scrive le scelte in Settings; emette solo o multi_selected alla fine.
-  - `show_step`, `advance`, `previous`, `race_menu_active`, `close_modes`
+  - `show_step`, `advance`, `previous`, `pad_scope`, `race_menu_active`, `close_modes`
 - **`game/menu_scenery.gd`** (`MenuScenery`): Anteprima 3D della pista nel menu: costruisce la pista vera in qualita bassa e fotografa uno di 4 scorci.
   - `set_course`, `look_sector`
 - **`game/menu_showroom.gd`** (`MenuShowroom`): Piedistallo 3D che gira con kart e pilota scelti. show_model: 0 insieme, 1 solo pilota, 2 solo kart.
@@ -87,10 +87,16 @@ Generata da `python3 tools/mappa.py`: non modificarla a mano. Le funzioni che in
   - `flat`, `theme`, `label`, `select_button`, `button`, `panel`, `spacer`, `choice`, `switch`, `slider`
 - **`game/options_panel.gd`** (`OptionsPanel`): Menu di pausa: a sinistra dove si e' e cosa fare, a destra sterzo, aiuti e volumi. Ogni modifica vale subito.
   - `setup`
+- **`game/pad.gd`** (`Pad`): Gamepad: legge qualsiasi pad (tasti, levette, grilletti, o pad che si presentano come tastiera) e muove la selezione nei menu.
+  - `codes`, `devices`, `held`, `stick`, `cross`, `code_of`, `label`, `kind`, `title`, `assign`, `codes_all`, `listen`, `choices`, `neighbour`
+- **`game/pad_panel.gd`** (`PadPanel`): Comandi del gamepad: quali tasti fanno cosa, e come cambiarli. Le righe si accendono mentre si preme, cosi' si prova subito.
+  - `open`, `close`
+- **`game/pick_list.gd`** (`PickList`): Le voci di una tendina come elenco di pulsanti: la tendina di Godot non si comanda col gamepad.
+  - `open`, `close`
 - **`game/podium.gd`** (`Podium`): Premiazione sulla pista della gara: i primi tre sul podio davanti al traguardo, con i coriandoli. In allenamento c'e' solo chi gioca.
   - `setup`, `tick`
 - **`game/race.gd`** (`Race`): Schermata di gara: fa avanzare RaceWorld a 60 Hz e ne disegna lo stato.
-  - `practice`, `play`, `start`, `begin`, `me`, `things`, `laps_done`, `best_lap`, `close_race`, `follow`, `winners`, `show_results`, `clock`, `toggle_pause`
+  - `practice`, `play`, `start`, `begin`, `me`, `things`, `laps_done`, `best_lap`, `close_race`, `follow`, `winners`, `show_results`, `clock`, `pad_scope`, `toggle_pause`
 - **`game/race_effects.gd`** (`RaceEffects`): Suoni, scintille, vibrazioni e scritte dei giri durante la gara. Legge lo stato della gara e non cambia mai la simulazione.
   - `play`
 - **`game/records.gd`** (`Records`): Migliori giri fatti su questo telefono, in user://tempi.json: una classifica per ogni pista, cilindrata e scelta dei cubi.
@@ -221,6 +227,7 @@ Generata da `python3 tools/mappa.py`: non modificarla a mano. Le funzioni che in
 - **`tests/test_menu_modi.gd`**: Ogni modalita' come la vive chi gioca da solo: scelta nel menu, gara, risultati, tappa seguente, eliminazione e ritorno al menu.
 - **`tests/test_modi.gd`**: Regole delle modalita', senza schermo: preparazione delle partite, torneo, eliminazione, squadre, arene, bomba, contro il tempo, gare a sorpresa.
 - **`tests/test_motori.gd`**: Voci dei motori: una per kart, cicli chiusi, marce che non balbettano, giri che seguono la velocita'. Uso: -s tests/test_motori.gd
+- **`tests/test_pad.gd`**: Gamepad: dal menu alla gara, pausa e ritorno, usando soltanto eventi di un pad. Poi tasti cambiati, assi strani, pad-tastiera e schermata iniziale.
 - **`tests/test_razzo.gd`**: La Gazzosa porta alle spalle del primo ma non lo supera e non lo tocca: ogni pista, cilindrate e distacchi diversi, con il primo guidato da un bot.
 - **`tests/test_salti.gd`**: Salti acrobatici: si vola dritti e si atterra in pista a ogni cilindrata, nei due versi; l'acrobazia finita da' lo scatto, quella interrotta no; i bot le fanno; lo stato passa per la rete.
 - **`tests/test_strisce.gd`**: Strisce dello scatto: su ogni pista e nei due versi chi ci passa sopra parte, chi passa accanto no, e non stanno in curva ne' sopra i cubi.

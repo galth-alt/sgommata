@@ -21,6 +21,7 @@ func _ready() -> void:
 	Engine.max_fps = Settings.v.fps
 	RenderingServer.set_default_clear_color(MenuStyle.BG)
 	add_child(layer)
+	add_child(Pad.new(self))
 	net.name = "Net"
 	add_child(net)
 	net.joined.connect(room)
@@ -52,6 +53,16 @@ func _unhandled_key_input(e: InputEvent) -> void:
 	if e.is_pressed() and not e.is_echo() and e is InputEventKey and e.keycode == KEY_ESCAPE and race == null and not page is MenuFlow:
 		get_viewport().set_input_as_handled()
 		back()
+
+## La schermata su cui agisce il gamepad: quella davanti a tutte. Nessuna mentre si guida.
+func pad_scope() -> Control:
+	if race:
+		return race.pad_scope()
+	if page is MenuFlow:
+		return page.pad_scope()
+	if not is_instance_valid(page):
+		return null
+	return page.get_node("Elenco") if page.has_node("Elenco") else page
 
 ## Cio' che si e' scelto nel menu diventa la proposta della stanza.
 func _offer() -> void:

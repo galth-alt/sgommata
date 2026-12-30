@@ -21,6 +21,9 @@ var bar: ProgressBar
 var popup: Control
 var mode := "controllo" ## cosa fa il pulsante AGGIORNA: controllo, nuova, apk, scarica
 var _t := 0.0
+var chosen: Button ## pulsante scelto col gamepad
+var notes: ScrollContainer
+var _tilt := 0 ## levetta: su o giu', per contare una spinta sola
 var reopen := false ## aggiornato dopo aver gia' giocato: le classi vecchie sono in memoria, serve riaprire il gioco
 
 func _ready() -> void:
@@ -72,6 +75,61 @@ func _notification(what: int) -> void:
 			_close_news()
 		else:
 			get_tree().quit()
+
+# ---------- gamepad ----------
+# In gioco c'e' game/pad.gd, che qui non si puo' nominare: bastano su, giu', conferma e indietro.
+
+func _input(e: InputEvent) -> void:
+	if (e is InputEventScreenTouch or e is InputEventMouseButton) and e.pressed:
+		_choose(null)
+		return
+	var way := 0
+	var yes := false
+	var no := false
+	if e is InputEventJoypadMotion:
+		if e.axis != JOY_AXIS_LEFT_Y:
+			return
+		var now := int(signf(e.axis_value)) if absf(e.axis_value) > 0.5 else 0
+		if now != _tilt:
+			way = now
+		_tilt = now
+	elif e is InputEventJoypadButton and e.pressed:
+		way = int(e.button_index == JOY_BUTTON_DPAD_DOWN) - int(e.button_index == JOY_BUTTON_DPAD_UP)
+		yes = e.button_index in [JOY_BUTTON_A, JOY_BUTTON_START]
+		no = e.button_index == JOY_BUTTON_B
+	elif e is InputEventKey and e.pressed and not e.echo: # certi pad si presentano come tastiera
+		way = int(e.keycode == KEY_DOWN) - int(e.keycode == KEY_UP)
+		yes = e.keycode == KEY_ENTER
+	if way == 0 and not yes and not no:
+		return
+	get_viewport().set_input_as_handled()
+	if is_instance_valid(popup):
+		if way != 0:
+			notes.scroll_vertical += way * 160
+		else:
+			_close_news()
+		return
+	if no:
+		return
+	var all := [play, update, news].filter(func(b: Button) -> bool: return not b.disabled)
+	if all.is_empty():
+		return
+	if not chosen in all:
+		_choose(all[0])
+		if yes and all[0] == play: # senza aver ancora scelto nulla, conferma = GIOCA
+			play.pressed.emit()
+	elif yes:
+		chosen.pressed.emit()
+	else:
+		_choose(all[clampi(all.find(chosen) + way, 0, all.size() - 1)])
+
+func _choose(b: Button) -> void:
+	for x: Button in [play, update, news]:
+		for state in ["normal", "hover"]:
+			var s: StyleBoxFlat = x.get_theme_stylebox(state)
+			s.border_color = Color.WHITE
+			s.set_border_width_all(6 if x == b else 0)
+	chosen = b
 
 # ---------- pulsanti ----------
 
@@ -161,6 +219,7 @@ func show_news() -> void:
 	panel.add_child(v)
 	v.add_child(_label("NOVITÀ", 50, YELLOW, HEAD))
 	var scroll := ScrollContainer.new()
+	notes = scroll
 	scroll.size_flags_vertical = SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	v.add_child(scroll)

@@ -1,5 +1,17 @@
 [
  {
+  "versione": "0.16.0",
+  "data": "2026-12-31",
+  "titolo": "Si gioca col gamepad",
+  "novita": [
+   "GAMEPAD: collega un pad via Bluetooth o cavo e gioca. Funziona in gara, nei menu, nella stanza con gli amici e in pausa",
+   "Comandi di partenza: levetta o croce per sterzare, A o grilletto destro per il gas, B o grilletto sinistro per il freno, dorsale destro per il drift, dorsale sinistro o X per l'oggetto",
+   "Schermata GAMEPAD nel menu e nelle opzioni: vedi se i tasti rispondono e li cambi come vuoi",
+   "Mentre usi il pad, i pulsanti di guida spariscono dallo schermo",
+   "Se il pad si scollega durante una gara, il gioco va in pausa"
+  ]
+ },
+ {
   "versione": "0.15.0",
   "data": "2026-12-29",
   "titolo": "Occhio a chi ti insegue",

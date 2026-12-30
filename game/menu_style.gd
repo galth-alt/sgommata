@@ -82,6 +82,7 @@ static func button(s: String, action: Callable, primary := false, height := 52) 
 	b.add_theme_font_override("font", BOLD)
 	b.add_theme_font_size_override("font_size", 22)
 	select_button(b, false, primary)
+	if primary: b.set_meta("principale", true) # col gamepad si parte da qui
 	b.pressed.connect(action)
 	return b
 

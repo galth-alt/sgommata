@@ -22,6 +22,7 @@ var charge := 0.0 ## carica dello scatto, disegnata attorno a DRIFT
 var level := 0
 var finger := Vector2.ZERO
 var press := 0.0 ## frecce: quanto si e gia sterzato
+var cross := false ## lo sterzo a scatti arriva dalla croce del gamepad
 var font := ThemeDB.fallback_font
 
 func _ready() -> void:
@@ -45,7 +46,7 @@ func buttons() -> Dictionary:
 
 ## Guarda dietro finche' si tiene premuto (tasto C sul computer). Riguarda solo la telecamera: non entra in KartInput e non viaggia in rete.
 func looking() -> bool:
-	return is_visible_in_tree() and ("look" in held.values() or Input.is_key_pressed(KEY_C))
+	return is_visible_in_tree() and ("look" in held.values() or Input.is_key_pressed(KEY_C) or Pad.held("look"))
 
 func _input(e: InputEvent) -> void:
 	if not is_visible_in_tree():
@@ -113,6 +114,16 @@ func sample(dt: float) -> KartInput:
 	inp.brake = "brake" in on or Input.is_key_pressed(KEY_DOWN)
 	inp.item = "item" in on or Input.is_key_pressed(KEY_X)
 	inp.gas = "gas" in on or Input.is_key_pressed(KEY_UP) or (Settings.v.auto_gas and not countdown and not inp.brake)
+	if Pad.active:
+		inp.drift = inp.drift or Pad.held("drift")
+		inp.item = inp.item or Pad.held("item")
+		inp.brake = inp.brake or Pad.held("brake")
+		inp.gas = (inp.gas or Pad.held("gas")) if not (Pad.held("brake") and not Pad.held("gas") and Settings.v.auto_gas) else false
+		var stick := Pad.stick()
+		if stick != 0.0:
+			inp.steer = stick
+		elif cross:
+			inp.steer = press
 	var keys := float(Input.is_key_pressed(KEY_RIGHT)) - float(Input.is_key_pressed(KEY_LEFT))
 	if keys != 0.0:
 		inp.steer = keys
@@ -135,6 +146,12 @@ func _arrows(dt: float) -> void:
 	var want := 0.0
 	if steer_touch >= 0 and Settings.v.steer_mode == 1:
 		want = -1.0 if finger.x < arrow(0).x else 1.0
+	var d := Pad.cross() if Pad.active and want == 0.0 else 0.0
+	if d != 0.0:
+		want = d
+		cross = true
+	elif press == 0.0 or want != 0.0:
+		cross = false
 	var sens: float = Settings.v.touch_sens
 	if want == 0.0 or want * press < 0.0:
 		press = move_toward(press, 0.0, 9.0 * dt)
@@ -144,8 +161,10 @@ func _arrows(dt: float) -> void:
 func _draw() -> void:
 	var on := held.values()
 	for id: String in buttons():
+		if Pad.active and id in ["gas", "brake", "look"]: # col gamepad restano solo quelli che dicono qualcosa
+			continue
 		var b: Array = buttons()[id]
-		var lit: bool = id in on or (id == "gas" and inp.gas) or (id == "look" and looking())
+		var lit: bool = id in on or (id == "gas" and inp.gas) or (id == "drift" and inp.drift) or (id == "item" and inp.item) or (id == "look" and looking())
 		var tone: Color = {"drift": Color("38a9ff"), "gas": Color("35c46a"), "brake": Color("ef4b55"), "item": Color("a15cff"), "look": Color("ffb020")}.get(id, Color("5b6480"))
 		draw_circle(b[0] + Vector2(0, 6), b[1], Color(0.05, 0.03, 0.1, 0.45))
 		draw_circle(b[0], b[1], Color(tone.lightened(0.25), 0.92) if lit else Color(tone, 0.55), true, -1.0, true)
@@ -179,6 +198,8 @@ func _draw() -> void:
 	if charge > 0.0:
 		var b: Array = buttons().drift
 		draw_arc(b[0], b[1] + 12, -PI / 2, -PI / 2 + TAU * charge, 48, KartView.LEVELS[level - 1] if level > 0 else Color.WHITE, 12, true)
+	if Pad.active:
+		return
 	if Settings.v.steer_mode == 1:
 		for d: float in [-1.0, 1.0]:
 			var p := arrow(d)

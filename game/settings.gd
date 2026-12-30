@@ -7,7 +7,7 @@ static var v := {
 	"uid": "", "nome": "",
 	"steer_mode": 1, "touch_sens": 1.0, "assist": true, "standings": true, "train_cubes": false, "auto_gas": true, "vol_fx": 0.8, "vol_music": 0.6, "quality": 1, "fps": 60,
 	"track": 4, "track_catalog": 2, "character": 8, "kart": 0, "cc": "100", "bot_level": 1, "laps": 0,
-	"mode": "gara", "arena": 0, "cup": 0, "picks": [], "team": 0, "ghost": true,
+	"mode": "gara", "arena": 0, "cup": 0, "picks": [], "team": 0, "ghost": true, "pad": {}, ## comandi del gamepad cambiati da chi gioca (game/pad.gd)
 }
 
 static func load_file() -> void:
