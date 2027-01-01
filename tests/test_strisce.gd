@@ -10,7 +10,7 @@ func check(ok: bool, what: String) -> void:
 ## Massimo scatto di un kart che percorre dritto il tratto della striscia, a lat metri dal centro.
 func ride(t: Dictionary, pad: Dictionary, lat: float) -> float:
 	var w := RaceWorld.new(t, 1)
-	w.add_kart(Catalog.characters[8], Catalog.karts[0], "150")
+	w.add_kart(Catalog.karts[0], "150")
 	w.items.on = false
 	w.items.boxes.clear()
 	w.tick = 240

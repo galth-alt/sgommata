@@ -16,11 +16,12 @@ var items: ItemSystem
 const MAX_LAPS := 9
 var race_laps := 0 ## giri scelti da chi gioca; 0 = quelli consigliati per la pista
 var endless := false ## allenamento: si gira finche' si vuole
-var rules: RefCounted ## ArenaRules o ClockRules; null = gara normale
+var alone := false ## qualifica: i kart si attraversano e non si danno la scia
+var rules: RefCounted ## ArenaRules, ClockRules o QualyRules; null = gara normale
 var only := {} ## se non e' vuoto, dai cubi escono solo questi oggetti: id -> peso
 var teams := PackedInt32Array() ## squadra di ogni kart; vuoto = ognuno per se'
-var touches: Array[Vector2i] = [] ## kart che si sono toccati in questo passo
 var marks: Array[PackedFloat32Array] = [] ## per ogni kart, a che ora ha chiuso ciascun giro (solo dove la gara viene calcolata, non dagli ospiti)
+var born := PackedFloat32Array() ## a che ora ogni kart e' entrato in questa mappa; 0 = era al via
 var pace := 1.0 ## quanto si va piu' forte della 200 cc: oggetti lanciati e colpo d'occhio dei bot si adeguano
 var _ahead := PackedVector3Array() ## ostacoli fra 0.4 s, calcolati una volta per passo per tutti i bot
 var _ahead_tick := -1
@@ -29,17 +30,34 @@ func _init(track_data: Dictionary, sd := 1) -> void:
 	track = TrackPath.new(track_data)
 	items = ItemSystem.new(self, sd)
 
-func add_kart(character: Dictionary, kart: Dictionary, cc: String) -> int:
+## field = quanti partono: in tanti le file si stringono, cosi' l'ultimo resta sul rettilineo del via (`griglia` in data/physics.json).
+func add_kart(kart: Dictionary, cc: String, field := 8) -> int:
 	pace = maxf(pace, float(Catalog.phys.cc[cc]) / float(Catalog.phys.cc["200"]))
 	var i := karts.size()
-	var k := KartSim.new(KartSpecs.make(character, kart, cc), track)
-	var back := 6.0 + i * 3.5
+	var k := KartSim.new(KartSpecs.make(kart, cc), track)
+	var grid: Dictionary = Catalog.phys.griglia
+	var back := float(grid.primo) + i * minf(float(grid.passo), (float(grid.fondo) - float(grid.primo)) / maxf(field - 1.0, 1.0))
 	k.place(-back, (-1 if i % 2 == 0 else 1) * track.main.half * 0.4)
 	k.progress = -back
 	karts.append(k)
 	order.append(i)
 	marks.append(PackedFloat32Array())
 	gas_since.append(-1.0)
+	born.append(0.0)
+	return i
+
+## Mappa in cui si entra gia' in corsa: niente conto alla rovescia, i kart arrivano uno alla volta con admit().
+func flying() -> void:
+	tick = int(round(COUNTDOWN / DT))
+	time = 0.0
+
+func admit(k: KartSim) -> int:
+	var i := karts.size()
+	karts.append(k)
+	order.append(i)
+	marks.append(PackedFloat32Array())
+	gas_since.append(-1.0)
+	born.append(time)
 	return i
 
 ## Scioglie il riferimento circolare mondo <-> oggetti.
@@ -56,7 +74,7 @@ static func laps_for(data: Dictionary, choice: int) -> int:
 func lap_times(i: int) -> PackedFloat32Array:
 	var out := PackedFloat32Array()
 	for n in marks[i].size():
-		out.append(marks[i][n] - (marks[i][n - 1] if n > 0 else 0.0))
+		out.append(marks[i][n] - (marks[i][n - 1] if n > 0 else born[i]))
 	return out
 
 func finished() -> bool:
@@ -74,14 +92,14 @@ func step(inputs: Array) -> void:
 			elif gas_since[i] < 0.0:
 				gas_since[i] = -time
 		return
-	touches.clear()
 	var free: bool = Catalog.phys.free_boosts
 	if free and tick == int(round(COUNTDOWN / DT)):
 		_launch()
 	for i in karts.size():
 		karts[i].step(inputs[i], DT)
-	_contacts()
-	_slipstream(inputs)
+	if not alone:
+		_contacts()
+		_slipstream(inputs)
 	_obstacles()
 	items.step(inputs, DT)
 	if not arena():
@@ -135,7 +153,6 @@ func _contacts() -> void:
 				continue
 			var nrm := near / l if l > 0.001 else a.loc.right
 			var share := b.specs.mass / (a.specs.mass + b.specs.mass)
-			touches.append(Vector2i(i, j))
 			if a.mighty() != b.mighty(): # Gazzosa o Discosfera: chi le ha non si sposta, l'altro va in testacoda (i compagni no)
 				var hurt := b if a.mighty() else a
 				if not mates(i, j):
@@ -286,7 +303,7 @@ func _laps(i: int) -> void:
 			k.events |= KartSim.Ev.FINISH
 
 func _rank() -> void:
-	if arena():
+	if rules and rules.has_method("rank"):
 		rules.rank(order)
 		return
 	order.sort_custom(func(a: int, b: int) -> bool:

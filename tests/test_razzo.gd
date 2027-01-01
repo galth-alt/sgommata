@@ -37,7 +37,7 @@ func _run(t: int, cc: String, start: int, gap: float) -> Dictionary:
 	var w := RaceWorld.new(Catalog.tracks[t], 3)
 	w.items.boxes.clear()
 	for i in 2:
-		w.add_kart(Catalog.characters[[8, 3][i]], Catalog.karts[[0, 5][i]], cc)
+		w.add_kart(Catalog.karts[[0, 5][i]], cc)
 	var bots := [BotDriver.new(), BotDriver.new()]
 	w.time = 0.0
 	w.tick = int(RaceWorld.COUNTDOWN / RaceWorld.DT)
@@ -64,6 +64,7 @@ func _run(t: int, cc: String, start: int, gap: float) -> Dictionary:
 			after += RaceWorld.DT
 		if g.events & KartSim.Ev.SPIN and k.rocket > 0.0 and absf(d) < 6.0:
 			out.touched = true
+		stuck = stuck or (g.events & KartSim.Ev.WALL != 0 and g.speed < g.specs.vmax * 0.5) # botta al muro: e' quasi fermo per colpa sua
 		if stuck:
 			break
 		out.closest = minf(out.closest, d)

@@ -6,6 +6,7 @@ const Updater := preload("res://boot/updater.gd")
 var layer := CanvasLayer.new()
 var net := Net.new()
 var race: Race
+var relay: Relay ## Eliminazione: tiene insieme le mappe; `race` e' quella in cui si sta
 var page: Control ## contenuto della schermata attuale
 var box: VBoxContainer
 var note := ""
@@ -37,11 +38,7 @@ func _ready() -> void:
 	net.race_started.connect(func(info: Dictionary) -> void:
 		clear()
 		end_race()
-		race = Race.new()
-		add_child(race)
-		race.begin(info, net.seat(net.profile.uid), net)
-		race.onward.connect(net.launch_next)
-		race.quit_race.connect(leave_race))
+		_run(info, net.seat(net.profile.uid), net))
 	menu()
 	Updater.passed("gioco") # il menu si apre: la versione scaricata funziona
 
@@ -94,9 +91,29 @@ func profile() -> Dictionary:
 	return {"uid": Settings.v.uid, "nome": Settings.v.nome, "character": Settings.v.character, "kart": Settings.v.kart, "team": Settings.v.team}
 
 func end_race() -> void:
+	if relay:
+		relay.queue_free()
+		relay = null
+		race = null
 	if race:
 		race.queue_free()
 		race = null
+
+## Mette in pista una gara gia' preparata da Modes.
+func _run(info: Dictionary, seat: int, link: Net = null) -> void:
+	if Modes.nonstop(info):
+		relay = Relay.new()
+		add_child(relay)
+		relay.moved.connect(func(r: Race) -> void:
+			race = r
+			_listen())
+		relay.begin(info, seat, link)
+		race = relay.legs[0]
+	else:
+		race = Race.new()
+		add_child(race)
+		race.begin(info, seat, link)
+	_listen()
 
 func leave_race() -> void:
 	var early := net.online and not net.info.is_empty()
@@ -165,7 +182,7 @@ func names_tracks() -> Array:
 
 func driver_picks(done: Callable, teams := false) -> void:
 	var row := pair()
-	pick(row, "Pilota", Catalog.characters.map(func(e: Dictionary) -> String: return "%s (%s)" % [e.nome, e.classe]), Settings.v.character, func(i: int) -> void:
+	pick(row, "Pilota", Catalog.characters.map(func(e: Dictionary) -> String: return e.nome), Settings.v.character, func(i: int) -> void:
 		Settings.put("character", i)
 		done.call(), 270, 120)
 	pick(row, "Kart", Catalog.karts.map(func(e: Dictionary) -> String: return e.nome), Settings.v.kart, func(i: int) -> void:
@@ -415,22 +432,26 @@ func go_on() -> void:
 	if more.is_empty():
 		menu()
 		return
-	race = Race.new()
-	add_child(race)
-	race.begin(more, Modes.seat(more, "io"))
-	_listen()
+	_run(more, Modes.seat(more, "io"))
 
 func go() -> void:
 	clear()
-	race = Race.new()
-	add_child(race)
 	if training:
+		race = Race.new()
+		add_child(race)
 		race.practice(Settings.v)
+		_listen()
 	else:
-		race.play(Settings.v)
-	_listen()
+		var info := Race.solo(Settings.v)
+		_run(info, Modes.seat(info, "io"))
 
 func _listen() -> void:
+	if race.quit_race.is_connected(leave_race):
+		return
+	if race.net:
+		race.onward.connect(net.launch_next)
+		race.quit_race.connect(leave_race)
+		return
 	race.onward.connect(go_on)
 	race.again.connect(func() -> void:
 		end_race()

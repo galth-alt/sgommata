@@ -1,4 +1,4 @@
-"""Scrive data/arene.json: le arene di Battaglia e Bomba.
+"""Scrive data/arene.json: le arene della Battaglia.
 Un'arena e' un anello di strada larghissimo attorno a un'isola centrale: cosi' bordi, cubi, disegno e rete sono gli stessi delle piste.
 Uso: python3 tools/make_arene.py"""
 import json, math, pathlib

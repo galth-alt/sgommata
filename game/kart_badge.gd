@@ -1,6 +1,6 @@
 class_name KartBadge
 extends Node3D
-## Cio' che la modalita' fa vedere sopra un kart: palloncini (Battaglia), bomba con la miccia (Bomba), segnaposto della squadra (Squadre).
+## Cio' che la modalita' fa vedere sopra un kart: palloncini (Battaglia), segnaposto della squadra (Squadre).
 
 const COLORS: Array[Color] = [Color("ff5d6c"), Color("ffd23f"), Color("4cc3ff")]
 static var _mesh := {}
@@ -8,8 +8,6 @@ static var _mesh := {}
 var sim: KartSim
 var view: KartView
 var balloons: Array[Node3D] = []
-var bomb: Node3D
-var spark: MeshInstance3D
 var _t := randf() * 5.0
 var _lives := 0
 
@@ -44,7 +42,7 @@ func _balloon(i: int) -> Node3D:
 	return m
 
 ## Torna vero quando un palloncino e' appena scoppiato.
-func tick(dt: float, fuse: float) -> bool:
+func tick(dt: float) -> bool:
 	_t += dt
 	var popped := false
 	if sim.lives != _lives:
@@ -58,22 +56,4 @@ func tick(dt: float, fuse: float) -> bool:
 		balloons[i].rotation = Vector3(-clampf(sim.speed * 0.012, 0.0, 0.4) + sin(_t * 2.3 + i) * 0.08, _t * 1.6 if balloons.size() == 1 else 0.0, sin(_t * 1.9 + i * 2.0) * 0.1)
 		if balloons.size() > 1:
 			balloons[i].visible = i < sim.lives
-	if sim.bomb and bomb == null:
-		bomb = Node3D.new()
-		bomb.add_child(_node("bomba", func(k: MeshKit) -> void:
-			k.blob(Vector3.ZERO, Vector3(1.15, 1.15, 1.15), Color("23242e"), 1.0, Basis.IDENTITY, 20, 14)
-			k.tube(Vector3(0, 0.5, 0), Vector3(0, 0.72, 0), 0.19, 0.17, Color("6c6f7d"), 12)
-			k.tube(Vector3(0, 0.7, 0), Vector3(0.16, 0.98, 0), 0.05, 0.04, Color("e8d9b0"), 8)
-			k.blob(Vector3(-0.28, 0.26, 0.34), Vector3(0.2, 0.2, 0.08), Color.WHITE, 1.0)))
-		spark = _node("miccia", func(k: MeshKit) -> void: k.blob(Vector3.ZERO, Vector3.ONE * 0.3, Color(2.4, 1.5, 0.4), 1.0), MeshKit.glow())
-		spark.position = Vector3(0.17, 1.02, 0)
-		bomb.add_child(spark)
-		add_child(bomb)
-	if bomb:
-		bomb.visible = sim.bomb
-		if sim.bomb: # verso la fine pulsa sempre piu' in fretta
-			var hurry := clampf(1.0 - fuse / 10.0, 0.0, 1.0)
-			bomb.position = Vector3(0, 2.75 + sin(_t * 3.0) * 0.08, 0)
-			bomb.scale = Vector3.ONE * (1.0 + 0.16 * hurry * (0.5 + 0.5 * sin(_t * lerpf(6.0, 26.0, hurry))))
-			spark.scale = Vector3.ONE * (0.8 + 0.5 * absf(sin(_t * 31.0)))
 	return popped

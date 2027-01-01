@@ -5,7 +5,7 @@ const STATS := ["velocita", "accelerazione", "maneggevolezza", "peso", "miniturb
 const STAT_BUDGET := 34
 
 static var tracks: Array = []
-static var arenas: Array = [] ## anelli larghissimi per Battaglia e Bomba: stessi campi di una pista
+static var arenas: Array = [] ## anelli larghissimi per la Battaglia: stessi campi di una pista
 static var characters: Array = []
 static var karts: Array = []
 static var items: Array = []
@@ -46,7 +46,7 @@ static func validate() -> PackedStringArray:
 			if seen.has(e.id):
 				err.append("id doppio: " + str(e.id))
 			seen[e.id] = true
-	for e: Dictionary in characters + karts:
+	for e: Dictionary in karts:
 		var sum := 0
 		for k: String in STATS:
 			var v := int(e.stats.get(k, 0))

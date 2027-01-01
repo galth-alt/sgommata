@@ -23,13 +23,18 @@ Questo repository è l'unica fonte: non si scambiano APK o zip. Chi modifica par
 | paesaggi | `data/landscapes.json`, modelli in `art/landscape_models.gd`, `art/harbor_models.gd`, `art/theme_models.gd` (anche ostacoli), `art/place_models.gd` (edifici dei luoghi e arredi accanto al muretto: `edge` in `data/landscapes.json`), `art/circuit_models.gd`; ostacoli in `art/obstacle_models.gd` |
 | piloti e kart | `tools/make_roster.py`, che scrive `data/characters.json` e `data/karts.json` |
 | oggetti: regole | `data/items.json` (numeri), `core/item_system.gd` (in testa: come aggiungerne uno), probabilità in `core/item_odds.gd`, collisioni in `core/item_hit.gd`, effetti su chi li subisce in `core/kart_sim.gd` |
+| cubi presi da chi e' ospite in rete | `ItemSystem._shared` (vale anche per lui il cubo che vedeva ancora; tetto `item_box_late` in `data/physics.json`), `Net.late_of`, `NetRacer._grab` (sparisce subito sul suo schermo); prova `tests/test_cubi_rete.gd` |
 | oggetti: aspetto | icone `game/item_icons.gd`, modelli `game/item_art.gd`, effetti sul kart `game/kart_powers.gd`, panna sullo schermo `game/splat_view.gd`; `tests/preview_items.gd` disegna `docs/oggetti.png` |
 | bordi, muretti, passaggi fra strada e scorciatoie | `core/track_path.gd` (`locate`, `walled`), disegno in `game/track_view.gd`. Per vedere le collisioni vere: F3 o `-- --hitbox` nelle build di sviluppo (`game/hitbox_view.gd`) |
 | arrivo, podio, risultati | `game/finish_banner.gd` (fascia dell'arrivo), `game/podium.gd` (podio 3D sulla pista), `game/results_view.gd` (classifica e riquadri) |
 | numero di giri della gara | consigliato: `laps` in `data/tracks.json`; scelta: `Settings.v.laps` e `net.setup.laps` (0 = consigliato), regola in `RaceWorld.laps_for` |
 | modalità di gioco (elenco, coppe, punti, chi passa il turno, tappe) | `core/modes.gd` prepara ogni partita (`plan`, `next`, `table`); scelta nel menu in `game/menu_flow.gd`, nella stanza in `game/main.gd` (`_room_picks`), risultati in `game/results_view.gd`. Prove `tests/test_modi.gd` (regole), `tests/test_menu_modi.gd` (schermate), `tests/net_modi.sh` (rete) |
-| arene, Battaglia e Bomba | arene: `tools/make_arene.py`, che scrive `data/arene.json` (sono piste ad anello larghissime); regole `core/arena_rules.gd`, bot `core/arena_bot.gd`, palloncini e bomba `game/kart_badge.gd` |
+| arene, Battaglia | arene: `tools/make_arene.py`, che scrive `data/arene.json` (sono piste ad anello larghissime); regole `core/arena_rules.gd`, bot `core/arena_bot.gd`, palloncini `game/kart_badge.gd` |
 | Contro il tempo | `core/clock_rules.gd` (secondi iniziali e regalati), archi in `game/gates.gd` |
+| Gran Premio | due tappe sulla stessa pista (`Modes.qualifying` = la prima); giri e regole della qualifica in `core/qualy_rules.gd` (`RaceWorld.alone`: niente urti ne' scie), tabella dei tempi in `game/results_view.gd` (`_grid`) |
+| Eliminazione senza pause, portale | `game/relay.gd`: una `Race` per mappa, tutte preparate prima del via; distanza di apertura, attese e disegno dello squarcio in testa al file. Passaggio di un kart: `Race.join`, `KartSim.cross`. In rete: `Net.route`. Classifica per chi e' fuori: `game/live_table.gd`. Prove `tests/test_portale.gd`, `tests/net_modi.sh` |
+| distanza fra i kart al via | `griglia` in `data/physics.json`; prova `tests/test_griglia.gd` |
+| aspetto dei piloti | `art/kart_model.gd`; `tests/test_piloti.gd` trova pezzi staccati, coperti o che sfarfallano |
 | regole a sorpresa | `core/twists.gd` |
 | fantasma, guardare la gara da eliminati | `game/ghost.gd`; `game/watch_bar.gd` e `Race._spectate` |
 | allenamento, tempi sul giro, record | `Race.practice`, `RaceWorld.marks`; salvataggio in `game/records.gd`, schermata in `game/records_view.gd`; prova `tests/test_allenamento.gd` (con una cartella come argomento salva le foto) |

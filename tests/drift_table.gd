@@ -3,7 +3,7 @@ extends SceneTree
 
 static func rate(steer: float, drift: bool) -> float:
 	var t := TrackPath.new(Catalog.tracks[0])
-	var k := KartSim.new(KartSpecs.make(Catalog.characters[8], Catalog.karts[0], "150"), t)
+	var k := KartSim.new(KartSpecs.make(Catalog.karts[0], "150"), t)
 	k.place(20.0, 0.0)
 	var i := KartInput.new()
 	i.gas = true

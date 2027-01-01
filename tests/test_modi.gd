@@ -1,5 +1,5 @@
 extends SceneTree
-## Regole delle modalita', senza schermo: preparazione delle partite, torneo, eliminazione, squadre, arene, bomba, contro il tempo, gare a sorpresa.
+## Regole delle modalita', senza schermo: preparazione delle partite, torneo, eliminazione, squadre, arene, contro il tempo, gare a sorpresa.
 
 var bad := 0
 const ME := {"uid": "io", "nome": "", "character": 8, "kart": 0}
@@ -17,7 +17,7 @@ func world(info: Dictionary) -> RaceWorld:
 	var w := RaceWorld.new(Modes.course(info), info.seed)
 	w.race_laps = info.laps
 	for g: Dictionary in info.grid:
-		w.add_kart(Catalog.characters[g.character], Catalog.karts[g.kart], info.cc)
+		w.add_kart(Catalog.karts[g.kart], info.cc, info.grid.size())
 	Modes.rule(w, info)
 	return w
 
@@ -101,6 +101,9 @@ func _init() -> void:
 		info = more
 	check(sizes == [20, 15, 10, 5] and maps.size() == 4 and maps.has(4), "20, 15, 10, 5: a ogni taglio una mappa nuova")
 
+	print("== gran premio")
+	grand_prix()
+
 	print("== squadre")
 	info = Modes.plan(opt("squadre"), [ME.merged({"team": 1}), {"uid": "b", "nome": "B", "character": 1, "kart": 1, "team": 1}], 4)
 	var reds: int = info.grid.filter(func(g: Dictionary) -> bool: return g.team == 0).size()
@@ -113,7 +116,6 @@ func _init() -> void:
 	print("== arene")
 	for a in Catalog.arenas.size():
 		arena("battaglia", a)
-		arena("bomba", a)
 
 	print("== contro il tempo")
 	for t in [0, 5, 11]:
@@ -144,6 +146,43 @@ func _init() -> void:
 		w.free_refs()
 	print("PROVE FALLITE: %d" % bad)
 	quit(bad)
+
+## Qualifica: kart sovrapposti che non si toccano, classifica per giro migliore, griglia della gara nello stesso ordine.
+func grand_prix() -> void:
+	var info := Modes.plan(opt("granpremio", {"track": 0, "laps": 2}), [ME], 8)
+	var w := world(info)
+	check(Modes.qualifying(info) and w.alone and w.laps() == QualyRules.LAPS and not w.items.on, "prima fase: %d giri, senza cubi" % w.laps())
+	check(w.karts.all(func(k: KartSim) -> bool: return k.pos.is_equal_approx(w.karts[0].pos)), "tutti dallo stesso punto")
+	# quello che un kart fa in mezzo agli altri deve essere identico a quello che fa da solo
+	var single := info.duplicate(true)
+	single.grid = [info.grid[3]]
+	var s := world(single)
+	var a := BotDriver.new()
+	var b := BotDriver.new()
+	var rest := BotDriver.new()
+	var off := 0.0
+	while w.time < 60.0:
+		var ins := []
+		for i in w.karts.size():
+			ins.append(a.think(w.karts[3], w) if i == 3 else rest.think(w.karts[i], w))
+		w.step(ins)
+		s.step([b.think(s.karts[0], s)])
+		off = maxf(off, w.karts[3].pos.distance_to(s.karts[0].pos))
+	check(off < 0.001, "in mezzo agli altri come da solo: scarto %.4f m in un minuto" % off)
+	w.free_refs(); s.free_refs()
+	w = world(info)
+	drive(w, info, 600.0, w.finished)
+	var best: Array = w.order.map(func(i: int) -> float: return w.rules.best[i])
+	var real := range(8).all(func(i: int) -> bool: return is_equal_approx(w.rules.best[i], Array(w.lap_times(i)).min()) and w.lap_times(i).size() == QualyRules.LAPS)
+	check(w.finished() and real and range(7).all(func(p: int) -> bool: return best[p] <= best[p + 1]), "in ordine di giro migliore: pole %.2f, ultimo %.2f" % [best[0], best[-1]])
+	var photo := Snap.read(Snap.write(w, 0, 0, 0), 8, 0)
+	check(not photo.is_empty() and range(8).all(func(i: int) -> bool: return is_equal_approx(photo.best[i], w.rules.best[i])), "i tempi arrivano anche agli altri telefoni")
+	var race := Modes.next(info, w.order)
+	check(range(8).all(func(p: int) -> bool: return race.grid[p].n == info.grid[w.order[p]].n) and race.track == info.track, "in gara si parte nell'ordine delle qualifiche, sulla stessa pista")
+	w.free_refs()
+	w = world(race)
+	check(not w.alone and w.items.on and w.laps() == 2 and w.karts[0].progress > w.karts[1].progress and Modes.last_leg(race), "seconda fase: gara normale con i giri scelti, la pole davanti")
+	w.free_refs()
 
 ## Un copertone lanciato contro un compagno lo attraversa, contro un avversario no.
 func friendly() -> void:
@@ -192,10 +231,7 @@ func arena(mode: String, a: int) -> void:
 	for h in w.rules.hits:
 		popped += h
 	check(w.rules.over and far[0] < 0.1, "%-9s %-16s finita in %.0f s, rimasti %d, colpi a segno %d, urti ai muri %d" % [mode, Catalog.arenas[a].id, bots_time, last, popped, walls[0]])
-	if mode == "bomba":
-		check(last == 1 and w.rules.gone.size() == 7, "ne resta uno solo")
-	else:
-		check(popped >= 6, "i bot si colpiscono davvero")
+	check(popped >= 6, "i bot si colpiscono davvero")
 	check(w.order[-1] == w.rules.gone[0] if not w.rules.gone.is_empty() else true, "il primo eliminato e' ultimo")
 	w.free_refs()
 

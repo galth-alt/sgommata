@@ -4,6 +4,8 @@ extends Control
 
 signal change
 signal leave
+signal standings
+var board: Button ## classifica: solo dove la gara continua per un pezzo (Eliminazione)
 var who := Label.new()
 var out: Button
 
@@ -20,6 +22,11 @@ func _ready() -> void:
 	out.name = "GuardaEsci"
 	out.custom_minimum_size.x = 230
 	h.add_child(out)
+	board = MenuStyle.button("CLASSIFICA", standings.emit, false, 64)
+	board.name = "GuardaClassifica"
+	board.custom_minimum_size.x = 230
+	board.hide()
+	h.add_child(board)
 	who.size_flags_horizontal = SIZE_EXPAND_FILL
 	who.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	who.vertical_alignment = VERTICAL_ALIGNMENT_CENTER

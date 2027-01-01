@@ -142,9 +142,10 @@ func _footer() -> void:
 	foot.add_child(back)
 	var summary := MenuStyle.label("", 20, MenuStyle.MUTED)
 	if step == 0: summary.text = "PC: frecce · Spazio drift · X oggetto · Esc pausa" if web_mode else "Scegli la tua modalità e le preferenze di guida."
-	elif step == 1: summary.text = "Seleziona un pilota per esaminarlo in 3D."
-	elif step == 2: summary.text = "Le prestazioni in gara combinano pilota e kart."
+	elif step == 1: summary.text = "Scegli chi ti piace di più: cambia solo l'aspetto."
+	elif step == 2: summary.text = "Le prestazioni in gara dipendono solo dal kart."
 	elif Settings.v.mode == "eliminazione": summary.text = "È la prima mappa: a ogni taglio se ne aggiunge una a sorpresa."
+	elif Settings.v.mode == "granpremio": summary.text = "Prima %d giri di qualifica, poi la gara con i giri scelti qui." % QualyRules.LAPS
 	elif Settings.v.mode == "torneo": summary.text = "LE MIE: tocca quattro piste nell'ordine che vuoi. Se ne mancano, le scelgo io."
 	elif Settings.v.mode == "sorpresa": summary.text = "La regola la scopri al semaforo."
 	elif _in_arena(): summary.text = "Tutta l'arena è pista: gira dove vuoi, anche contromano."
@@ -155,7 +156,8 @@ func _footer() -> void:
 	var cap: String = ["SCEGLI PILOTA  ›", "SCEGLI KART  ›", "SCEGLI CIRCUITO  ›", "ENTRA NELLA GARA  ›"][step]
 	if step == 3 and local_multi: cap = "VAI ALLA STANZA  ›"
 	elif step == 3 and practice: cap = "INIZIA A GIRARE  ›"
-	elif step == 3 and Settings.v.mode in ["battaglia", "bomba"]: cap = "ENTRA NELL'ARENA  ›"
+	elif step == 3 and _in_arena(): cap = "ENTRA NELL'ARENA  ›"
+	elif step == 3 and Settings.v.mode == "granpremio": cap = "VAI ALLA QUALIFICA  ›"
 	elif step == 3 and Settings.v.mode == "torneo": cap = "INIZIA IL TORNEO  ›"
 	forward = MenuStyle.button(cap, advance, true, 56)
 	forward.name = "Next"
@@ -403,9 +405,10 @@ func _roster() -> void:
 		b.add_theme_font_size_override("font_size", 21)
 		roster.add_child(b); choice_buttons.append(b)
 	var gap := Control.new(); gap.custom_minimum_size.y = 3; gap.mouse_filter = MOUSE_FILTER_IGNORE; right.add_child(gap)
-	right.add_child(MenuStyle.label("STATISTICHE DEL PILOTA" if step == 1 else "PRESTAZIONI COMBINATE", 22, MenuStyle.WHITE, false, true))
 	stat_row = HBoxContainer.new()
 	stat_row.add_theme_constant_override("separation", 8)
+	if step == 2: # i piloti sono solo aspetto: niente numeri
+		right.add_child(MenuStyle.label("PRESTAZIONI DEL KART", 22, MenuStyle.WHITE, false, true))
 	right.add_child(stat_row)
 	_update_roster()
 
@@ -430,26 +433,22 @@ func _update_roster() -> void:
 		style.border_color = Color(list[j].colori[0]).lightened(0.12)
 		button.add_theme_stylebox_override("normal", style)
 	detail_name.text = str(e.nome).to_upper()
-	detail_sub.text = ("%s  ·  %d / %d" % [str(e.classe if step == 1 else e.categoria).capitalize(), i + 1, list.size()])
+	detail_sub.text = ("%s  ·  %d / %d" % ["Pilota" if step == 1 else str(e.categoria).capitalize(), i + 1, list.size()])
 	detail_hint.text = str(e.tratto).capitalize() if step == 1 else ("Pilota: " + str(Catalog.characters[Settings.v.character].nome) + "  •  " + str(e.forma).capitalize())
 	showroom.show_model(step)
 	for n in stat_row.get_children():
 		stat_row.remove_child(n); n.queue_free()
-	for j in KEYS.size():
+	for j in KEYS.size() if step == 2 else 0:
 		var v := VBoxContainer.new()
 		v.size_flags_horizontal = SIZE_EXPAND_FILL
 		v.add_theme_constant_override("separation", 3)
 		stat_row.add_child(v)
 		v.add_child(MenuStyle.label(LABELS[j], 18, MenuStyle.MUTED, false, true))
-		var raw := float(e.stats[KEYS[j]])
-		var person := float(Catalog.characters[Settings.v.character].stats[KEYS[j]])
-		var value := raw if step == 1 else (raw + person) * 0.5
-		var textval: String = ("%d" % int(value)) if is_equal_approx(value, round(value)) else ("%.1f" % value)
-		v.add_child(MenuStyle.label(textval + "/10", 28, MenuStyle.WHITE, true))
+		var value := int(e.stats[KEYS[j]])
+		v.add_child(MenuStyle.label("%d/10" % value, 28, MenuStyle.WHITE, true))
 		var bar := ProgressBar.new()
 		bar.max_value = 10; bar.value = value; bar.show_percentage = false; bar.custom_minimum_size.y = 7
 		v.add_child(bar)
-		if step == 2: v.add_child(MenuStyle.label("Kart %d · P %d" % [int(raw), int(person)], 15, MenuStyle.MUTED))
 
 func _courses() -> void:
 	var left := MenuStyle.panel(body, MenuStyle.PANEL, 14)
@@ -641,7 +640,7 @@ func _update_course() -> void:
 	_show_laps()
 	if _in_arena():
 		map_surface.text = "Fino a 8 kart"
-		map_diff.text = "Durata massima 3 minuti" if Settings.v.mode == "battaglia" else "Una bomba dopo l'altra"
+		map_diff.text = "Durata massima 3 minuti"
 		map_record.text = ""
 	else:
 		map_surface.text = "Dislivello %.0f m  ·  %s" % [hi - lo, str(e.surface).capitalize()]

@@ -56,6 +56,9 @@ func _title() -> void:
 			color = Podium.METAL[place - 1] if place in [1, 2, 3] else MenuStyle.WHITE
 			big = "LA COPPA È TUA!" if place == 1 else "%d° NEL TORNEO" % place
 			more = "classifica finale"
+	elif Modes.qualifying(race.info):
+		big = "POLE POSITION!" if place == 1 else ("PARTI %d°" % place if race.best_lap(race.own) > 0.0 else "SENZA TEMPO")
+		more = "qualifica"
 	elif race.mode == "eliminazione":
 		more = "finale" if int(s.salvi) == 0 else "passano in %d" % int(s.salvi)
 		if place == 0:
@@ -71,7 +74,7 @@ func _title() -> void:
 		more = "la tua squadra" if race.own >= 0 and int(race.grid_info[race.own].team) == won else "%d° posto" % place
 	elif race.mode == "sorpresa":
 		more = str(Twists.LIST[race.info.twist].nome).to_lower()
-	if not done and place > 0 and race.mode in ["gara", "sorpresa"]:
+	if not done and place > 0 and (race.mode in ["gara", "sorpresa"] or race.mode == "granpremio" and not w.alone):
 		big = "NON ARRIVATO"
 		color = MenuStyle.WHITE
 	var v := VBoxContainer.new()
@@ -111,6 +114,11 @@ func _cards() -> void:
 			_card(h, "PALLONCINI SCOPPIATI", str(race.world.rules.hits[race.own]), "")
 		return
 	var best := race.best_lap(race.own)
+	if race.world.alone:
+		_card(h, "MIGLIOR GIRO", Race.clock(best) if best > 0.0 else "—", "")
+		var pole := race.best_lap(race.world.order[0])
+		_card(h, "POLE", Race.clock(pole) if pole > 0.0 else "—", "")
+		return
 	if race.training:
 		_card(h, "GIRI", str(race.laps_done().size()), "")
 	else:
@@ -154,9 +162,9 @@ func _table() -> void:
 	p.add_child(v)
 	var head := HBoxContainer.new()
 	v.add_child(head)
-	head.add_child(MenuStyle.label("I TUOI GIRI" if race.training or race.mode == "tempo" else ("CLASSIFICA GENERALE" if race.mode == "torneo" else "CLASSIFICA"), 30, MenuStyle.MINT, true))
+	head.add_child(MenuStyle.label("I TUOI GIRI" if race.training or race.mode == "tempo" else ("CLASSIFICA GENERALE" if race.mode == "torneo" else ("GRIGLIA DI PARTENZA" if race.world.alone else "CLASSIFICA")), 30, MenuStyle.MINT, true))
 	MenuStyle.spacer(head)
-	if race.local and race.mode in ["gara", "sorpresa"] and not race.training:
+	if race.local and race.mode in ["gara", "sorpresa", "granpremio"] and not race.training and not race.world.alone:
 		var note := MenuStyle.label("miglior giro        tempo", 17, MenuStyle.MUTED)
 		note.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
 		head.add_child(note)
@@ -179,14 +187,18 @@ func _table() -> void:
 		_teams(rows)
 	elif race.world.arena():
 		_arena(rows)
+	elif race.world.alone:
+		_grid(rows)
 	else:
 		_standings(rows)
 	for i in rows.get_child_count(): # le righe compaiono una dopo l'altra
 		var c: Control = rows.get_child(i)
 		c.modulate.a = 0.0
 		create_tween().tween_property(c, "modulate:a", 1.0, 0.25).set_delay(0.15 + mini(i, 10) * 0.07)
-	var more := race.info.has("serie") and not Modes.last_leg(race.info)
-	if more:
+	var more := race.info.has("serie") and not Modes.last_leg(race.info) and race.relay == null # senza pause non c'e' una gara da avviare
+	if more and race.world.alone:
+		v.add_child(MenuStyle.label("Ora la gara: si parte in quest'ordine.", 22, MenuStyle.ACCENT, false, true))
+	elif more:
 		v.add_child(MenuStyle.label("Prossima pista:  %s" % Catalog.tracks[race.info.serie.piste[int(race.info.serie.tappa) + 1]].nome, 22, MenuStyle.ACCENT, false, true))
 	var foot := HBoxContainer.new()
 	foot.add_theme_constant_override("separation", 10)
@@ -194,7 +206,7 @@ func _table() -> void:
 	if race.net:
 		if more and race.net.hosting:
 			_button(foot, "STANZA", leave.emit)
-			_button(foot, "PROSSIMA GARA", onward.emit, true)
+			_button(foot, "VIA ALLA GARA" if race.world.alone else "PROSSIMA GARA", onward.emit, true)
 		else:
 			_button(foot, "TORNA ALLA STANZA", leave.emit, not more)
 			if more:
@@ -205,7 +217,7 @@ func _table() -> void:
 		_button(foot, "MENU", leave.emit)
 		if out:
 			_button(foot, "RICOMINCIA", again.emit, true)
-		_button(foot, "GUARDA IL RESTO" if out else "PROSSIMA GARA", onward.emit, not out)
+		_button(foot, "GUARDA IL RESTO" if out else ("VIA ALLA GARA" if race.world.alone else "PROSSIMA GARA"), onward.emit, not out)
 		return
 	_button(foot, "MENU", leave.emit)
 	if race.training or race.mode == "gara":
@@ -242,6 +254,14 @@ func _standings(rows: VBoxContainer) -> void:
 		var lap := race.best_lap(i)
 		rows.add_child(line(p + 1, who, Catalog.karts[g.kart].nome, Color(Catalog.characters[g.character].colori[0]), Race.clock(lap) if lap > 0.0 else "", time, i == race.mine, 57))
 
+## Qualifica: il giro migliore di ognuno e il distacco dalla pole.
+func _grid(rows: VBoxContainer) -> void:
+	var pole := race.best_lap(race.world.order[0])
+	for p in race.world.order.size():
+		var i := race.world.order[p]
+		var t := race.best_lap(i)
+		_row(rows, p + 1, race.grid_info[i], "+%.2f" % (t - pole) if t > 0.0 and p > 0 else "", Race.clock(t) if t > 0.0 else "—")
+
 func _laps(rows: VBoxContainer) -> void:
 	var l := race.laps_done()
 	var best := race.best_lap()
@@ -252,10 +272,12 @@ func _laps(rows: VBoxContainer) -> void:
 		rows.add_child(line(i + 1, "Giro %d" % (i + 1), "il migliore" if is_best else "", Color.TRANSPARENT, "" if is_best else "+%.2f" % (l[i] - best), Race.clock(l[i]), is_best, 50, false))
 
 func _who(g: Dictionary) -> String:
-	var own: bool = race.own >= 0 and g.uid != "" and g.uid == race.grid_info[race.own].uid
+	var own := _is_own(g)
 	return "TU" if own and race.local else str(g.nome) + ("  (tu)" if own else "")
 
 func _is_own(g: Dictionary) -> bool:
+	if race.relay:
+		return g.uid == race.relay.uid
 	return race.own >= 0 and g.uid != "" and g.uid == race.grid_info[race.own].uid
 
 func _row(rows: VBoxContainer, place: int, g: Dictionary, small: String, value: String, color := Color.TRANSPARENT, height := 57) -> void:
@@ -275,6 +297,11 @@ func _knockout(rows: VBoxContainer) -> void:
 			rows.add_child(MenuStyle.label("ELIMINATI", 22, Color("ff6a5c"), true))
 		var k := w.karts[w.order[p]]
 		_row(rows, p + 1, race.grid_info[w.order[p]], "", "FUORI" if safe > 0 and p >= safe else (Race.clock(k.finish_time) if k.finish_time >= 0.0 else "—"), Color.TRANSPARENT, 48)
+	var out: Array = race.info.serie.fuori
+	if not out.is_empty():
+		rows.add_child(MenuStyle.label("ELIMINATI", 22, Color("ff6a5c"), true))
+	for i in out.size():
+		_row(rows, race.expected() + i + 1, out[i], "", "", Color.TRANSPARENT, 48)
 
 func _teams(rows: VBoxContainer) -> void:
 	var s := Modes.team_score(race.info, race.world.order)
@@ -298,7 +325,7 @@ func _arena(rows: VBoxContainer) -> void:
 	for p in race.world.order.size():
 		var i := race.world.order[p]
 		var k := race.world.karts[i]
-		var state := "FUORI" if k.out else ("SALVO" if race.mode == "bomba" else ("%d palloncini" % k.lives if k.lives != 1 else "1 palloncino"))
+		var state := "FUORI" if k.out else ("%d palloncini" % k.lives if k.lives != 1 else "1 palloncino")
 		_row(rows, p + 1, race.grid_info[i], "", state)
 
 ## Una riga di classifica. La usa anche RecordsView.

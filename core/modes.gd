@@ -6,11 +6,11 @@ class_name Modes
 
 const LIST: Array[Dictionary] = [
 	{"id": "gara", "nome": "GARA", "sotto": "Una pista, 8 kart", "nota": "La gara classica: vince chi taglia per primo il traguardo.", "solo": true, "amici": true},
+	{"id": "granpremio", "nome": "GRAN PREMIO", "sotto": "Qualifica, poi la gara", "nota": "Prima la qualifica: giri a tempo senza urti, ognuno per conto suo. Poi la gara, con la griglia decisa dai tempi.", "solo": true, "amici": true},
 	{"id": "torneo", "nome": "TORNEO", "sotto": "4 gare, una coppa", "nota": "Quattro piste di fila: ogni arrivo dà punti e chi ne ha di più alza la coppa.", "solo": true, "amici": true},
-	{"id": "eliminazione", "nome": "ELIMINAZIONE", "sotto": "Da 20 a 1", "nota": "Si parte in 20. A ogni gara escono gli ultimi 5 e si cambia mappa, fino alla finale a 5.", "solo": true, "amici": true},
+	{"id": "eliminazione", "nome": "ELIMINAZIONE", "sotto": "Da 20 a 1", "nota": "Si parte in 20. A ogni mappa gli ultimi 5 sono fuori: gli altri attraversano il portale e la gara continua.", "solo": true, "amici": true},
 	{"id": "squadre", "nome": "SQUADRE", "sotto": "4 contro 4", "nota": "Rossi contro Blu: contano i punti di tutti e gli oggetti non colpiscono i compagni.", "solo": true, "amici": true},
 	{"id": "battaglia", "nome": "BATTAGLIA", "sotto": "3 palloncini, un'arena", "nota": "Colpisci gli altri con gli oggetti: chi perde 3 palloncini è fuori. Vince l'ultimo rimasto.", "solo": true, "amici": true},
-	{"id": "bomba", "nome": "BOMBA", "sotto": "Prima che scoppi", "nota": "Chi ha la bomba la passa toccando un altro kart. Quando scoppia, chi ce l'ha è fuori.", "solo": true, "amici": true},
 	{"id": "sorpresa", "nome": "A SORPRESA", "sotto": "Ogni gara una regola", "nota": "Pista al contrario, solo Gazzosa, tutti a 1000 cc... lo scopri al via.", "solo": true, "amici": true},
 	{"id": "tempo", "nome": "CONTRO IL TEMPO", "sotto": "Quanto resisti?", "nota": "Il tempo scorre: ogni traguardo intermedio ne regala un po', sempre meno. Vai più lontano che puoi.", "solo": true, "amici": false},
 	{"id": "allenamento", "nome": "ALLENAMENTO", "sotto": "Da solo, col fantasma", "nota": "Nessun rivale e giri liberi: conta solo il cronometro.", "solo": true, "amici": false},
@@ -35,11 +35,15 @@ static func by_id(id: String) -> Dictionary:
 	return LIST[0]
 
 static func in_arena(id: String) -> bool:
-	return id in ["battaglia", "bomba"]
+	return id == "battaglia"
 
 ## Piu' tappe, una dopo l'altra.
 static func staged(id: String) -> bool:
-	return id in ["torneo", "eliminazione"]
+	return id in ["granpremio", "torneo", "eliminazione"]
+
+## La prima fase del Gran Premio: giri a tempo, senza contatti.
+static func qualifying(info: Dictionary) -> bool:
+	return info.get("mode", "") == "granpremio" and int(info.serie.tappa) == 0
 
 static func field(id: String) -> int:
 	return CROWD if id == "eliminazione" else FIELD
@@ -113,6 +117,8 @@ static func plan(opt: Dictionary, people: Array, sd: int) -> Dictionary:
 	match id:
 		"squadre":
 			_teams(info, people)
+		"granpremio": # due tappe sulla stessa pista
+			info.serie = {"tappa": 0, "piste": [info.track, info.track], "punti": {}, "salvi": 0, "fuori": [], "turni": []}
 		"torneo":
 			info.serie = {"tappa": 0, "piste": route(id, opt, LEGS, rng), "punti": {}, "salvi": 0, "fuori": [], "turni": []}
 			info.track = info.serie.piste[0]
@@ -194,6 +200,20 @@ static func next(info: Dictionary, order: Array) -> Dictionary:
 		out.watch = s.fuori.map(func(g: Dictionary) -> String: return str(g.uid)).filter(func(u: String) -> bool: return u != "")
 	return out
 
+## Eliminazione: le mappe si susseguono senza fermarsi (game/relay.gd).
+static func nonstop(info: Dictionary) -> bool:
+	return info.get("mode", "") == "eliminazione" and info.serie.piste.size() > 1
+
+## La mappa k di una partita senza pause, preparata prima di sapere chi ci arrivera': la griglia si riempie man mano.
+static func leg(info: Dictionary, k: int) -> Dictionary:
+	var out := info.duplicate(true)
+	out.serie.tappa = k
+	out.serie.salvi = out.serie.turni[k] if k < out.serie.turni.size() else 0
+	out.track = out.serie.piste[k]
+	out.seed = int(info.seed) + k * 7919
+	out.grid = []
+	return out
+
 ## Il posto di chi ha questo uid in griglia, -1 se non corre.
 static func seat(info: Dictionary, uid: String) -> int:
 	for i in info.get("grid", []).size():
@@ -216,6 +236,8 @@ static func rule(world: RaceWorld, info: Dictionary) -> void:
 			world.teams.append(int(g.team))
 	elif id == "tempo":
 		world.rules = ClockRules.new(world)
+	elif qualifying(info):
+		world.rules = QualyRules.new(world)
 	elif in_arena(id):
-		world.rules = ArenaRules.new(world, id, int(info.seed))
+		world.rules = ArenaRules.new(world)
 	Twists.apply(world, str(info.get("twist", "")))

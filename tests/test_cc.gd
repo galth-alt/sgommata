@@ -12,11 +12,11 @@ func _init() -> void:
 	print("== cilindrate")
 	var last := 0.0
 	for cc: String in Catalog.phys.cc:
-		var s := KartSpecs.make(Catalog.characters[8], Catalog.karts[0], cc)
+		var s := KartSpecs.make(Catalog.karts[0], cc)
 		check(s.vmax > last, "%s cc: %.0f km/h" % [cc, s.vmax * 3.6])
 		last = s.vmax
 		var w := RaceWorld.new(Catalog.tracks[0])
-		w.add_kart(Catalog.characters[8], Catalog.karts[0], cc)
+		w.add_kart(Catalog.karts[0], cc)
 		for it: Dictionary in Catalog.items:
 			if it.has("velocita") and float(it.velocita) * w.pace < s.vmax * 1.2:
 				check(false, "%s cc: %s piu' lento dei kart" % [cc, it.nome])
@@ -42,7 +42,7 @@ func lap(track: int, cc: String, level: int) -> Dictionary:
 	var w := RaceWorld.new(data, 3)
 	var b: Array[BotDriver] = []
 	for i in 8:
-		w.add_kart(Catalog.characters[(8 + i * 5) % 20], Catalog.karts[i * 3 % 20], cc)
+		w.add_kart(Catalog.karts[i * 3 % 20], cc)
 		var d := BotDriver.new()
 		d.set_level(level, i, 8)
 		d.lane = [-2.5, 2.5, 0.0, -3.5, 3.5, 1.0, -1.0, 0.0][i]

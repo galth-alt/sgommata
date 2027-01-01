@@ -8,7 +8,7 @@ func check(ok: bool, what: String) -> void:
 	print(("  ok   " if ok else "  FALLITA  ") + what)
 
 func add(w: RaceWorld, cc := "150") -> KartSim:
-	w.add_kart(Catalog.characters[8], Catalog.karts[0], cc)
+	w.add_kart(Catalog.karts[0], cc)
 	return w.karts[-1]
 
 func _init() -> void:

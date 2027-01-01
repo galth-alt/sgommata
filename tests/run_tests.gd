@@ -32,10 +32,10 @@ func _init() -> void:
 	print("\nPROVE FALLITE: %d" % fails)
 	quit(fails)
 
-func world(track := 0, n := 1, cc := "150", ch := 8, ka := 0) -> RaceWorld:
+func world(track := 0, n := 1, cc := "150", ka := 0) -> RaceWorld:
 	var w := RaceWorld.new(Catalog.tracks[track])
 	for i in n:
-		w.add_kart(Catalog.characters[(ch + i * 5) % 20], Catalog.karts[(ka + i * 3) % 20], cc)
+		w.add_kart(Catalog.karts[(ka + i * 3) % 20], cc)
 	return w
 
 func bots(w: RaceWorld, skill := 1.0, cut := false) -> Array:
@@ -378,18 +378,18 @@ func test_determinism() -> void:
 
 func test_balance() -> void:
 	print("== equilibrio (somma di 3 piste, 1 giro, bot identico)")
-	for g: Array in [["piloti", 20], ["kart", 20]]:
+	for g: Array in [["kart", 20]]:
 		var rows := []
 		for n in 20:
 			var tot := 0.0
 			for t in [0, 2, 4]:
-				var w := world(t, 1, "150", n if g[0] == "piloti" else 8, 0 if g[0] == "piloti" else n)
+				var w := world(t, 1, "150", n)
 				w.track.data = w.track.data.duplicate()
 				w.track.data.obstacles = []
 				w.track.data.laps = 1
 				run(w, bots(w), 150.0)
 				tot += w.karts[0].finish_time if w.karts[0].finish_time > 0.0 else 999.0
-			rows.append([tot, (Catalog.characters if g[0] == "piloti" else Catalog.karts)[n].id])
+			rows.append([tot, Catalog.karts[n].id])
 		rows.sort()
 		var spread := (float(rows[-1][0]) / float(rows[0][0]) - 1.0) * 100.0
 		check(spread < 6.0, "%s: distacco %.1f%%  migliore %s %.1f  peggiore %s %.1f" % [g[0], spread, rows[0][1], rows[0][0], rows[-1][1], rows[-1][0]])

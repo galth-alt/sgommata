@@ -15,7 +15,8 @@ const DROP := 14.0 ## m/s con cui un oggetto lanciato in salto torna a terra
 var world: RaceWorld
 var rng := RandomNumberGenerator.new()
 var on := true
-var boxes: Array = [] ## {pos, wait}
+var boxes: Array = [] ## {pos, wait, by}: by = chi l'ha preso per ultimo
+var late := {} ## kart -> quanti secondi fa e' la pista che vede il suo giocatore (ospiti in rete)
 var things: Array = [] ## corpi in pista: {id, kind, pos, owner, arm, ttl, fase, target...}
 var last := {} ## kart -> ultimo oggetto pescato
 var ready_at := {} ## oggetto -> ora da cui si puo' di nuovo pescare
@@ -27,7 +28,7 @@ func _init(w: RaceWorld, sd: int) -> void:
 	rng.seed = sd
 	for at: float in w.track.data.item_rows:
 		for l: float in [-0.66, -0.22, 0.22, 0.66]:
-			boxes.append({"pos": w.track.point(at * w.track.length, l * w.track.main.half), "wait": 0.0, "s": at * w.track.length, "lat": l * w.track.main.half})
+			boxes.append({"pos": w.track.point(at * w.track.length, l * w.track.main.half), "wait": 0.0, "by": -1, "s": at * w.track.length, "lat": l * w.track.main.half})
 
 func step(inputs: Array, dt: float) -> void:
 	if not on:
@@ -55,6 +56,7 @@ func _boxes(dt: float) -> void:
 	for b: Dictionary in boxes:
 		b.wait = maxf(b.wait - dt, 0.0)
 		if b.wait > 1e-06:
+			_shared(b)
 			continue
 		b.wait = 0.0
 		var at: Vector3 = b.pos
@@ -63,10 +65,25 @@ func _boxes(dt: float) -> void:
 			if absf(k.pos.x - at.x) > 4.0 or absf(k.pos.z - at.z) > 4.0 or k.lost() or not ItemHit.kart(k, _was[i], at, at, BOX_R, BOX_TALL):
 				continue
 			b.wait = float(Catalog.phys.item_box_respawn)
-			if k.item < 0 and k.finish_time < 0.0:
-				give(i, roll(i))
-				k.roulette = ROULETTE
+			b.by = i
+			_draw(i)
 			break
+
+func _draw(i: int) -> void:
+	var k := world.karts[i]
+	if k.item < 0 and k.finish_time < 0.0:
+		give(i, roll(i))
+		k.roulette = ROULETTE
+
+## Cubo appena preso da un altro: chi gioca da ospite sul suo schermo lo vede ancora, quindi se ci passa sopra vale anche per lui.
+func _shared(b: Dictionary) -> void:
+	var gone := float(Catalog.phys.item_box_respawn) - float(b.wait)
+	var at: Vector3 = b.pos
+	for i: int in late:
+		if i != b.by and i < world.karts.size() and gone <= minf(late[i], float(Catalog.phys.item_box_late)):
+			var k := world.karts[i]
+			if k.item < 0 and not k.lost() and ItemHit.kart(k, _was[i], at, at, BOX_R, BOX_TALL):
+				_draw(i)
 
 func _hand(i: int, inp: KartInput, dt: float) -> void:
 	var k := world.karts[i]

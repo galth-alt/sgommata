@@ -9,6 +9,7 @@ signal failed(why: String)
 signal waiting(why: String) ## stanza online: si rientra da soli, intanto si aspetta
 signal race_started(info: Dictionary)
 signal race_over
+signal routed ## Eliminazione: qualcuno e' passato alla mappa dopo
 signal said(who: String, text: String)
 signal chatted ## e' cambiata la chat della stanza
 const CHAT_LEN := 80
@@ -31,7 +32,8 @@ var chat: Array = [] ## [nome, testo], dal piu' vecchio
 var _chat_at := {} ## id -> ora dell'ultimo messaggio
 var ready_ids := {}
 var inputs := {} ## id -> {ack, buf, last}
-var last_snap := PackedByteArray()
+var last_snap := {} ## ultima fotografia di ogni mappa: numero -> dati
+var route: Array = [] ## Eliminazione: per ogni portale, [chi e' passato, classifica quando si e' chiuso]
 var address := "" ## indirizzo di chi ospita, oppure codice della stanza se far
 var far := false ## stanza online, fra case diverse
 var far_url := "" ## server delle stanze (data/online.json); vuoto = online spento
@@ -154,7 +156,7 @@ func close() -> void:
 	chat = []; _chat_at = {}
 	stage = {}; result = []
 	players = {}; info = {}; ready_ids = {}; inputs = {}
-	last_snap = PackedByteArray()
+	last_snap = {}; route = []
 	lost_time = -1.0; _join_t = -1.0
 	_back = -1.0; _told = false
 
@@ -219,6 +221,8 @@ func hello(ver: int, prof: Dictionary) -> void:
 	_push_lobby()
 	if not info.is_empty() and (seat(players[id].uid) >= 0 or watching(players[id].uid)):
 		start_race.rpc_id(id, info) # rientro in gara
+		if not route.is_empty():
+			route_down.rpc_id(id, route)
 
 @rpc("authority", "call_remote", "reliable")
 func refuse(why: String) -> void:
@@ -332,12 +336,21 @@ func seat(uid: String) -> int:
 func watching(uid: String) -> bool:
 	return uid != "" and seat(uid) < 0 and uid in info.get("watch", [])
 
-## Id di chi guida il posto i; 0 = bot o giocatore caduto.
-func driver_of(i: int) -> int:
+## Il collegamento di un giocatore; 0 = bot o giocatore caduto.
+func id_of(uid: String) -> int:
 	for id: int in players:
-		if players[id].uid == info.grid[i].uid and players[id].uid != "":
+		if players[id].uid == uid and uid != "":
 			return id
 	return 0
+
+func push_route(r: Array) -> void:
+	route = r
+	route_down.rpc(r)
+
+@rpc("authority", "call_remote", "reliable")
+func route_down(r: Array) -> void:
+	route = r
+	routed.emit()
 
 func launch() -> void:
 	var people := []
@@ -359,6 +372,7 @@ func launch_next() -> bool:
 func _begin(i: Dictionary) -> void:
 	ready_ids = {1: true}
 	inputs = {}
+	route = []
 	info = i
 	start_race.rpc(info)
 	race_started.emit(info)
@@ -367,7 +381,9 @@ func _begin(i: Dictionary) -> void:
 func start_race(i: Dictionary) -> void:
 	var again := lost_time >= 0.0 and not info.is_empty()
 	lost_time = -1.0
-	last_snap = PackedByteArray()
+	last_snap = {}
+	if not again:
+		route = []
 	info = i
 	if seat(profile.uid) < 0 and not watching(profile.uid):
 		info = {}
@@ -397,7 +413,7 @@ func finish_race(order: Array) -> void:
 
 @rpc("authority", "call_remote", "reliable")
 func over(order: Array) -> void:
-	if order.size() == info.get("grid", []).size() and range(order.size()).all(func(i: int) -> bool: return i in order):
+	if order.size() <= info.get("grid", []).size() and range(order.size()).all(func(i: int) -> bool: return i in order):
 		result = order
 	stage = info
 	info = {}
@@ -405,20 +421,24 @@ func over(order: Array) -> void:
 	race_over.emit()
 
 ## Client: spedisce gli ultimi comandi, ripetuti, cosi un pacchetto perso non si nota.
-func send_inputs(seq: int, last: PackedInt32Array) -> void:
+## seen = passo dell'ultima fotografia vista: dice a chi ospita quanto e' vecchia la pista su questo schermo.
+func send_inputs(seq: int, last: PackedInt32Array, seen: int) -> void:
 	if online and lost_time < 0.0 and randf() >= sim_loss:
 		_delay(func() -> void:
 			if online and lost_time < 0.0:
-				input_up.rpc_id(1, seq, last))
+				input_up.rpc_id(1, seq, last, seen))
 
 @rpc("any_peer", "call_remote", "unreliable")
-func input_up(seq: int, last: PackedInt32Array) -> void:
+func input_up(seq: int, last: PackedInt32Array, seen: int) -> void:
 	if not hosting or last.size() > 12:
 		return
 	var id := multiplayer.get_remote_sender_id()
 	if not inputs.has(id):
-		inputs[id] = {"ack": seq - last.size(), "buf": {}, "last": 128}
+		inputs[id] = {"ack": seq - last.size(), "buf": {}, "last": 128, "seq": 0, "seen": 0}
 	var q: Dictionary = inputs[id]
+	if seq > int(q.seq): # i pacchetti possono arrivare in disordine
+		q.seq = seq
+		q.seen = seen
 	for i in last.size():
 		var s := seq - last.size() + 1 + i
 		if s > int(q.ack) and s < int(q.ack) + 240:
@@ -438,18 +458,30 @@ func take_input(id: int, into: KartInput) -> void:
 			q.buf.erase(ks[0])
 		into.unpack(q.last)
 
+## Host: quanti secondi fa e' la pista che quel giocatore aveva davanti quando ha dato il comando in uso adesso. tick = passo di questa gara.
+func late_of(id: int, tick: int) -> float:
+	if not inputs.has(id) or int(inputs[id].seen) <= 0:
+		return 0.0
+	return maxf(tick - int(inputs[id].seen) + inputs[id].buf.size() + 2, 0.0) * RaceWorld.DT # 2 = le fotografie partono un passo si' e uno no
+
 func ack_of(id: int) -> int:
 	return int(inputs[id].ack) if inputs.has(id) else 0
 
-func send_snap(id: int, data: PackedByteArray) -> void:
+func send_snap(id: int, data: PackedByteArray, leg := 0) -> void:
 	if randf() >= sim_loss:
 		_delay(func() -> void:
 			if players.has(id):
-				snap_down.rpc_id(id, data))
+				snap_down.rpc_id(id, data, leg))
 
 @rpc("authority", "call_remote", "unreliable_ordered", 1)
-func snap_down(data: PackedByteArray) -> void:
-	last_snap = data
+func snap_down(data: PackedByteArray, leg: int) -> void:
+	last_snap[leg] = data
+
+## La fotografia piu' recente di quella mappa, una volta sola; vuota se non ne sono arrivate.
+func take_snap(leg := 0) -> PackedByteArray:
+	var data: PackedByteArray = last_snap.get(leg, PackedByteArray())
+	last_snap.erase(leg)
+	return data
 
 func _delay(f: Callable) -> void:
 	if sim_lag <= 0.0:

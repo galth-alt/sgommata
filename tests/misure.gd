@@ -17,7 +17,7 @@ func run() -> void:
 		v.free()
 		var bots: Array[BotDriver] = []
 		for i in 8:
-			w.add_kart(Catalog.characters[i], Catalog.karts[i], "150")
+			w.add_kart(Catalog.karts[i], "150")
 			var d := BotDriver.new(); d.skill = 0.85 - i * 0.08; bots.append(d)
 		var steps := 2400
 		var t := Time.get_ticks_usec()

@@ -6,7 +6,7 @@ const LEVELS: Array[Color] = [Color("4cc3ff"), Color("ff9a2e"), Color("d45cff")]
 const GROUND := {"terra": "8d6a58", "sabbia": "e0c088", "neve": "ffffff", "ghiaccio": "dff4ff", "fuori": "9a8570", "taglio": "c09a68", "taglio_duro": "a98a62", "taglio_fango": "8f7350", "asfalto": "d8d8de"}
 
 var sim: KartSim
-var model := KartModel.new()
+var model: KartModel ## quello che si vede: close o far
 var stunt: StuntView ## ali e giravolte dei salti acrobatici
 var powers: KartPowers ## bolla, gazzosa, discosfera, nuvola, panna
 var offset := Vector3.ZERO ## correzione di rete da nascondere
@@ -43,15 +43,18 @@ var _glow := 0.0
 var _on := ""
 var _level := -1
 
-func setup(k: KartSim, ch: Dictionary, kart: Dictionary) -> void:
+## bare = senza modello: lo portera' wear().
+func setup(k: KartSim, ch: Dictionary, kart: Dictionary, bare := false) -> void:
 	sim = k
-	close = model
-	add_child(close)
-	close.build(ch, kart)
-	far = KartModel.new()
-	add_child(far)
-	far.build(ch, kart, false)
-	_casters()
+	if not bare:
+		close = KartModel.new()
+		model = close
+		add_child(close)
+		close.build(ch, kart)
+		far = KartModel.new()
+		add_child(far)
+		far.build(ch, kart, false)
+		_casters()
 	shade = contact()
 	add_child(shade)
 	under = Luci.halo(Vector2(4.2, 5.0), Vector3(0, 0.06, 0.2))
@@ -81,6 +84,23 @@ func setup(k: KartSim, ch: Dictionary, kart: Dictionary) -> void:
 	_yaw = sim.yaw
 	push()
 	a = b
+
+## Il kart e' passato in un'altra mappa: questa vista prende il modello di quella di prima e ne continua il movimento.
+func wear(old: KartView, into: Transform3D) -> void:
+	old.powers.shed()
+	for m: KartModel in [old.close, old.far]:
+		m.reparent(self, false)
+		m.position = Vector3.ZERO
+	close = old.close; far = old.far; model = old.model
+	bodywork = old.bodywork
+	outline = old.outline; fine = old.fine; near = old.near
+	brake = old.brake; steer = old.steer
+	_speed = old._speed; _spin = old._spin; _boost = old._boost; _mini = old._mini; _slow = old._slow; _air = old._air
+	_yaw = sim.yaw
+	a = into * old.a
+	b = into * old.b
+	offset = b.origin - sim.pos if b.origin.distance_to(sim.pos) < 9.0 else Vector3.ZERO # strada piu' stretta: ci si sposta in fretta ma non di colpo
+	show()
 
 ## Sceglie il modello da vicino o da lontano; le due soglie evitano che lampeggi.
 func set_distance(d: float) -> void:

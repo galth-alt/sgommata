@@ -42,6 +42,12 @@ static func tune(id: String) -> AudioStream:
 	s.loop = true
 	return s
 
+func change(id: String) -> void:
+	song = id
+	music.stream = tune(id)
+	music.pitch_scale = 1.0
+	music.play()
+
 ## Ultimo giro: la musica accelera un poco.
 func hurry() -> void:
 	music.pitch_scale = 1.08

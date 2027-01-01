@@ -130,7 +130,7 @@ func run() -> void:
 		quit(bad)
 		return
 	check(r.world.track.data.id == Catalog.tracks[3].id and r.grid_info[r.mine].character == 5 and r.grid_info[r.mine].kart == 7, "con circuito, pilota e kart scelti")
-	check(is_equal_approx(r.me().specs.vmax, KartSpecs.make(Catalog.characters[5], Catalog.karts[7], "150").vmax), "alla cilindrata scelta")
+	check(is_equal_approx(r.me().specs.vmax, KartSpecs.make(Catalog.karts[7], "150").vmax), "alla cilindrata scelta")
 	check(r.world.laps() == 5, "con i giri scelti")
 	r.quit_race.emit()
 	await frames()

@@ -28,7 +28,7 @@ func rivals() -> Array:
 	var out := []
 	var w := race.world
 	var m := race.me()
-	if w.time < 1.5 or m.finish_time >= 0.0 or m.out or m.lost() or race.watch or race.touch.looking():
+	if w.alone or w.time < 1.5 or m.finish_time >= 0.0 or m.out or m.lost() or race.watch or race.touch.looking():
 		return out
 	for i in w.karts.size():
 		var k := w.karts[i]

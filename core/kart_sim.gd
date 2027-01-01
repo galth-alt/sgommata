@@ -48,7 +48,6 @@ var fall := 0.0 ## secondi che restano di caduta nel vuoto (solo piste sospese)
 var back := 0.0 ## secondi che restano di discesa con le lanterne
 var out := false ## eliminato (arene): non corre e non si tocca piu'
 var lives := 0 ## palloncini rimasti (Battaglia)
-var bomb := false ## ha la bomba (Bomba): va un po' piu' forte, o non prenderebbe nessuno
 var struck := -1 ## di chi era l'oggetto che l'ha appena colpito; lo azzera chi lo legge
 var progress := 0.0 ## metri percorsi validi; negativo prima del via
 var best_cp := 0
@@ -73,6 +72,26 @@ func place(s: float, lat: float) -> void:
 	fall = 0.0; back = 0.0; trick = false
 	_fold()
 	drift_dir = 0; drift_charge = 0.0; drift_level = 0; boost = 0.0; mini = 0.0; strip = 0.0; spin = 0.0; slip = 0.0; rocket = 0.0; handoff = 0.0; drift_amt = 0.0; steer_now = 0.0
+
+## Prosegue la corsa di `from` da un'altra mappa, appena oltre la linea: stessa velocita', stessi oggetti ed effetti. into = da quella mappa a questa.
+func cross(from: KartSim, into: Transform3D) -> void:
+	var p := into * from.pos - track.point(0.0)
+	var wide := (track.main.half if track.open else track.main.limit) - 0.8 # le strade non sono larghe uguali
+	place(clampf(p.dot(track.main.tan[0]), 0.0, 12.0), clampf(p.dot(track.main.right[0]), -wide, wide))
+	progress = loc.s if loc.s < track.length * 0.5 else 0.0
+	var turn := into.basis.get_euler().y
+	var a := from.snapshot()
+	a[0] = pos + Vector3.UP * maxf(from.pos.y - from.loc.h, 0.0)
+	a[1] = wrapf(from.yaw + turn, -PI, PI)
+	a[2] = wrapf(from.vyaw + turn, -PI, PI)
+	a[17] = progress; a[18] = 0; a[19] = 0; a[20] = -1.0
+	a[21] = -1; a[22] = loc.main_i
+	a[33] = 0.0; a[34] = 0.0; a[39] = 0.0 # cadute e guinzaglio della Gazzosa riguardavano la mappa di prima
+	if from.finish_time < 0.0: # ammesso a tempo scaduto, da un punto qualunque della mappa
+		a[1] = yaw; a[2] = vyaw; a[4] = 0.0; a[5] = true
+		a[0] = pos
+		a[3] = maxf(from.speed, specs.vmax * 0.6)
+	restore(a)
 
 func respawn() -> void:
 	place(progress, 0.0)
@@ -297,7 +316,7 @@ func step(inp: KartInput, dt: float) -> void:
 	# --- motore ---
 	var k := float(surf.speed)
 	k += (1.0 - k) * (1.0 if star > 0.0 or glide > 0.0 else specs.traction) # con la Discosfera, o in volo, ogni fondo e' asfalto
-	var normal_top := specs.vmax * k * (float(p.slow_factor) if slow > 0.0 else 1.0) * (float(p.star_speed) if star > 0.0 else 1.0) * (float(p.bomb_speed) if bomb else 1.0)
+	var normal_top := specs.vmax * k * (float(p.slow_factor) if slow > 0.0 else 1.0) * (float(p.star_speed) if star > 0.0 else 1.0)
 	var top := normal_top
 	var loss_blend := smoothstep(0.0, 1.0, absf(drift_amt))
 	var inside := maxf(0.0, steer * signf(drift_amt))

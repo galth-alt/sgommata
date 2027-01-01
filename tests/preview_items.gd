@@ -38,7 +38,7 @@ func run() -> void:
 			m.free()
 			at += 1
 	var w := RaceWorld.new(Catalog.tracks[0])
-	w.add_kart(Catalog.characters[8], Catalog.karts[0], "150")
+	w.add_kart(Catalog.karts[0], "150")
 	for state in 6:
 		var v := KartView.new()
 		root.add_child(v)

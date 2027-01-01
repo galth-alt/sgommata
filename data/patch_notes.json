@@ -1,5 +1,21 @@
 [
  {
+  "versione": "0.17.0",
+  "data": "2027-01-01",
+  "titolo": "Gran Premio e squarci fra le mappe",
+  "novita": [
+   "GRAN PREMIO: nuova modalità. Prima la qualifica, 3 giri a tempo senza scontri, poi la gara: si parte nell'ordine dei tempi",
+   "ELIMINAZIONE senza pause: in fondo a ogni mappa si apre uno squarcio. Chi si salva lo attraversa e continua a correre nella mappa dopo",
+   "Se vieni eliminato guardi la gara: un pulsante apre la classifica, un altro ti fa uscire",
+   "CUBI CON GLI AMICI: da ospite capitava di passare su un cubo e non ricevere niente. Ora se lo vedi lo prendi, e reagisce subito",
+   "I piloti ora cambiano solo l'aspetto: velocità e guida dipendono soltanto dal kart",
+   "Sistemati i modelli dei piloti che avevano pezzi staccati o che sfarfallavano, come Magmo",
+   "Griglia di partenza più lunga: c'è più spazio fra un kart e l'altro",
+   "Tolta la modalità Bomba",
+   "Per giocare insieme dovete avere tutti la 0.17.0"
+  ]
+ },
+ {
   "versione": "0.16.0",
   "data": "2026-12-31",
   "titolo": "Si gioca col gamepad",

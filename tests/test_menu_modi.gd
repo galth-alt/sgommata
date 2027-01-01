@@ -115,30 +115,40 @@ func run() -> void:
 	print("== eliminazione")
 	await choose("eliminazione")
 	await tap(find("Next"))
-	check(main.race.world.karts.size() == 20, "20 kart al via")
-	await drive(true)
-	var here: String = main.race.world.track.data.id
-	check("SALVO!" in titles() and after("GUARDA IL RESTO") == null, "passato il primo taglio")
-	await tap(after("PROSSIMA GARA"))
-	check(main.race.world.karts.size() == 15 and main.race.world.track.data.id != here, "in 15 su un'altra mappa")
-	here = main.race.world.track.data.id
-	await drive(false)
-	check("ELIMINATO" in titles() and after("RICOMINCIA") != null, "restando fermi si e' eliminati")
-	await tap(after("GUARDA IL RESTO"))
+	check(main.race.world.karts.size() == 20 and main.relay != null, "20 kart al via") # il resto in tests/test_portale.gd
+	for q in 30:
+		if main.relay.ready_:
+			break
+		await process_frame
+	check(main.relay.ready_ and main.relay.legs.size() == 4, "le quattro mappe sono pronte")
 	var r: Race = main.race
-	check(r.world.karts.size() == 10 and r.world.track.data.id != here and r.own == -1 and r.watch and not r.touch.visible, "in 10 su un'altra mappa ancora: si guarda, senza comandi")
+	r.toggle_pause()
+	var clock: float = r.world.time
+	await frames(10)
+	check(main.relay.paused and is_equal_approx(r.world.time, clock) and main.pad_scope() == r.pause_box, "la pausa ferma tutte le mappe")
+	r.pause_box.leave.emit()
+	await frames()
+	check(main.race == null and main.relay == null and main.page is MenuFlow, "menu")
+
+	print("== gran premio")
+	await choose("granpremio")
+	check(inside(find("LapsMore")), "i giri della gara si scelgono")
+	await tap(find("Next"))
+	r = main.race
+	check(r.world.alone and r.touch.no_items and r.world.laps() == QualyRules.LAPS, "si comincia dalla qualifica, senza cubi")
+	for q in 200:
+		r._physics_process(RaceWorld.DT)
 	r._process(0.02)
-	var seen := r.mine
-	await tap(r.bar.find_child("GuardaCambia", true, false))
-	check(r.mine != seen, "si cambia kart da seguire")
-	await tap(r.bar.find_child("GuardaEsci", true, false))
-	check(r.results != null, "e si puo' passare ai risultati")
-	await tap(after("PROSSIMA GARA") if after("PROSSIMA GARA") else after("GUARDA IL RESTO"))
-	check(main.race.world.karts.size() == 5 and Modes.last_leg(main.race.info), "finale a 5")
+	check(range(8).all(func(i: int) -> bool: return i == r.mine or r.views[i].visible == (r.views[i].position.distance_to(r.views[r.mine].position) > 9.5) or absf(r.views[i].position.distance_to(r.views[r.mine].position) - 9.5) < 2.0), "chi e' addosso non si vede, chi e' lontano si'")
 	await drive(true)
-	check(after("GIOCA ANCORA") != null and "FINALE" in titles(), "dopo la finale si ricomincia o si torna al menu")
+	var slot := r.world.order.find(r.own)
+	check("GRIGLIA DI PARTENZA" in titles() and ("POLE" in titles() if slot == 0 else "PARTI %d°" % (slot + 1) in titles()), "risultati della qualifica: %d° tempo" % (slot + 1))
+	await tap(after("VIA ALLA GARA"))
+	check(main.race != r and not main.race.world.alone and main.race.own == slot, "in gara si parte dal posto conquistato")
+	r = main.race
+	await drive(true)
+	check(after("GIOCA ANCORA") != null and r.grid_info.size() == 8, "dopo la gara si rigioca")
 	await tap(after("MENU"))
-	check(main.race == null and main.page is MenuFlow, "menu")
 
 	print("== squadre")
 	await choose("squadre")
@@ -149,7 +159,7 @@ func run() -> void:
 	check("VINCONO I" in titles(), "vince una squadra")
 	await tap(after("MENU"))
 
-	for id: String in ["battaglia", "bomba"]:
+	for id: String in ["battaglia"]:
 		print("== " + id)
 		await choose(id)
 		check(find("LapsMore") == null and find("Times") == null, "niente giri ne' tempi in un'arena")

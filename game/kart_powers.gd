@@ -100,6 +100,15 @@ func _emitter(id: String, at: Vector3) -> GPUParticles3D:
 	add_child(p)
 	return p
 
+## Toglie dal modello tutto cio' che gli ha messo addosso: sta per passare a un'altra vista.
+func shed() -> void:
+	_light(false)
+	if riding:
+		_ride(false)
+	if parts.has("panna"):
+		parts.panna.free()
+		parts.erase("panna")
+
 func _light(on: bool) -> void:
 	if on == glowing:
 		return

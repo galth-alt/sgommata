@@ -9,7 +9,7 @@ const STEEL := Color(0.788, 0.816, 0.855, Materia.METALLO / 255.0)
 const INK := Color("17131c")
 const WHITE := Color("fbf8f2")
 
-const EARS := {"scoiattolo": "punta", "lucciola": "antenne", "rondine": "ciuffo", "riccio": "aculei", "biscotto": "", "goccia": "ciuffo", "robottino": "antenne", "fauno": "corna", "lepre": "lunghe", "polpo": "tentacoli", "fantasma": "ciuffo", "fennec": "larghe", "astronauta": "casco", "pilota": "casco", "orso": "tonde", "golem": "", "talpa": "corona", "robot": "antenne", "yeti": "corna", "granchio": "cappello"}
+const EARS := {"scoiattolo": "punta", "lucciola": "antenne", "rondine": "ciuffo", "riccio": "aculei", "biscotto": "", "goccia": "ciuffo", "robottino": "antenne", "fauno": "corna", "lepre": "lunghe", "polpo": "tentacoli", "fantasma": "ciuffo", "fennec": "larghe", "astronauta": "", "pilota": "", "orso": "tonde", "golem": "", "talpa": "corona", "robot": "", "yeti": "corna", "granchio": "cappello"}
 
 var body := Node3D.new() ## tutto cio che si inclina
 var head := Node3D.new()
@@ -19,6 +19,7 @@ var wheels: Array[Node3D] = [] ## AS AD PS PD: nodo che sterza, con dentro quell
 var flames: Array[Node3D] = []
 var exhaust: Array[Vector3] = []
 var lights: MeshInstance3D ## fari e stop
+var lava: StandardMaterial3D ## solo Magmo: le crepe, piu' accese col turbo
 var _roll := 0.0
 var _t := 0.0
 
@@ -123,8 +124,8 @@ func _classico(k: MeshKit, g: MeshKit, a: Color, b: Color, kind: String) -> Vect
 	k.tube(Vector3(-0.56, 0.42 + up, -1.0), Vector3(0.56, 0.42 + up, -1.0), 0.045, 0.045, STEEL, 8) # tubo paracolpi
 	if kind == "alto":
 		for x: float in [-0.42, 0.42]:
-			k.tube(Vector3(x, 0.55, 0.72), Vector3(x * 0.85, 1.75, 0.6), 0.05, 0.05, STEEL, 8)
-		k.tube(Vector3(-0.36, 1.75, 0.6), Vector3(0.36, 1.75, 0.6), 0.05, 0.05, STEEL, 8)
+			k.tube(Vector3(x, 0.55, 0.86), Vector3(x * 0.95, 1.75, 1.08), 0.05, 0.05, STEEL, 8) # indietro: teste grosse e code non lo toccano
+		k.tube(Vector3(-0.4, 1.75, 1.08), Vector3(0.4, 1.75, 1.08), 0.05, 0.05, STEEL, 8)
 	if kind == "largo":
 		for x: float in [-0.62, 0.62]:
 			k.tube(Vector3(x, 0.55, 0.7), Vector3(x, 1.15, 0.78), 0.09, 0.12, STEEL)
@@ -247,20 +248,9 @@ func _driver(ch: Dictionary) -> void:
 			h.blob(Vector3(0, 0.05, -0.2), Vector3(0.5, 0.16, 0.4), c0.darkened(0.25), 0.6)
 			for x: float in [-0.36, 0.36]:
 				h.blob(Vector3(x, 0.28, 0.02), Vector3(0.08, 0.2, 0.2), DARK, 0.8)
-			h.tube(Vector3(0, 0.12, 0.34), Vector3(0.05, -0.2, 0.5), 0.09, 0.03, Color("5a3520")) # coda di cavallo
+			h.tube(Vector3(0, 0.3, 0.32), Vector3(0.05, 0.13, 0.62), 0.09, 0.03, Color("5a3520")) # coda di cavallo, sopra lo schienale
 		"golem": # Magmo
-			h.blob(Vector3(0, 0.26, 0), Vector3(0.72, 0.6, 0.66), c0, 0.42)
-			h.blob(Vector3(0, 0.08, -0.16), Vector3(0.66, 0.26, 0.5), c0.lightened(0.08), 0.4)
-			h.blob(Vector3(0, 0.44, -0.26), Vector3(0.62, 0.12, 0.2), c0.darkened(0.2), 0.4)
-			for x: float in [-1.0, 1.0]:
-				gh.blob(Vector3(x * 0.17, 0.3, -0.33), Vector3(0.16, 0.12, 0.08), c2, 0.7, Basis(Vector3.FORWARD, x * 0.3), 10, 6)
-				h.blob(Vector3(x * 0.26, 0.6, 0.02), Vector3(0.2, 0.3, 0.22), c0.lightened(0.05), 0.4, Basis(Vector3.FORWARD, x * 0.35))
-				k.blob(Vector3(x * 0.38, 0.5, 0.04), Vector3(0.36, 0.34, 0.4), c0.lightened(0.07), 0.45)
-			for q: Array in [[Vector3(0.0, 0.42, 0.33), 0.5, 0.3], [Vector3(-0.13, 0.26, 0.335), -0.7, 0.24], [Vector3(0.15, 0.2, 0.335), 0.8, 0.22]]:
-				gh.blob(q[0], Vector3(0.05, q[2], 0.05), c1, 0.6, Basis(Vector3.BACK, q[1]), 6, 5)
-			for q: Array in [[Vector3(0.0, 0.4, 0.25), 0.4, 0.36], [Vector3(0.16, 0.2, 0.26), -0.6, 0.26], [Vector3(-0.16, 0.18, 0.26), 0.7, 0.24]]:
-				g.blob(q[0], Vector3(0.05, q[2], 0.05), c1, 0.6, Basis(Vector3.BACK, q[1]), 6, 5)
-			gh.lathe([Vector2(0.13, 0), Vector2(0.09, 0.12), Vector2(0, 0.3)], c1, Transform3D(Basis.IDENTITY, Vector3(0, 0.52, 0)), 8)
+			_golem(k, h, g, gh, c0, c1, c2, big)
 		"scoiattolo": # Pinolo
 			h.blob(Vector3(0, 0.27, 0), Vector3(0.7, 0.62, 0.62), c0, 0.9, Basis.IDENTITY, 18, 12)
 			h.blob(Vector3(0, 0.16, -0.22), Vector3(0.46, 0.32, 0.3), c1, 0.9)
@@ -272,10 +262,10 @@ func _driver(ch: Dictionary) -> void:
 				h.lathe([Vector2(0.07, 0), Vector2(0.06, 0.1), Vector2(0, 0.24)], c1, Transform3D(Basis(Vector3.FORWARD, x * 0.25), Vector3(x * 0.2, 0.52, -0.07)), 8)
 			h.blob(Vector3(0, 0.56, 0.06), Vector3(0.13, 0.12, 0.5), c0.darkened(0.35), 0.9)
 			tail = Node3D.new()
-			tail.position = Vector3(0, 0.05, 0.3)
+			tail.position = Vector3(0, 0.5, 0.3) # nasce sopra lo schienale: piu' in basso lo attraverserebbe
 			driver.add_child(tail)
 			var tk := MeshKit.new()
-			for q: Array in [[Vector3(0, 0.1, 0.12), 0.32], [Vector3(0, 0.36, 0.28), 0.42], [Vector3(0, 0.68, 0.33), 0.5], [Vector3(0, 0.98, 0.22), 0.44], [Vector3(0, 1.14, 0.02), 0.3]]:
+			for q: Array in [[Vector3(0, 0.27, 0.08), 0.28], [Vector3(0, 0.45, 0.2), 0.38], [Vector3(0, 0.72, 0.25), 0.48], [Vector3(0, 0.99, 0.14), 0.42], [Vector3(0, 1.12, -0.04), 0.28]]:
 				tk.blob(q[0], Vector3(q[1] * 0.85, q[1], q[1]), c0, 1.0)
 				tk.blob(q[0] + Vector3(0, 0.02, q[1] * 0.14), Vector3(q[1] * 0.4, q[1] * 0.92, q[1] * 0.86), c0.darkened(0.35), 1.0)
 			_put(tail, tk, MeshKit.toon())
@@ -287,23 +277,101 @@ func _driver(ch: Dictionary) -> void:
 			for x: float in [-1.0, 1.0]:
 				h.blob(Vector3(x * 0.3, 0.6, 0.02), Vector3(0.27, 0.27, 0.16), c0, 1.0)
 				h.blob(Vector3(x * 0.3, 0.6, -0.05), Vector3(0.15, 0.15, 0.08), c1, 1.0)
-				h.blob(Vector3(x * 0.17, 0.5, -0.31), Vector3(0.18, 0.05, 0.08), c0.darkened(0.5), 0.6, Basis(Vector3.FORWARD, x * 0.35), 8, 5)
+				h.blob(Vector3(x * 0.17, 0.5, -0.265), Vector3(0.18, 0.05, 0.08), c0.darkened(0.5), 0.6, Basis(Vector3.FORWARD, x * 0.35), 8, 5)
 			k.blob(Vector3(0, 0.62, 0.0), Vector3(0.66, 0.2, 0.56), Color("f0c23c"), 0.7) # sciarpa
 			k.blob(Vector3(0.16, 0.42, 0.29), Vector3(0.18, 0.46, 0.07), Color("f0c23c"), 0.45, Basis(Vector3.BACK, 0.12))
 		_:
-			_generic(h, ch, c0, c1, c2)
+			_generic(k, h, gh, ch, c0, c1, c2)
 	head.position = Vector3(0, 0.55 * big + 0.02, 0)
 	head.scale = Vector3.ONE * big
 	driver.add_child(head)
 	_put(driver, k, MeshKit.toon())
-	_put(driver, g, MeshKit.glow())
+	if ch.corpo == "golem":
+		lava = MeshKit.glow().duplicate()
+	_put(driver, g, lava if lava else MeshKit.glow())
 	_put(head, h, MeshKit.toon())
-	_put(head, gh, MeshKit.glow())
+	_put(head, gh, lava if lava else MeshKit.glow())
 
-func _generic(h: MeshKit, ch: Dictionary, c0: Color, c1: Color, c2: Color) -> void:
-	h.blob(Vector3(0, 0.27, 0), Vector3(0.7, 0.62, 0.64), c0, 0.55 if ch.corpo in ["robottino", "robot", "biscotto"] else 0.9, Basis.IDENTITY, 18, 12)
-	h.blob(Vector3(0, 0.14, -0.22), Vector3(0.44, 0.28, 0.3), c1, 0.85)
-	_eyes(h, 0.32, -0.28, 0.16, 0.09)
+## Punto della superficie di un blob guardando verso dir: i dettagli ci poggiano sopra invece di restare sepolti o a mezz'aria.
+static func _skin(at: Vector3, size: Vector3, e: float, dir: Vector3) -> Vector3:
+	var h := size * 0.5
+	var d := dir / h
+	var w := 2.0 / lerpf(e, 1.0, 0.16) # la stessa morbidezza che usa MeshKit.blob
+	return at + dir * pow(pow(absf(d.x), w) + pow(absf(d.y), w) + pow(absf(d.z), w), -1.0 / w)
+
+## Crepa di lava: una linea spezzata stesa sulla pelle di un blob.
+static func _crack(to: MeshKit, at: Vector3, size: Vector3, e: float, dirs: Array, r: float, col: Color) -> void:
+	var last := Vector3.INF
+	for d: Vector3 in dirs:
+		var q := _skin(at, size, e, d.normalized()) + d.normalized() * r * 0.35
+		if last != Vector3.INF:
+			to.tube(last, q, r, r * 0.9, col, 6)
+		to.blob(q, Vector3.ONE * r * 2.1, col, 1.0, Basis.IDENTITY, 6, 4)
+		last = q
+
+## Magmo: blocchi di roccia, bocca e crepe accese, fiamme in testa.
+func _golem(k: MeshKit, h: MeshKit, g: MeshKit, gh: MeshKit, c0: Color, c1: Color, c2: Color, big: float) -> void:
+	var skull := Vector3(0.7, 0.58, 0.64)
+	var at := Vector3(0, 0.27, 0)
+	h.blob(at, skull, c0, 0.42)
+	h.blob(Vector3(0, 0.08, -0.14), Vector3(0.58, 0.24, 0.46), c0.lightened(0.12), 0.4)
+	h.blob(Vector3(0, 0.43, -0.27), Vector3(0.58, 0.13, 0.18), c0.darkened(0.3), 0.4)
+	gh.blob(Vector3(0, 0.09, -0.365), Vector3(0.28, 0.06, 0.06), c1, 0.6, Basis.IDENTITY, 10, 6)
+	for x: float in [-1.0, 1.0]:
+		gh.blob(Vector3(x * 0.15, 0.285, -0.315), Vector3(0.18, 0.12, 0.09), c2, 0.8, Basis(Vector3.FORWARD, x * 0.25), 10, 6)
+		h.blob(Vector3(x * 0.14, 0.28, -0.355), Vector3(0.06, 0.09, 0.04), INK, 1.0, Basis.IDENTITY, 8, 6)
+		h.blob(Vector3(x * 0.27, 0.57, 0.04), Vector3(0.19, 0.28, 0.22), c0.lightened(0.1), 0.4, Basis(Vector3.FORWARD, x * 0.35))
+		gh.lathe([Vector2(0.07, -0.05), Vector2(0.06, 0.06), Vector2(0, 0.2)], c1, Transform3D(Basis(Vector3.FORWARD, x * 0.3), Vector3(x * 0.1, 0.54, 0.05)), 8)
+		var rock := Vector3(0.3, 0.28, 0.33) * big
+		var joint := Vector3(x * 0.31, 0.42, 0.01) * big
+		k.blob(joint, rock, c0.lightened(0.1), 0.45)
+		_crack(g, joint, rock, 0.45, [Vector3(x * 0.2, 1.0, 0.25), Vector3(x * 0.55, 0.7, 0.7), Vector3(x * 0.35, 0.25, 1.0)], 0.018, c1)
+	gh.lathe([Vector2(0.12, -0.06), Vector2(0.1, 0.1), Vector2(0, 0.32)], c2, Transform3D(Basis.IDENTITY, Vector3(0, 0.55, 0.02)), 8)
+	_crack(gh, at, skull, 0.42, [Vector3(0.1, 1.0, 0.75), Vector3(-0.12, 0.6, 1.0), Vector3(0.1, 0.25, 1.0), Vector3(-0.05, -0.1, 1.0)], 0.02, c1)
+	_crack(gh, at, skull, 0.42, [Vector3(0.1, 0.25, 1.0), Vector3(0.45, 0.35, 1.0), Vector3(0.7, 0.1, 1.0)], 0.017, c1)
+	_crack(gh, at, skull, 0.42, [Vector3(-0.12, 0.6, 1.0), Vector3(-0.5, 0.45, 1.0), Vector3(-0.75, 0.6, 0.9)], 0.017, c1)
+	var chest := Vector3(0.56, 0.62, 0.44) * big
+	for z: float in [-1.0, 1.0]:
+		_crack(g, Vector3(0, 0.26, 0.02), chest, 0.7, [Vector3(-0.25, 0.75, z), Vector3(0.05, 0.45, z), Vector3(-0.12, 0.1, z), Vector3(0.1, -0.2, z)], 0.02, c1)
+
+func _generic(k: MeshKit, h: MeshKit, gh: MeshKit, ch: Dictionary, c0: Color, c1: Color, c2: Color) -> void:
+	var at := Vector3(0, 0.27, 0)
+	var size := Vector3(0.7, 0.62, 0.64)
+	var hard := 0.55 if ch.corpo in ["robottino", "robot", "biscotto"] else 0.9
+	if ch.corpo != "astronauta":
+		h.blob(at, size, c0, hard, Basis.IDENTITY, 18, 12)
+	match ch.corpo:
+		"robottino", "robot": # niente muso: uno schermo scuro con gli occhi accesi
+			h.blob(Vector3(0, 0.28, -0.28), Vector3(0.56, 0.38, 0.12), Materia.di(Color("18202e"), Materia.VETRO), 0.35)
+			for x: float in [-1.0, 1.0]:
+				gh.blob(Vector3(x * 0.13, 0.32, -0.335), Vector3(0.11, 0.15, 0.05), c1, 0.5, Basis.IDENTITY, 10, 6)
+				h.blob(Vector3(x * 0.35, 0.27, 0.0), Vector3(0.1, 0.2, 0.2), DARK, 0.7)
+			gh.blob(Vector3(0, 0.17, -0.335), Vector3(0.2, 0.04, 0.05), c1, 0.5, Basis.IDENTITY, 8, 5)
+			if ch.corpo == "robot": # Ferrone: la ciminiera
+				h.tube(Vector3(0.2, 0.5, 0.1), Vector3(0.2, 0.88, 0.1), 0.085, 0.1, DARK, 12)
+				h.ring(Transform3D(Basis.IDENTITY, Vector3(0.2, 0.86, 0.1)), 0.1, 0.025, c1)
+		"biscotto": # glassa in cima, gocce di cioccolato, un sorriso
+			h.blob(Vector3(0, 0.5, 0), Vector3(0.66, 0.2, 0.6), c1, 0.75)
+			_eyes(h, 0.3, -0.31, 0.15, 0.085)
+			h.blob(Vector3(0, 0.15, -0.31), Vector3(0.16, 0.05, 0.06), Color("6b3a1e"), 0.8, Basis.IDENTITY, 8, 5)
+			for d: Vector3 in [Vector3(0.5, -0.1, 1), Vector3(-0.35, 0.15, 1), Vector3(0.1, -0.5, 1), Vector3(1, 0.1, 0.35), Vector3(-1, -0.25, 0.3), Vector3(1, -0.4, -0.5), Vector3(-1, 0.1, -0.5)]:
+				h.blob(_skin(at, size, hard, d.normalized()), Vector3.ONE * 0.09, Color("6b3a1e"), 1.0, Basis.IDENTITY, 8, 6)
+		"astronauta": # casco intero con visiera dorata e zaino
+			h.blob(at, Vector3(0.76, 0.72, 0.76), c0, 0.9, Basis.IDENTITY, 20, 12)
+			h.blob(Vector3(0, 0.28, -0.13), Vector3(0.62, 0.42, 0.58), Materia.di(Color("c8862e"), Materia.VETRO), 0.85, Basis.IDENTITY, 18, 10)
+			h.blob(Vector3(0.13, 0.37, -0.385), Vector3(0.18, 0.07, 0.05), Color("ffe6b0"), 0.9, Basis(Vector3.FORWARD, -0.25), 10, 6)
+			for x: float in [-1.0, 1.0]:
+				k.blob(Vector3(x * 0.34, 0.45, 0.13), Vector3(0.17, 0.38, 0.2), c0, 0.5)
+				k.blob(Vector3(x * 0.36, 0.64, 0.13), Vector3(0.12, 0.12, 0.13), c1, 0.9, Basis.IDENTITY, 10, 6)
+		_:
+			h.blob(Vector3(0, 0.14, -0.22), Vector3(0.44, 0.28, 0.3), c1, 0.85)
+			_eyes(h, 0.32, -0.28, 0.16, 0.09)
+			if ch.corpo == "granchio": # chele al volante
+				for x: float in [-1.0, 1.0]:
+					var hand := Vector3(x * 0.19, 0.4, -0.42)
+					k.blob(hand, Vector3(0.26, 0.26, 0.2), c0, 0.9)
+					for v: float in [-1.0, 1.0]:
+						k.lathe([Vector2(0.07, 0), Vector2(0.065, 0.1), Vector2(0, 0.24)], c0.lightened(0.08), Transform3D(Basis(Vector3.FORWARD, v * 0.45), hand + Vector3(v * 0.05, 0.06, 0)), 8)
 	for x: float in [-1.0, 1.0]:
 		var lean := Basis(Vector3.FORWARD, x * 0.25)
 		match EARS.get(ch.corpo, ""):
@@ -319,10 +387,8 @@ func _generic(h: MeshKit, ch: Dictionary, c0: Color, c1: Color, c2: Color) -> vo
 				h.tube(Vector3(x * 0.2, 0.48, 0), Vector3(x * 0.36, 0.68, 0), 0.08, 0.06, Color("f3e3c0"), 10)
 				h.tube(Vector3(x * 0.36, 0.66, 0), Vector3(x * 0.33, 0.88, -0.02), 0.06, 0.015, Color("f3e3c0"), 10)
 			"tentacoli":
-				for z: float in [-0.12, 0.08, 0.26]:
-					h.tube(Vector3(x * 0.26, 0.12, z), Vector3(x * 0.42, -0.12, z + 0.06), 0.09, 0.05, c0, 8)
-			"casco":
-				h.blob(Vector3(x * 0.36, 0.28, 0), Vector3(0.1, 0.24, 0.24), c1, 0.9)
+				for z: float in [-0.12, 0.06, 0.22]:
+					h.tube(Vector3(x * (0.26 - absf(z) * 0.5), 0.14, z), Vector3(x * 0.42, -0.1, z * 1.2), 0.09, 0.05, c0, 8)
 	match EARS.get(ch.corpo, ""):
 		"ciuffo":
 			h.lathe([Vector2(0.16, 0), Vector2(0.12, 0.14), Vector2(0, 0.36)], c0, Transform3D(Basis(Vector3.RIGHT, 0.4), Vector3(0, 0.5, 0.02)), 10)
@@ -331,9 +397,10 @@ func _generic(h: MeshKit, ch: Dictionary, c0: Color, c1: Color, c2: Color) -> vo
 				var u := Basis(Vector3.RIGHT, 0.25 + (i / 3) * 0.55) * Basis(Vector3.FORWARD, (i % 3 - 1) * 0.55)
 				h.lathe([Vector2(0.09, 0), Vector2(0, 0.3)], c0.darkened(0.3), Transform3D(u, Vector3(0, 0.27, 0.02) + u.y * 0.27), 7)
 		"corona":
-			h.ring(Transform3D(Basis(Vector3.FORWARD, 0.15), Vector3(0.05, 0.58, 0)), 0.2, 0.05, c2)
+			var crown := Transform3D(Basis(Vector3.FORWARD, 0.15), Vector3(0.05, 0.58, 0)) # storta, punte comprese
+			h.ring(crown, 0.2, 0.05, c2)
 			for i in 5:
-				h.lathe([Vector2(0.06, 0), Vector2(0, 0.17)], c2, Transform3D(Basis.IDENTITY, Vector3(0.05, 0.6, 0) + Basis(Vector3.UP, TAU * i / 5) * Vector3(0.2, 0, 0)), 6)
+				h.lathe([Vector2(0.06, 0), Vector2(0, 0.19)], c2, crown * Transform3D(Basis.IDENTITY, Basis(Vector3.UP, TAU * i / 5) * Vector3(0.2, 0, 0)), 6)
 		"cappello":
 			h.lathe([Vector2(0.38, 0), Vector2(0.34, 0.07), Vector2(0.36, 0.2), Vector2(0, 0.26)], WHITE, Transform3D(Basis.IDENTITY, Vector3(0, 0.5, 0)))
 			h.ring(Transform3D(Basis.IDENTITY, Vector3(0, 0.55, 0)), 0.35, 0.045, c2)
@@ -367,6 +434,8 @@ func animate(dt: float, speed: float, steer: float, drift: float, boost: bool, c
 	if cheer:
 		driver.position.y += sin(_t * 9.0) * 0.012
 		head.rotation.y = sin(_t * 5.0) * 0.6
+	if lava:
+		lava.albedo_color = lava.albedo_color.lerp(Color(3.2, 2.9, 2.6) if boost else Color(1.5, 1.5, 1.5) * (1.0 + 0.12 * sin(_t * 2.6)), 1.0 - exp(-6.0 * dt))
 	for f in flames:
 		f.visible = boost
 		f.scale = Vector3(1, 1, randf_range(0.75, 1.35)) * randf_range(0.9, 1.15)

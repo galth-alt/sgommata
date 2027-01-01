@@ -12,10 +12,10 @@ Generata da `python3 tools/mappa.py`: non modificarla a mano. Le funzioni che in
 
 ## `core/` Simulazione della gara, senza grafica
 
-- **`core/arena_bot.gd`** (`ArenaBot`): Pilota automatico delle arene: cerca un cubo se non ha niente in mano, altrimenti da' la caccia al kart piu' vicino. Con la bomba insegue, senza la bomba scappa da chi ce l'ha.
+- **`core/arena_bot.gd`** (`ArenaBot`): Pilota automatico delle arene: cerca un cubo se non ha niente in mano, altrimenti da' la caccia al kart piu' vicino.
   - `drive`
-- **`core/arena_rules.gd`** (`ArenaRules`): Regole delle arene: Battaglia (3 palloncini a testa) e Bomba (chi ce l'ha quando scoppia e' fuori). Decide solo l'host.
-  - `alive`, `step`, `holder`, `rank`, `toward`
+- **`core/arena_rules.gd`** (`ArenaRules`): Regole dell'arena, Battaglia: 3 palloncini a testa. Decide solo l'host.
+  - `alive`, `step`, `rank`, `toward`
 - **`core/bot_driver.gd`** (`BotDriver`): Pilota automatico: segue la linea, frena per la curvatura, usa drift e scorciatoie.
   - `set_level`, `think`
 - **`core/catalog.gd`** (`Catalog`): Carica e valida i contenuti da data/*.json. Aggiungere una pista, un pilota o un kart = aggiungere una voce al JSON.
@@ -31,13 +31,15 @@ Generata da `python3 tools/mappa.py`: non modificarla a mano. Le funzioni che in
 - **`core/kart_input.gd`** (`KartInput`): Comandi di un singolo passo. In rete viaggia impacchettato in 2 byte.
   - `pack`, `unpack`
 - **`core/kart_sim.gd`** (`KartSim`): Fisica arcade di un kart: deterministica e senza nodi. La usano host, client (predizione), bot e test.
-  - `dir`, `place`, `respawn`, `lost`, `add_boost`, `mighty`, `ride`, `shine`, `pie`, `mushroom`, `strike`, `hit`, `stunt_time`, `air_left`, `slip_progress`, `exit_time`, `charge`, `step`, `wheels_on`, `snapshot`, `restore`
-- **`core/kart_specs.gd`** (`KartSpecs`): Parametri fisici finali di una coppia pilota + kart.
+  - `dir`, `place`, `cross`, `respawn`, `lost`, `add_boost`, `mighty`, `ride`, `shine`, `pie`, `mushroom`, `strike`, `hit`, `stunt_time`, `air_left`, `slip_progress`, `exit_time`, `charge`, `step`, `wheels_on`, `snapshot`, `restore`
+- **`core/kart_specs.gd`** (`KartSpecs`): Parametri fisici finali di un kart. Il pilota e' solo aspetto: non conta.
   - `make`
 - **`core/modes.gd`** (`Modes`): Le modalita' di gioco e come si preparano le loro gare. Tutto qui e' puro calcolo: chi ospita prepara `info` e la spedisce, i conti della classifica tornano uguali su ogni telefono.
-  - `by_id`, `in_arena`, `staged`, `field`, `laps_of`, `cuts`, `route`, `plan`, `team_score`, `team_winner`, `last_leg`, `table`, `next`, `seat`, `course`, `rule`
+  - `by_id`, `in_arena`, `staged`, `qualifying`, `field`, `laps_of`, `cuts`, `route`, `plan`, `team_score`, `team_winner`, `last_leg`, `table`, `next`, `nonstop`, `leg`, `seat`, `course`, `rule`
+- **`core/qualy_rules.gd`** (`QualyRules`): Qualifica del Gran Premio: ognuno gira come se fosse da solo (niente urti, scie ne' cubi) e conta solo il giro piu' veloce.
+  - `step`, `rank`
 - **`core/race_world.gd`** (`RaceWorld`): Gara completa e autorevole: via, contatti, scia, ostacoli, checkpoint, giri, classifica. Gira sull'host.
-  - `add_kart`, `free_refs`, `laps`, `laps_for`, `lap_times`, `finished`, `step`, `arena`, `mates`, `obstacles_ahead`
+  - `add_kart`, `flying`, `admit`, `free_refs`, `laps`, `laps_for`, `lap_times`, `finished`, `step`, `arena`, `mates`, `obstacles_ahead`
 - **`core/steer_assist.gd`** (`SteerAssist`): Aiuto leggero: vicino al bordo e puntando fuori, aggiunge un po' di sterzo verso la strada. Agisce sui comandi, quindi vale uguale in rete.
   - `apply`
 - **`core/track_path.gd`** (`TrackPath`): Tracciato campionato a passo costante. Fonte unica di: altezza, bordi, superficie, avanzamento, linea IA.
@@ -59,17 +61,19 @@ Generata da `python3 tools/mappa.py`: non modificarla a mano. Le funzioni che in
 - **`game/hitbox_view.gd`** (`HitboxView`): Strumento per chi sviluppa: disegna le forme di collisione vere sopra la gara. F3 oppure -- --hitbox. Nelle versioni distribuite non esiste:
   - `asked`, `draw`
 - **`game/hud_view.gd`** (`HudView`): Posizione, classifica, giri, tempo, minimappa, linee di velocita e lampi.
-  - `setup`, `tick`, `shown`, `gift`, `slipstream_burst`, `words`, `notice`
+  - `setup`, `join`, `tick`, `shown`, `gift`, `slipstream_burst`, `words`, `notice`
 - **`game/item_art.gd`** (`ItemArt`): Modelli 3D degli oggetti: cubo da raccogliere e corpi in pista, con la loro animazione. Una funzione _<id> per oggetto. Icone in item_icons.gd.
   - `box`, `update_box`, `pickup_atlas`, `has_model`, `thing`, `animate`
 - **`game/item_icons.gd`** (`ItemIcons`): Icone degli oggetti in stile adesivo: forme piene con un solo contorno scuro attorno a tutto. Stessi colori dei modelli 3D di item_art.gd.
   - `has`, `shapes`, `draw`
-- **`game/kart_badge.gd`** (`KartBadge`): Cio' che la modalita' fa vedere sopra un kart: palloncini (Battaglia), bomba con la miccia (Bomba), segnaposto della squadra (Squadre).
+- **`game/kart_badge.gd`** (`KartBadge`): Cio' che la modalita' fa vedere sopra un kart: palloncini (Battaglia), segnaposto della squadra (Squadre).
   - `setup`, `tick`
 - **`game/kart_powers.gd`** (`KartPowers`): Cio' che gli oggetti fanno vedere addosso a un kart: Bolla, Gazzosa, Discosfera, nuvola del Temporale, panna. Legge KartSim e non lo cambia.
-  - `setup`, `draw`
+  - `setup`, `draw`, `shed`
 - **`game/kart_view.gd`** (`KartView`): Un kart in gara: modello, interpolazione, particelle, segni delle gomme.
-  - `setup`, `set_distance`, `falling`, `rescued`, `label`, `push`, `draw_at`, `dust`, `contact`, `surface`
+  - `setup`, `wear`, `set_distance`, `falling`, `rescued`, `label`, `push`, `draw_at`, `dust`, `contact`, `surface`
+- **`game/live_table.gd`** (`LiveTable`): Classifica da guardare a gara in corso, per chi e' stato eliminato: chi corre ancora, aggiornata ogni secondo, e sotto chi e' fuori.
+  - `setup`
 - **`game/lobby_chat.gd`** (`LobbyChat`): Chat scritta della stanza. Resta aperta mentre il resto della stanza si aggiorna, cosi' chi scrive non perde il testo.
   - `setup`, `send`, `refresh`
 - **`game/main.gd`**: Menu: gara da soli, oppure stanza con gli amici vicini. Da ogni schermata si torna indietro di una, fino a quella iniziale.
@@ -96,13 +100,15 @@ Generata da `python3 tools/mappa.py`: non modificarla a mano. Le funzioni che in
 - **`game/podium.gd`** (`Podium`): Premiazione sulla pista della gara: i primi tre sul podio davanti al traguardo, con i coriandoli. In allenamento c'e' solo chi gioca.
   - `setup`, `tick`
 - **`game/race.gd`** (`Race`): Schermata di gara: fa avanzare RaceWorld a 60 Hz e ne disegna lo stato.
-  - `practice`, `play`, `start`, `begin`, `me`, `things`, `laps_done`, `best_lap`, `close_race`, `follow`, `winners`, `show_results`, `clock`, `pad_scope`, `toggle_pause`
+  - `practice`, `solo`, `start`, `begin`, `expected`, `since`, `gated`, `shell`, `join`, `enter`, `beaten`, `open_table`, `close_table`, `me`, `things`, `laps_done`, `best_lap`, `close_race`, `follow`, `winners`, `show_results`, `clock`, `pad_scope`, `toggle_pause`
 - **`game/race_effects.gd`** (`RaceEffects`): Suoni, scintille, vibrazioni e scritte dei giri durante la gara. Legge lo stato della gara e non cambia mai la simulazione.
-  - `play`
+  - `catch_up`, `play`
 - **`game/records.gd`** (`Records`): Migliori giri fatti su questo telefono, in user://tempi.json: una classifica per ogni pista, cilindrata e scelta dei cubi.
   - `key`, `list`, `best`, `add`, `farthest`, `add_far`, `kart_name`, `driver_name`
 - **`game/records_view.gd`** (`RecordsView`): Classifica dei tempi: a sinistra le piste con il loro record, a destra i migliori giri con pilota e kart. Si apre sopra i menu e i risultati.
   - `open`, `close`
+- **`game/relay.gd`** (`Relay`): Eliminazione senza pause: una Race per ogni mappa, tutte pronte prima del via, unite da portali sul traguardo.
+  - `begin`, `frame`, `last`, `settled`, `after`, `close`, `catch_up`, `alone`, `conclude`
 - **`game/results_view.gd`** (`ResultsView`): Risultati a fine gara: posizione e tempi di chi gioca a sinistra, sotto il podio (Podium), classifica completa a destra. In allenamento la classifica e' quella dei propri giri.
   - `setup`, `line`
 - **`game/rival_tags.gd`** (`RivalTags`): Bollini di chi sta dietro o di fianco: colore del suo kart, posizione in gara e metri. Il bordo va dal giallo al rosso quando si avvicina.
@@ -110,7 +116,7 @@ Generata da `python3 tools/mappa.py`: non modificarla a mano. Le funzioni che in
 - **`game/settings.gd`** (`Settings`): Preferenze del telefono, salvate in user://settings.cfg.
   - `load_file`, `put`
 - **`game/sound.gd`** (`Sound`): Motore, effetti e musica. I volumi stanno nelle impostazioni.
-  - `wav`, `song_of`, `tune`, `hurry`, `hush`, `play`, `power`, `drive`
+  - `wav`, `song_of`, `tune`, `change`, `hurry`, `hush`, `play`, `power`, `drive`
 - **`game/splat_view.gd`** (`SplatView`): Torta in faccia: la panna copre quasi tutta la visuale, sotto a comandi e informazioni. Le chiazze colano
   - `layout`, `throw`, `tick`
 - **`game/stunt_view.gd`** (`StuntView`): Salto acrobatico visto da fuori: ali che si aprono in volo e giravolte del kart. Legge KartSim e non cambia nulla della gara.
@@ -128,9 +134,9 @@ Generata da `python3 tools/mappa.py`: non modificarla a mano. Le funzioni che in
 - **`net/far_peer.gd`** (`FarPeer`): Collegamento fra case diverse: gli stessi messaggi della rete locale, ma passando dal server delle stanze (server/stanze.py, che descrive il formato).
   - `open`, `enter`, `delay`
 - **`net/net.gd`** (`Net`): Gioco con amici, vicini (stesso Wi-Fi o hotspot) o lontani (FarPeer, tramite il server delle stanze). Un telefono ospita e decide tutto, gli altri mandano solo i comandi.
-  - `version`, `host`, `host_far`, `join`, `ip_ok`, `close`, `clean`, `hello`, `refuse`, `far_state`, `update_profile`, `update_setup`, `lobby`, `write`, `tidy`, `chat_up`, `chat_down`, `say`, `say_up`, `say_down`, `seat`, `watching`, `driver_of`, `launch`, `launch_next`, `start_race`, `loaded`, `im_ready`, `all_ready`, `finish_race`, `over`, `send_inputs`, `input_up`, `take_input`, `ack_of`, `send_snap`, `snap_down`, `find`, `stop_find`
+  - `version`, `host`, `host_far`, `join`, `ip_ok`, `close`, `clean`, `hello`, `refuse`, `far_state`, `update_profile`, `update_setup`, `lobby`, `write`, `tidy`, `chat_up`, `chat_down`, `say`, `say_up`, `say_down`, `seat`, `watching`, `id_of`, `push_route`, `route_down`, `launch`, `launch_next`, `start_race`, `loaded`, `im_ready`, `all_ready`, `finish_race`, `over`, `send_inputs`, `input_up`, `take_input`, `late_of`, `ack_of`, `send_snap`, `snap_down`, `take_snap`, `find`, `stop_find`
 - **`net/net_racer.gd`** (`NetRacer`): Lato client: il proprio kart risponde subito (predizione + correzione), gli altri scorrono 100 ms indietro (interpolazione).
-  - `own_input`, `step`
+  - `take_over`, `own_input`, `seen`, `step`
 - **`net/room_code.gd`** (`RoomCode`): Il codice stanza e l'indirizzo locale dell'host scritto corto: 4 caratteri sulle reti 192.168.x.x, 7 altrove.
   - `encode`, `is_far`, `decode`, `local_ips`
 - **`net/snap.gd`** (`Snap`): Fotografia compatta della gara spedita dall'host. ~37 byte per kart, piu lo stato completo del kart di chi riceve.
@@ -220,14 +226,18 @@ Generata da `python3 tools/mappa.py`: non modificarla a mano. Le funzioni che in
 - **`tests/smoke_scene.gd`**: Costruisce davvero le scene di gara di tutte le piste (senza schermo): trova errori di script, non difetti visivi.
 - **`tests/test_allenamento.gd`**: Allenamento, tempi e risultati: giri liberi da soli, cubi a scelta, record salvati e ordinati, schermate di fine gara e classifica. Con -- cartella salva anche le foto (serve uno schermo).
 - **`tests/test_cc.gd`**: Cilindrate 500 e 1000: si va davvero piu' forte, i bot finiscono ogni pista e gli oggetti lanciati restano piu' veloci dei kart. Uso: -s tests/test_cc.gd
+- **`tests/test_cubi_rete.gd`**: Cubi presi da chi e' ospite nella stanza di un altro: cio' che si tocca sul proprio schermo deve arrivare davvero in mano, anche con la rete lenta.
 - **`tests/test_diretto.gd`**: Strada diretta fra due telefoni finti sullo stesso computer: aggancio, pacchetti grandi, spazzatura, chiave sbagliata, caduta e ritorno.
+- **`tests/test_griglia.gd`**: Griglia di partenza: abbastanza spazio fra un kart e l'altro su ogni pista, anche in venti, e nessuno che parta su una rampa, contro un ostacolo o in un taglio.
 - **`tests/test_items.gd`**: Oggetti: ogni uso, chi vince fra gli effetti, urti a ogni velocita' e quota, probabilita', fotografia di rete. Uso: -s tests/test_items.gd
 - **`tests/test_limits.gd`**: Bordi, quote, cadute e rientri di tutte le piste: cio' che si vede deve essere cio' che si tocca. Uso: -s tests/test_limits.gd
 - **`tests/test_menu.gd`**: Percorre i menu come chi gioca: avanti, indietro, scelte che restano, gara e stanza che le ricevono. Il layout lo prova test_touch.
 - **`tests/test_menu_modi.gd`**: Ogni modalita' come la vive chi gioca da solo: scelta nel menu, gara, risultati, tappa seguente, eliminazione e ritorno al menu.
-- **`tests/test_modi.gd`**: Regole delle modalita', senza schermo: preparazione delle partite, torneo, eliminazione, squadre, arene, bomba, contro il tempo, gare a sorpresa.
+- **`tests/test_modi.gd`**: Regole delle modalita', senza schermo: preparazione delle partite, torneo, eliminazione, squadre, arene, contro il tempo, gare a sorpresa.
 - **`tests/test_motori.gd`**: Voci dei motori: una per kart, cicli chiusi, marce che non balbettano, giri che seguono la velocita'. Uso: -s tests/test_motori.gd
 - **`tests/test_pad.gd`**: Gamepad: dal menu alla gara, pausa e ritorno, usando soltanto eventi di un pad. Poi tasti cambiati, assi strani, pad-tastiera e schermata iniziale.
+- **`tests/test_piloti.gd`**: Modelli dei piloti, controllati con i numeri: ogni pezzo deve toccarne un altro, spuntare abbastanza da vedersi senza sfarfallare, e il kart non deve attraversare la testa.
+- **`tests/test_portale.gd`**: Eliminazione senza pause (game/relay.gd): chi si salva attraversa il portale e prosegue, chi e' fuori guarda, apre la classifica ed esce.
 - **`tests/test_razzo.gd`**: La Gazzosa porta alle spalle del primo ma non lo supera e non lo tocca: ogni pista, cilindrate e distacchi diversi, con il primo guidato da un bot.
 - **`tests/test_salti.gd`**: Salti acrobatici: si vola dritti e si atterra in pista a ogni cilindrata, nei due versi; l'acrobazia finita da' lo scatto, quella interrotta no; i bot le fanno; lo stato passa per la rete.
 - **`tests/test_strisce.gd`**: Strisce dello scatto: su ogni pista e nei due versi chi ci passa sopra parte, chi passa accanto no, e non stanno in curva ne' sopra i cubi.
@@ -247,7 +257,7 @@ Generata da `python3 tools/mappa.py`: non modificarla a mano. Le funzioni che in
 
 - **`tools/make_trame.gd`**: Disegna le trame originali di terreno, strada, rocce e foglie in un'unica tavola: art/trame/trame.png (8 riquadri da 512). Uso: godot --headless --path . -s tools/make_trame.gd
 - **`tools/render_icon.gd`**: Converte gli SVG di tools/make_icon.py nei PNG richiesti da Android (icona adattiva + icona classica).
-- **`tools/make_arene.py`**: Scrive data/arene.json: le arene di Battaglia e Bomba.
+- **`tools/make_arene.py`**: Scrive data/arene.json: le arene della Battaglia.
 - **`tools/make_audio.py`**: Sintetizza gli effetti in audio/*.wav (nessun campione di terzi). I motori sono in tools/make_motori.py. Le musiche sono in tools/make_music.py. Uso: python3 tools/make_audio.py
 - **`tools/make_aurora.py`**: Disegna "Nastro d'Aurora", la pista sospesa originale: un nastro senza bordi, con rettilinei e curve larghe, che passa sotto se stesso. Uso: python3 tools/make_aurora.py
 - **`tools/make_caduta.py`**: Sintetizza i suoni di Nastro d'Aurora in audio/: caduta.wav (il fischio di chi precipita) e lanterne.wav (il ritorno in pista). Uso: python3 tools/make_caduta.py

@@ -3,6 +3,7 @@ extends RefCounted
 ## Lato client: il proprio kart risponde subito (predizione + correzione), gli altri scorrono 100 ms indietro (interpolazione).
 
 const BEHIND := 6.0 ## passi di ritardo per i kart altrui
+const TRUST := 0.8 ## secondi entro cui chi ospita conferma un cubo toccato qui
 
 var w: RaceWorld
 var mine: int
@@ -17,10 +18,20 @@ var worst := 0.0 ## per le prove: correzione massima, quante sopra 0,5 m, quante
 var jolts := 0
 var taken := 0
 var events := 0
+var grabbed := {} ## cubo toccato qui e non ancora confermato -> secondi che restano: sparisce subito, senza aspettare la rete
+var hope := 0.0 ## finche' > 0 l'oggetto e' in arrivo: si mostra gia' la girandola delle icone
 
 func _init(world: RaceWorld, i: int) -> void:
 	w = world
 	mine = i
+
+## Il proprio kart, o quello che si guarda, e' passato in questa mappa: i comandi gia' spediti continuano a contare.
+func take_over(old: NetRacer, i: int, only_watch: bool) -> void:
+	mine = i
+	watch = only_watch
+	seq = old.seq
+	sent = old.sent.duplicate()
+	shift = w.karts[i].pos * 0.0
 
 func own_input(inp: KartInput) -> PackedInt32Array:
 	seq += 1
@@ -32,7 +43,37 @@ func own_input(inp: KartInput) -> PackedInt32Array:
 		last.append(x[1])
 	return last
 
+## Passo dell'ultima fotografia arrivata; 0 = nessuna.
+func seen() -> int:
+	return int(snaps[-1].tick) if not snaps.is_empty() else 0
+
 func step(inp: KartInput, data: PackedByteArray) -> void:
+	var was := w.karts[mine].pos
+	_step(inp, data)
+	if not watch:
+		_grab(was)
+
+## Cubi toccati dal proprio kart: qui si tolgono e basta, cosa esce lo decide chi ospita.
+func _grab(was: Vector3) -> void:
+	var k := w.karts[mine]
+	hope = maxf(hope - RaceWorld.DT, 0.0) if k.item < 0 else 0.0
+	for q: int in grabbed.keys():
+		grabbed[q] -= RaceWorld.DT
+		if grabbed[q] <= 0.0:
+			grabbed.erase(q)
+	if w.time < 0.0 or k.lost() or k.finish_time >= 0.0 or was.distance_squared_to(k.pos) > 16.0:
+		return
+	for q in w.items.boxes.size():
+		var b: Dictionary = w.items.boxes[q]
+		var at: Vector3 = b.pos
+		if b.wait > 0.0 or absf(k.pos.x - at.x) > 4.0 or absf(k.pos.z - at.z) > 4.0 or not ItemHit.kart(k, was, at, at, ItemSystem.BOX_R, ItemSystem.BOX_TALL):
+			continue
+		b.wait = 1.0
+		grabbed[q] = TRUST
+		if k.item < 0:
+			hope = TRUST
+
+func _step(inp: KartInput, data: PackedByteArray) -> void:
 	events = 0
 	var k := w.karts[mine]
 	var ended := k.finish_time >= 0.0
@@ -66,9 +107,10 @@ func _keep(s: Dictionary) -> void:
 		var bits: int = s.karts[i].powers
 		w.karts[i].out = bits >> 4 & 1 != 0
 		w.karts[i].lives = bits >> 5 & 3
-		w.karts[i].bomb = bits >> 7 & 1 != 0
 	if w.rules:
 		w.rules.left = s.left
+		if w.rules is QualyRules and s.best.size() == w.karts.size():
+			w.rules.best = s.best
 
 func _take(s: Dictionary, inp: KartInput) -> void:
 	_keep(s)
@@ -104,7 +146,10 @@ func _take(s: Dictionary, inp: KartInput) -> void:
 
 func _state(s: Dictionary) -> void:
 	for q in w.items.boxes.size():
-		w.items.boxes[q].wait = 0.0 if s.boxes[q / 8] >> (q % 8) & 1 else 1.0
+		var there: bool = s.boxes[q / 8] >> (q % 8) & 1
+		if not there:
+			grabbed.erase(q) # confermato
+		w.items.boxes[q].wait = 0.0 if there and not grabbed.has(q) else 1.0
 	_take_things(s)
 	for q in s.order.size():
 		w.order[q] = s.order[q]
@@ -146,7 +191,9 @@ func _others() -> void:
 		if i == mine and not watch and w.karts[i].finish_time < 0.0:
 			continue
 		var k := w.karts[i]
-		var x: Dictionary = a.karts[i]
+		if i >= b.karts.size(): # appena arrivato dal portale: in quella fotografia non c'era
+			continue
+		var x: Dictionary = a.karts[i] if i < a.karts.size() else b.karts[i]
 		var y: Dictionary = b.karts[i]
 		k.pos = x.pos.lerp(y.pos, f) if x.pos.distance_to(y.pos) < 15.0 else y.pos
 		k.yaw = lerp_angle(x.yaw, y.yaw, f)

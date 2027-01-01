@@ -64,24 +64,29 @@ func run() -> void:
 		await until(func() -> bool: return r.world.time > 5.0, 30.0)
 		var size := Snap.write(r.world, 0, 0, 0).size()
 		check(size < 1392, "una fotografia di 20 kart sta in un pacchetto: %d byte" % size)
-	await ended(r, "taglio 1", 240.0)
+	var y: Relay = main.relay
 	var out := role != "amico2"
-	check((r.world.order.find(r.own) >= 15) == out, "%s: arrivato %d°" % ["eliminato" if out else "salvo", r.world.order.find(r.own) + 1])
-	if role == "host":
-		await create_timer(2.0).timeout
-		r.results.onward.emit()
-	check(await until(func() -> bool: return is_instance_valid(main.race) and main.race != r and main.race != null, 20.0), "seconda tappa avviata per tutti")
+	check(await until(func() -> bool: return y.gates.size() > 0 and y.gates[0].shut, 260.0), "primo portale chiuso")
+	print("ORDINE primo portale %s %s" % [y.gates[0].via, y.gates[0].order])
+	check((y.gates[0].order.find(r.own) >= 15) == out, "%s: arrivato %d°" % ["eliminato" if out else "salvo", y.gates[0].order.find(r.own) + 1])
+	check(await until(func() -> bool: return main.race.leg == 1, 10.0), "nella seconda mappa senza schermate in mezzo")
 	r = main.race
-	wheel(r)
 	check(r.world.karts.size() == 15 and int(r.info.track) != 0, "in 15 su un'altra mappa")
-	check(r.watch == out, "chi e' fuori guarda, chi e' dentro corre")
-	check(await until(func() -> bool: return r.world.time > (16.0 if role == "host" else 12.0), 60.0), "la gara avanza per tutti")
+	check(r.watch == out and (r.bar != null) == out, "chi e' fuori guarda, chi e' dentro corre")
+	print("ORDINE seconda griglia %s" % [r.grid_info.map(func(g: Dictionary) -> int: return g.n)])
+	var at: float = r.world.time
+	check(await until(func() -> bool: return r.world.time > at + 8.0, 60.0), "la gara avanza per tutti")
 	if out:
 		r.follow()
-		check(r.world.karts[r.mine].progress > 50.0, "si vedono correre gli altri: %.0f m" % r.world.karts[r.mine].progress)
+	check(r.me().progress > 50.0 and r.me().speed > 3.0, "si corre, o si vedono correre gli altri: %.0f m" % r.me().progress)
+	if role == "amico2":
+		check(r.racer.taken > 100 and r.racer.jolts < r.racer.taken / 10, "il proprio kart continua a rispondere subito: %d correzioni grandi su %d" % [r.racer.jolts, r.racer.taken])
+	await create_timer(4.0).timeout
 	if role == "host":
-		r.close_race()
-	await ended(r, "taglio 2", 20.0)
+		main.relay.conclude()
+	check(await until(func() -> bool: return main.race.results != null, 30.0), "risultati per tutti")
+	r = main.race
+	print("ORDINE finale %s" % [r.world.order])
 	await create_timer(1.0).timeout
 	r.quit_race.emit()
 	await create_timer(1.0).timeout

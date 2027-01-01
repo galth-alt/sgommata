@@ -27,7 +27,7 @@ func _init() -> void:
 
 func _world(t: Dictionary, n := 1, cc := "150") -> RaceWorld:
 	var w := RaceWorld.new(t, 5)
-	for i in n: w.add_kart(Catalog.characters[i], Catalog.karts[i], cc)
+	for i in n: w.add_kart(Catalog.karts[i], cc)
 	w.items.on = false
 	w.tick = 200; w.time = 0.4
 	return w

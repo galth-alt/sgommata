@@ -22,6 +22,23 @@ var _slow := 0.0
 func _init(r: Race) -> void:
 	race = r
 
+## Si entra in una mappa gia' in corsa: cio' che e' successo prima non va mostrato, e non c'e' conto alla rovescia.
+func catch_up() -> void:
+	beep = 0
+	last_lap = race.me().lap
+	for i in race.views.size():
+		var v := race.views[i]
+		seen[i] = [v.hits, v.boosts, v.lands, v.exits]
+	var k := race.me()
+	was_roll = k.roulette > 0.0
+	was_item = k.item
+	was_n = k.item_n
+	was_cream = k.cream
+	_slow = k.slow
+	flying = k.glide > 0.0
+	for t: Dictionary in race.things():
+		bodies[t.id] = t
+
 ## Una volta per passo di fisica. e = eventi (KartSim.Ev) del kart di chi gioca.
 func play(e: int) -> void:
 	_effects(e)

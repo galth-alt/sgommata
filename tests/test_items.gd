@@ -40,7 +40,7 @@ func kind(id: String) -> int:
 func world(track: int, n: int, clear := true) -> RaceWorld:
 	var w := RaceWorld.new(Catalog.tracks[track])
 	for i in n:
-		w.add_kart(Catalog.characters[(8 + i * 5) % 20], Catalog.karts[i * 3 % 20], "150")
+		w.add_kart(Catalog.karts[i * 3 % 20], "150")
 	w.tick = 300
 	if clear:
 		w.items.boxes.clear()
@@ -281,6 +281,7 @@ func _hunt(track: int, defend: Callable, speed := 27.0) -> Dictionary:
 		var a := ins(w)
 		a[2] = bot.think(w.karts[2], w)
 		a[2].item = false
+		a[2].drift = false # lo scatto di uscita da una derapata e' gia' una schivata
 		var t: Dictionary = w.items.things[0] if w.items.things else {}
 		if t and t.fase > 0:
 			out.warn += RaceWorld.DT

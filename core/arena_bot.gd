@@ -1,6 +1,6 @@
 class_name ArenaBot
 extends RefCounted
-## Pilota automatico delle arene: cerca un cubo se non ha niente in mano, altrimenti da' la caccia al kart piu' vicino. Con la bomba insegue, senza la bomba scappa da chi ce l'ha.
+## Pilota automatico delle arene: cerca un cubo se non ha niente in mano, altrimenti da' la caccia al kart piu' vicino.
 
 var skill := 1.0
 var inp := KartInput.new()
@@ -20,13 +20,8 @@ func drive(i: int, k: KartSim, w: RaceWorld) -> KartInput:
 	if _prey < 0 or w.karts[_prey].out or _think <= 0.0:
 		_prey = _nearest(i, w)
 		_think = lerpf(2.5, 0.7, skill)
-	var rules: ArenaRules = w.rules
 	var goal := k.pos + KartSim.dir(k.yaw) * 10.0
-	var bomber := rules.holder() if rules.kind == "bomba" else -1
-	if bomber >= 0 and bomber != i and _ring(w, k, w.karts[bomber]) < 34.0: # via, dall'altra parte
-		var away := -signf(wrapf(w.karts[bomber].loc.s - k.loc.s, -w.track.length * 0.5, w.track.length * 0.5))
-		goal = w.track.point(k.loc.s + (away if away != 0.0 else 1.0) * 14.0, lerpf(k.loc.lat, w.track.main.half * 0.55 * (1.0 if i % 2 else -1.0), 0.4))
-	elif bomber != i and k.item < 0 and k.roulette <= 0.0:
+	if k.item < 0 and k.roulette <= 0.0:
 		goal = _box(k, w)
 	elif _prey >= 0:
 		var foe := w.karts[_prey]
@@ -67,9 +62,6 @@ func _nearest(i: int, w: RaceWorld) -> int:
 				bd = d
 				best = j
 	return best
-
-func _ring(w: RaceWorld, a: KartSim, b: KartSim) -> float:
-	return absf(wrapf(b.loc.s - a.loc.s, -w.track.length * 0.5, w.track.length * 0.5)) + absf(a.loc.lat - b.loc.lat) * 0.5
 
 func _box(k: KartSim, w: RaceWorld) -> Vector3:
 	var best := k.pos + KartSim.dir(k.yaw) * 10.0
