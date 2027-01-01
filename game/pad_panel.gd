@@ -19,7 +19,7 @@ func _ready() -> void:
 	theme = MenuStyle.theme()
 	pad = get_tree().root.find_child("Pad", true, false)
 	var veil := ColorRect.new()
-	veil.color = Color(0.03, 0.05, 0.1, 0.8)
+	veil.color = Color(MenuStyle.BG, 0.8)
 	add_child(veil)
 	veil.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	var margin := MarginContainer.new()

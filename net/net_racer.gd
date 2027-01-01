@@ -106,7 +106,6 @@ func _keep(s: Dictionary) -> void:
 	for i in s.karts.size(): # cio' che decidono le regole vale subito, anche per il proprio kart
 		var bits: int = s.karts[i].powers
 		w.karts[i].out = bits >> 4 & 1 != 0
-		w.karts[i].lives = bits >> 5 & 3
 	if w.rules:
 		w.rules.left = s.left
 		if w.rules is QualyRules and s.best.size() == w.karts.size():

@@ -1,59 +1,61 @@
 class_name KartBadge
 extends Node3D
-## Cio' che la modalita' fa vedere sopra un kart: palloncini (Battaglia), segnaposto della squadra (Squadre).
+## Segnaposto della squadra sopra un kart: un cono con la punta verso la testa del pilota.
 
-const COLORS: Array[Color] = [Color("ff5d6c"), Color("ffd23f"), Color("4cc3ff")]
+const TALL := 0.62 ## altezza del cono, in metri
+const WIDE := 0.32 ## raggio in cima
+const GAP := 0.2 ## aria fra la punta e la cosa piu' alta del pilota: orecchie, cappelli, ciuffi
+const LIFT := 1.15 ## quanto sale per fare posto a nuvola e discosfera, che stanno anche loro sopra la testa
 static var _mesh := {}
+static var _mat: StandardMaterial3D
 
-var sim: KartSim
 var view: KartView
-var balloons: Array[Node3D] = []
+var tip := 0.0 ## altezza della punta da terra, a kart fermo
 var _t := randf() * 5.0
-var _lives := 0
+var _up := 0.0
 
 func setup(v: KartView, team: int) -> void:
 	view = v
-	sim = v.sim
-	_lives = sim.lives
-	if team >= 0:
-		var m := _node("squadra%d" % team, func(k: MeshKit) -> void:
-			k.lathe([Vector2(0, -0.42), Vector2(0.34, 0.12), Vector2(0.3, 0.22), Vector2(0, 0.26)], (Modes.TEAM_COLORS[team] * Modes.TEAM_COLORS[team]).darkened(0.1), Transform3D.IDENTITY, 4), MeshKit.glow())
-		m.position.y = 2.55
-		add_child(m)
-		balloons.append(m) # ondeggia come i palloncini, ma non scoppia
-
-func _node(id: String, make: Callable, mat: Material = null) -> MeshInstance3D:
-	if not _mesh.has(id):
-		var k := MeshKit.new()
-		make.call(k)
-		_mesh[id] = k.mesh()
+	tip = top(v.close) + GAP
 	var m := MeshInstance3D.new()
-	m.mesh = _mesh[id]
-	m.material_override = mat if mat else MeshKit.toon()
+	m.mesh = cone(team)
+	if _mat == null: # colore pieno, senza ombre: si riconosce la squadra anche di notte
+		_mat = StandardMaterial3D.new()
+		_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_mat.vertex_color_use_as_albedo = true
+		_mat.vertex_color_is_srgb = true
+	m.material_override = _mat
 	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	return m
+	add_child(m)
+	if v.tag: # il nome di un amico sta sopra il cono, non dentro
+		v.tag.position.y = maxf(v.tag.position.y, tip + TALL + 0.4)
+	tick(0.0)
 
-func _balloon(i: int) -> Node3D:
-	var m := _node("palloncino%d" % i, func(k: MeshKit) -> void:
-		k.blob(Vector3(0, 1.0, 0), Vector3(0.62, 0.76, 0.62), COLORS[i], 1.0, Basis.IDENTITY, 16, 10)
-		k.lathe([Vector2(0, 0.55), Vector2(0.09, 0.55), Vector2(0.02, 0.65)], COLORS[i].darkened(0.2), Transform3D.IDENTITY, 8)
-		k.tube(Vector3.ZERO, Vector3(0, 0.56, 0), 0.014, 0.014, Color("f4f4f4"), 5))
-	m.position = Vector3((i - 1) * 0.55, 1.05, 0.75)
-	return m
+static func cone(team: int) -> ArrayMesh:
+	if not _mesh.has(team):
+		var c := Modes.TEAM_COLORS[team]
+		var k := MeshKit.new()
+		k.lathe([Vector2(0, 0), Vector2(WIDE * 0.5, TALL * 0.44)], c.darkened(0.22), Transform3D.IDENTITY, 20) # punta piu' scura: si capisce il verso anche senza luce
+		k.lathe([Vector2(WIDE * 0.5, TALL * 0.44), Vector2(WIDE, TALL * 0.88)], c, Transform3D.IDENTITY, 20)
+		k.lathe([Vector2(WIDE, TALL * 0.88), Vector2(WIDE, TALL)], Color.WHITE, Transform3D.IDENTITY, 20)
+		k.lathe([Vector2(WIDE, TALL), Vector2(0, TALL)], c.lightened(0.3), Transform3D.IDENTITY, 20)
+		_mesh[team] = k.mesh()
+	return _mesh[team]
 
-## Torna vero quando un palloncino e' appena scoppiato.
-func tick(dt: float) -> bool:
+## Il punto piu' alto di kart e pilota, in metri da terra.
+static func top(model: KartModel) -> float:
+	var high := 0.0
+	for m: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+		var t := m.transform
+		var up := m.get_parent()
+		while up != model:
+			t = (up as Node3D).transform * t
+			up = up.get_parent()
+		var box := t * m.get_aabb()
+		high = maxf(high, box.end.y)
+	return high
+
+func tick(dt: float) -> void:
 	_t += dt
-	var popped := false
-	if sim.lives != _lives:
-		popped = sim.lives < _lives
-		_lives = sim.lives
-	if sim.lives > 0 and balloons.is_empty():
-		for i in ArenaRules.LIVES:
-			balloons.append(_balloon(i))
-			add_child(balloons[i])
-	for i in balloons.size():
-		balloons[i].rotation = Vector3(-clampf(sim.speed * 0.012, 0.0, 0.4) + sin(_t * 2.3 + i) * 0.08, _t * 1.6 if balloons.size() == 1 else 0.0, sin(_t * 1.9 + i * 2.0) * 0.1)
-		if balloons.size() > 1:
-			balloons[i].visible = i < sim.lives
-	return popped
+	_up = move_toward(_up, LIFT if view.sim.slow > 0.0 or view.sim.star > 0.0 else 0.0, dt * 5.0)
+	position.y = tip + _up + 0.05 + sin(_t * 3.0) * 0.05

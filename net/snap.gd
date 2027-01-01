@@ -15,7 +15,7 @@ static func write(w: RaceWorld, mine: int, ack: int, events: int) -> PackedByteA
 		b.put_16(int(k.yaw * 10000.0)); b.put_16(int(k.vyaw * 10000.0))
 		b.put_half(k.speed); b.put_half(k.ground_vy)
 		b.put_u8(int(k.grounded) | int(k.boost > 0.0) << 1 | int(k.shield > 0.0) << 2 | int(k.slow > 0.0) << 3 | int(k.golden > 0.0) << 4 | int(k.mini > 0.0) << 5 | k.drift_level << 6)
-		b.put_u8(int(k.star > 0.0) | int(k.star > float(Catalog.phys.star_warn)) << 1 | int(k.rocket > 0.0) << 2 | int(k.cream > 0.0) << 3 | int(k.out) << 4 | clampi(k.lives, 0, 3) << 5)
+		b.put_u8(int(k.star > 0.0) | int(k.star > float(Catalog.phys.star_warn)) << 1 | int(k.rocket > 0.0) << 2 | int(k.cream > 0.0) << 3 | int(k.out) << 4)
 		b.put_u8((k.drift_dir + 1) | k.stunts << 2 | int(k.stunt_t > 0.0) << 4 | int(k.glide > 0.0) << 5 | int(k.strip > 0.0) << 6)
 		b.put_half(k.spin)
 		b.put_float(k.progress)

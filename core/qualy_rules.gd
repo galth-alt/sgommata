@@ -3,7 +3,7 @@ extends RefCounted
 ## Qualifica del Gran Premio: ognuno gira come se fosse da solo (niente urti, scie ne' cubi) e conta solo il giro piu' veloce.
 
 const LAPS := 3
-const arena := false
+const SIDE := 1.9 ## metri fra un kart e quello accanto al via, se la strada basta
 var world: WeakRef
 var left := 0.0 ## non serve qui: la fotografia di rete lo chiede a tutte le regole
 var best := PackedFloat32Array() ## giro piu' veloce di ogni kart; -1 = ancora nessuno
@@ -15,8 +15,11 @@ func _init(w: RaceWorld) -> void:
 	w.items.on = false
 	w.items.boxes.clear()
 	var first := float(Catalog.phys.griglia.primo)
-	for k in w.karts: # tutti dallo stesso punto: nessuno ha un primo giro piu' corto
-		k.place(-first, 0.0)
+	var n := w.karts.size()
+	var gap := minf(SIDE, (w.track.main.half * 2.0 - 2.4) / maxf(n - 1, 1.0))
+	for i in n: # tutti in fila sulla stessa linea: nessuno ha un primo giro piu' corto, e si vedono tutti
+		var k := w.karts[i]
+		k.place(-first, (i - (n - 1) * 0.5) * gap)
 		k.progress = -first
 		best.append(-1.0)
 

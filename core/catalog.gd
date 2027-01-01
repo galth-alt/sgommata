@@ -5,7 +5,6 @@ const STATS := ["velocita", "accelerazione", "maneggevolezza", "peso", "miniturb
 const STAT_BUDGET := 34
 
 static var tracks: Array = []
-static var arenas: Array = [] ## anelli larghissimi per la Battaglia: stessi campi di una pista
 static var characters: Array = []
 static var karts: Array = []
 static var items: Array = []
@@ -16,7 +15,6 @@ static func ensure() -> void:
 	if not phys.is_empty():
 		return
 	tracks = _read("tracks")
-	arenas = _read("arene")
 	characters = _read("characters")
 	karts = _read("karts")
 	items = _read("items")
@@ -64,7 +62,7 @@ static func validate() -> PackedStringArray:
 	for k: Dictionary in karts:
 		if not engines.has(k.id):
 			err.append("kart %s: manca la voce in motori.json" % k.id)
-	for t: Dictionary in tracks + arenas:
+	for t: Dictionary in tracks:
 		for k: String in ["points", "width", "surface", "look", "brano", "obstacles", "shortcuts", "laps", "item_rows"]:
 			if not t.has(k):
 				err.append("%s: manca %s" % [t.id, k])

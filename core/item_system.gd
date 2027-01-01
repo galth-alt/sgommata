@@ -203,33 +203,18 @@ func _shoot(i: int, kind: int, it: Dictionary, way: float) -> void:
 	var d := KartSim.dir(k.yaw) * way
 	_add(kind, i, k.pos + d * 2.4, {"dir": d, "loc": _loc(k), "target": _prey(i), "ttl": it.durata, "arm": 0.3})
 
-## Chi punta il Calabrone: in gara il primo avversario davanti, in un'arena il kart piu' vicino, meglio se di fronte.
+## Chi punta il Calabrone: il primo avversario davanti.
 func _prey(i: int) -> int:
-	if world.arena():
-		var k := world.karts[i]
-		var best := -1
-		var bd := INF
-		for j in world.karts.size():
-			var o := world.karts[j]
-			if j != i and not o.lost():
-				var to := o.pos - k.pos
-				var d := to.length() * (1.0 if to.dot(KartSim.dir(k.yaw)) > 0.0 else 2.5)
-				if d < bd:
-					bd = d
-					best = j
-		return best
 	for r in range(world.order.find(i) - 1, -1, -1):
 		if not world.mates(i, world.order[r]):
 			return world.order[r]
 	return -1
 
-## Gli avversari ancora in gara davanti a i; in un'arena, tutti gli altri.
+## Gli avversari ancora in gara davanti a i.
 func _ahead(i: int) -> Array[KartSim]:
 	var out: Array[KartSim] = []
 	for j: int in world.order:
 		if j == i:
-			if world.arena():
-				continue
 			break
 		if world.karts[j].finish_time < 0.0 and not world.karts[j].out and not world.mates(i, j):
 			out.append(world.karts[j])
@@ -317,8 +302,6 @@ func _muovi_inseguitore(t: Dictionary, it: Dictionary, dt: float) -> bool:
 	var aim: Vector3
 	if tg and not tg.lost() and tg.pos.distance_to(t.pos) < 22.0 and absf(tg.pos.y - (t.pos as Vector3).y) < 5.0:
 		aim = tg.pos
-	elif tg and world.arena():
-		aim = ArenaRules.toward(world.track, loc, tg.loc, tg.pos)
 	elif loc.branch >= 0:
 		var st := world.track.branches[loc.branch]
 		aim = st.pts[mini(loc.i + 6, st.n - 1)] + st.tan[st.n - 1] * (6.0 if loc.i + 6 >= st.n else 0.0)

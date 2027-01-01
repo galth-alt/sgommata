@@ -2,14 +2,15 @@ class_name MenuStyle
 extends RefCounted
 ## Stile comune dei menu: colori, font, tema e costruttori di pulsanti, etichette e pannelli.
 
-const BG := Color("0a1220")
-const PANEL := Color("142235")
-const PANEL_LIGHT := Color("1c2d42")
-const LINE := Color("344a60")
-const WHITE := Color("f3f7fa")
-const MUTED := Color("aabacc")
-const ACCENT := Color("f7c74b")
-const MINT := Color("75dfdf")
+const BG := Color("1b1126") ## inchiostro: fondo dei riquadri e scritte sul bianco
+const PANEL := Color("2a1b38")
+const PANEL_LIGHT := Color("3b294d")
+const LINE := Color("5a4470")
+const WHITE := Color("fdf8ff")
+const MUTED := Color("d3c6de")
+const ACCENT := Color("ffffff") ## scelto, o da premere
+const MINT := Color("ffb391") ## titoletti
+const GLASS := Color(0.07, 0.03, 0.1, 0.4) ## riquadri che lasciano passare il colore dello sfondo
 const FONT := preload("res://art/menu/Text.ttf")
 const BOLD := preload("res://art/menu/TextBold.ttf")
 const HEAD := preload("res://art/menu/Heading.ttf")
@@ -32,26 +33,26 @@ static func theme() -> Theme:
 		t.set_color("font_color", kind, WHITE)
 		t.set_color("font_hover_color", kind, WHITE)
 		t.set_color("font_pressed_color", kind, BG)
-		t.set_color("font_disabled_color", kind, Color("748297"))
+		t.set_color("font_disabled_color", kind, Color("8d7c9e"))
 	t.set_stylebox("normal", "Button", flat(PANEL_LIGHT, LINE, 1, 9, 10))
-	t.set_stylebox("hover", "Button", flat(Color("29445d"), MINT, 1, 9, 10))
+	t.set_stylebox("hover", "Button", flat(Color("54396c"), MINT, 1, 9, 10))
 	t.set_stylebox("pressed", "Button", flat(ACCENT, ACCENT, 1, 9, 10))
-	t.set_stylebox("disabled", "Button", flat(Color("172335"), Color("28374a"), 1, 9, 10))
+	t.set_stylebox("disabled", "Button", flat(Color("241830"), Color("3a2a4b"), 1, 9, 10))
 	t.set_stylebox("focus", "Button", flat(Color.TRANSPARENT, MINT, 2, 9, 0))
 	t.set_stylebox("normal", "OptionButton", flat(PANEL_LIGHT, LINE, 1, 9, 10))
-	t.set_stylebox("hover", "OptionButton", flat(Color("29445d"), MINT, 1, 9, 10))
+	t.set_stylebox("hover", "OptionButton", flat(Color("54396c"), MINT, 1, 9, 10))
 	t.set_stylebox("pressed", "OptionButton", flat(PANEL_LIGHT, MINT, 1, 9, 10))
 	t.set_stylebox("focus", "OptionButton", flat(Color.TRANSPARENT, MINT, 2, 9, 0))
 	t.set_color("font_pressed_color", "OptionButton", WHITE)
 	t.set_stylebox("panel", "PopupMenu", flat(PANEL_LIGHT, LINE, 2, 10, 8))
-	t.set_stylebox("hover", "PopupMenu", flat(Color("324c63"), Color.TRANSPARENT, 0, 6, 6))
+	t.set_stylebox("hover", "PopupMenu", flat(Color("64477d"), Color.TRANSPARENT, 0, 6, 6))
 	t.set_color("font_color", "PopupMenu", WHITE)
 	t.set_color("font_hover_color", "PopupMenu", WHITE)
 	t.set_constant("v_separation", "PopupMenu", 10)
 	t.set_stylebox("normal", "LineEdit", flat(PANEL_LIGHT, LINE, 1, 9, 12))
 	t.set_stylebox("focus", "LineEdit", flat(PANEL_LIGHT, MINT, 2, 9, 12))
 	t.set_stylebox("panel", "PanelContainer", flat(PANEL, LINE, 1, 14, 18))
-	t.set_stylebox("background", "ProgressBar", flat(Color("26384b"), Color.TRANSPARENT, 0, 4, 0))
+	t.set_stylebox("background", "ProgressBar", flat(Color(0, 0, 0, 0.35), Color.TRANSPARENT, 0, 4, 0))
 	t.set_stylebox("fill", "ProgressBar", flat(MINT, Color.TRANSPARENT, 0, 4, 0))
 	return t
 
@@ -74,6 +75,51 @@ static func select_button(b: Button, active: bool, primary := false) -> void:
 	b.add_theme_color_override("font_hover_color", ink)
 	b.add_theme_color_override("font_pressed_color", BG)
 	b.add_theme_color_override("font_focus_color", ink)
+
+## Riquadro di un elenco: vetro scuro, bianco quando e' scelto. Le scritte dentro (meta "testi") cambiano con lui.
+static func select_tile(b: Button, active: bool) -> void:
+	var ink := BG if active else WHITE
+	b.add_theme_stylebox_override("normal", flat(ACCENT if active else GLASS, ACCENT, 0, 16, 8))
+	b.add_theme_stylebox_override("hover", flat(ACCENT if active else Color(GLASS, 0.6), ACCENT, 0, 16, 8))
+	b.add_theme_stylebox_override("pressed", flat(ACCENT.darkened(0.13), ACCENT, 0, 16, 8))
+	for l: CanvasItem in b.get_meta("testi", []):
+		l.modulate = Color(ink, l.get_meta("forza", 1.0))
+
+static func tile(action: Callable) -> Button:
+	var b := Button.new()
+	b.clip_contents = true
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	b.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	b.pressed.connect(action)
+	return b
+
+## Colore della scritta di un pulsante: scura sul bianco, chiara sul resto.
+static func ink(b: Button, active: bool) -> void:
+	for k in ["font_color", "font_hover_color", "font_focus_color"]: b.add_theme_color_override(k, BG if active else WHITE)
+
+## Colonna con un titoletto, dentro una riga.
+static func titled(h: Control, title: String) -> VBoxContainer:
+	var v := VBoxContainer.new()
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	v.add_theme_constant_override("separation", 3)
+	h.add_child(v)
+	v.add_child(label(title, 20, WHITE, false, true))
+	return v
+
+## Scritta grande quanto serve per stare in quella larghezza.
+static func fit(l: Label, s: String, wide: float, most: int) -> void:
+	l.text = s
+	var w := HEAD.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, 100).x
+	l.add_theme_font_size_override("font_size", mini(most, int(wide * 97.0 / maxf(w, 1.0))))
+
+## Il colore che prende il menu: quello del personaggio (o della pista), mai cosi' chiaro da nascondere le scritte bianche.
+static func tint(colors: Array) -> Color:
+	var c := Color(colors[0])
+	for q: Variant in colors:
+		if Color(q).s > 0.4 and Color(q).v > 0.35:
+			c = Color(q)
+			break
+	return Color.from_hsv(c.h, clampf(c.s, 0.45, 0.82), clampf(c.v, 0.5, 0.72 if c.h > 0.08 and c.h < 0.5 else 0.82))
 
 static func button(s: String, action: Callable, primary := false, height := 52) -> Button:
 	var b := Button.new()

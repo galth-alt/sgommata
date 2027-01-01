@@ -1,5 +1,5 @@
 extends SceneTree
-## Modalita' fra telefoni diversi: eliminazione a 20 (due giocatori fuori al primo taglio che poi guardano) e battaglia. Uso: tests/net_modi.sh [perdita] [ritardo]
+## Modalita' fra telefoni diversi: eliminazione a 20 (due giocatori fuori al primo taglio che poi guardano). Uso: tests/net_modi.sh [perdita] [ritardo]
 
 var role := ""
 var main: Node
@@ -24,10 +24,6 @@ func until(f: Callable, sec: float) -> bool:
 func wheel(r: Race) -> void:
 	var b := BotDriver.new()
 	r.pilot = func() -> KartInput: return b.think(r.me(), r.world) if role == "amico2" else KartInput.new()
-
-func ended(r: Race, what: String, sec: float) -> void:
-	check(await until(func() -> bool: return r.results != null, sec), what + ": conclusa")
-	print("ORDINE %s %s" % [what, r.world.order]) # net_modi.sh: uguale su tutti
 
 func run() -> void:
 	var a := OS.get_cmdline_user_args()
@@ -92,23 +88,6 @@ func run() -> void:
 	await create_timer(1.0).timeout
 	check(net.online and main.page != null and main.page.name == "Stanza", "tornato nella stanza")
 
-	if role == "host":
-		await create_timer(1.0).timeout
-		net.update_setup("mode", "battaglia")
-		net.update_setup("arena", 1)
-		await create_timer(1.0).timeout
-		net.launch()
-	check(await until(func() -> bool: return main.race != null, 25.0), "battaglia avviata")
-	if main.race == null:
-		quit(1)
-		return
-	r = main.race
-	wheel(r)
-	check(r.world.arena() and r.world.karts.size() == 8 and r.world.track.data.id == Catalog.arenas[1].id, "8 kart nell'arena scelta")
-	await ended(r, "battaglia", 260.0)
-	print("ORDINE palloncini %s" % [r.world.karts.map(func(k: KartSim) -> int: return k.lives)])
-	r.quit_race.emit()
-	await create_timer(2.0).timeout
 	if role == "host":
 		await create_timer(1.0).timeout
 		net.close()

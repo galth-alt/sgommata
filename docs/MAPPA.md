@@ -5,6 +5,10 @@ Generata da `python3 tools/mappa.py`: non modificarla a mano. Le funzioni che in
 ## `boot/` Avvio, schermata iniziale, aggiornamenti
 
 - **`boot/boot.gd`**: Primo codice eseguito. Applica l'ultimo aggiornamento scaricato, poi apre la schermata iniziale.
+- **`boot/musica.gd`**: La musica dei menu: comincia nella schermata iniziale e continua nel menu senza interrompersi, poi sfuma quando entra quella della pista.
+  - `of`
+- **`boot/pianeta.gd`**: Il pianetino della schermata iniziale: gira piano, e sulla sua strada va un kart solo. Quando sparisce sotto, in cima ne spunta un altro con pilota e kart a caso.
+  - `covered`, `disc`
 - **`boot/title.gd`**: Schermata iniziale: GIOCA, AGGIORNA, NOVITA'. Al primo avvio di una versione nuova mostra da sola le novita'.
   - `show_news`
 - **`boot/updater.gd`**: Aggiornamenti da GitHub Releases, senza reinstallare l'APK.
@@ -12,10 +16,6 @@ Generata da `python3 tools/mappa.py`: non modificarla a mano. Le funzioni che in
 
 ## `core/` Simulazione della gara, senza grafica
 
-- **`core/arena_bot.gd`** (`ArenaBot`): Pilota automatico delle arene: cerca un cubo se non ha niente in mano, altrimenti da' la caccia al kart piu' vicino.
-  - `drive`
-- **`core/arena_rules.gd`** (`ArenaRules`): Regole dell'arena, Battaglia: 3 palloncini a testa. Decide solo l'host.
-  - `alive`, `step`, `rank`, `toward`
 - **`core/bot_driver.gd`** (`BotDriver`): Pilota automatico: segue la linea, frena per la curvatura, usa drift e scorciatoie.
   - `set_level`, `think`
 - **`core/catalog.gd`** (`Catalog`): Carica e valida i contenuti da data/*.json. Aggiungere una pista, un pilota o un kart = aggiungere una voce al JSON.
@@ -35,11 +35,11 @@ Generata da `python3 tools/mappa.py`: non modificarla a mano. Le funzioni che in
 - **`core/kart_specs.gd`** (`KartSpecs`): Parametri fisici finali di un kart. Il pilota e' solo aspetto: non conta.
   - `make`
 - **`core/modes.gd`** (`Modes`): Le modalita' di gioco e come si preparano le loro gare. Tutto qui e' puro calcolo: chi ospita prepara `info` e la spedisce, i conti della classifica tornano uguali su ogni telefono.
-  - `by_id`, `in_arena`, `staged`, `qualifying`, `field`, `laps_of`, `cuts`, `route`, `plan`, `team_score`, `team_winner`, `last_leg`, `table`, `next`, `nonstop`, `leg`, `seat`, `course`, `rule`
+  - `by_id`, `staged`, `qualifying`, `field`, `laps_of`, `cuts`, `route`, `plan`, `team_score`, `team_winner`, `last_leg`, `table`, `next`, `nonstop`, `leg`, `seat`, `course`, `rule`
 - **`core/qualy_rules.gd`** (`QualyRules`): Qualifica del Gran Premio: ognuno gira come se fosse da solo (niente urti, scie ne' cubi) e conta solo il giro piu' veloce.
   - `step`, `rank`
 - **`core/race_world.gd`** (`RaceWorld`): Gara completa e autorevole: via, contatti, scia, ostacoli, checkpoint, giri, classifica. Gira sull'host.
-  - `add_kart`, `flying`, `admit`, `free_refs`, `laps`, `laps_for`, `lap_times`, `finished`, `step`, `arena`, `mates`, `obstacles_ahead`
+  - `add_kart`, `flying`, `admit`, `free_refs`, `laps`, `laps_for`, `lap_times`, `finished`, `step`, `mates`, `obstacles_ahead`
 - **`core/rilievi.gd`** (`Rilievi`): Dislivelli ("rilievi") e curve inclinate ("pieghe") di una pista: cambiano la quota della strada gia' campionata, mai il suo percorso in pianta.
   - `apply`, `lift`
 - **`core/steer_assist.gd`** (`SteerAssist`): Aiuto leggero: vicino al bordo e puntando fuori, aggiunge un po' di sterzo verso la strada. Agisce sui comandi, quindi vale uguale in rete.
@@ -70,8 +70,8 @@ Generata da `python3 tools/mappa.py`: non modificarla a mano. Le funzioni che in
   - `box`, `update_box`, `pickup_atlas`, `has_model`, `thing`, `animate`
 - **`game/item_icons.gd`** (`ItemIcons`): Icone degli oggetti in stile adesivo: forme piene con un solo contorno scuro attorno a tutto. Stessi colori dei modelli 3D di item_art.gd.
   - `has`, `shapes`, `draw`
-- **`game/kart_badge.gd`** (`KartBadge`): Cio' che la modalita' fa vedere sopra un kart: palloncini (Battaglia), segnaposto della squadra (Squadre).
-  - `setup`, `tick`
+- **`game/kart_badge.gd`** (`KartBadge`): Segnaposto della squadra sopra un kart: un cono con la punta verso la testa del pilota.
+  - `setup`, `cone`, `top`, `tick`
 - **`game/kart_powers.gd`** (`KartPowers`): Cio' che gli oggetti fanno vedere addosso a un kart: Bolla, Gazzosa, Discosfera, nuvola del Temporale, panna. Legge KartSim e non lo cambia.
   - `setup`, `draw`, `shed`
 - **`game/kart_view.gd`** (`KartView`): Un kart in gara: modello, interpolazione, particelle, segni delle gomme.
@@ -82,17 +82,20 @@ Generata da `python3 tools/mappa.py`: non modificarla a mano. Le funzioni che in
   - `setup`, `send`, `refresh`
 - **`game/main.gd`**: Menu: gara da soli, oppure stanza con gli amici vicini. Da ogni schermata si torna indietro di una, fino a quella iniziale.
   - `pad_scope`, `back`, `leave_room`, `home`, `profile`, `end_race`, `leave_race`, `clear`, `screen`, `menu`, `names_tracks`, `driver_picks`, `pair`, `friends`, `show_rooms`, `enter`, `friends_again`, `room`, `text`, `button`, `pick`, `go_on`, `go`
-- **`game/menu_backdrop.gd`** (`MenuBackdrop`): Sfondo disegnato dei menu.
+- **`game/menu_backdrop.gd`** (`MenuBackdrop`): Sfondo dei menu: un faro di colore che cambia con il personaggio, il kart o la pista scelti.
+  - `go_to`
 - **`game/menu_circuit.gd`** (`MenuCircuit`): Mappa del tracciato nel menu: disegna pista, partenza e il punto dello scorcio scelto.
   - `set_course`, `select_sector`
-- **`game/menu_flow.gd`** (`MenuFlow`): Menu principale in 4 passi (0 configura, 1 pilota, 2 kart, 3 circuito). Scrive le scelte in Settings; emette solo o multi_selected alla fine.
-  - `show_step`, `advance`, `previous`, `pad_scope`, `race_menu_active`, `close_modes`
+- **`game/menu_flow.gd`** (`MenuFlow`): Menu principale in 4 passi (0 gara, 1 pilota, 2 kart, 3 circuito): i riquadri a sinistra, cio' che si e' scelto in grande a destra. Scrive le scelte in Settings; emette solo o multi_selected alla fine.
+  - `show_step`, `advance`, `previous`, `pad_scope`, `race_menu_active`, `close_options`
+- **`game/menu_options.gd`** (`MenuOptions`): Opzioni aperte sopra il menu: come si guida, si vede e si sente. In gara c'e' game/options_panel.gd.
 - **`game/menu_scenery.gd`** (`MenuScenery`): Anteprima 3D della pista nel menu: costruisce la pista vera in qualita bassa e fotografa uno di 4 scorci.
   - `set_course`, `look_sector`
-- **`game/menu_showroom.gd`** (`MenuShowroom`): Piedistallo 3D che gira con kart e pilota scelti. show_model: 0 insieme, 1 solo pilota, 2 solo kart.
-  - `light`, `show_model`
+- **`game/menu_showroom.gd`** (`MenuShowroom`): Il palco del menu. Passo 1: il pilota da solo, in piedi, che si muove. Passo 2: il kart scelto con dentro il pilota scelto.
+  - `show_model`, `portrait`
 - **`game/menu_style.gd`** (`MenuStyle`): Stile comune dei menu: colori, font, tema e costruttori di pulsanti, etichette e pannelli.
-  - `flat`, `theme`, `label`, `select_button`, `button`, `panel`, `spacer`, `choice`, `switch`, `slider`
+  - `flat`, `theme`, `label`, `select_button`, `select_tile`, `tile`, `ink`, `titled`, `fit`, `tint`, `button`, `panel`, `spacer`, `choice`, `switch`, `slider`
+- **`game/mode_icon.gd`** (`ModeIcon`): Disegni delle modalita' di gara, in un quadrato di 100 x 100 ingrandito quanto serve. Un colore solo: lo cambia modulate.
 - **`game/options_panel.gd`** (`OptionsPanel`): Menu di pausa: a sinistra dove si e' e cosa fare, a destra sterzo, aiuti e volumi. Ogni modifica vale subito.
   - `setup`
 - **`game/pad.gd`** (`Pad`): Gamepad: legge qualsiasi pad (tasti, levette, grilletti, o pad che si presentano come tastiera) e muove la selezione nei menu.
@@ -127,6 +130,7 @@ Generata da `python3 tools/mappa.py`: non modificarla a mano. Le funzioni che in
   - `setup`, `push`, `undo`, `draw`
 - **`game/touch_controls.gd`** (`TouchControls`): Comandi a schermo: slider mobile a sinistra, pulsanti a destra. Il giroscopio sostituisce solo lo sterzo.
   - `buttons`, `looking`, `release`, `clear`, `toggle_gyro`, `calibrate`, `sample`, `arrow`
+- **`game/track_icon.gd`** (`TrackIcon`): La forma di una pista, piccola: per i riquadri del menu. Un colore solo: lo cambia modulate.
 - **`game/track_view.gd`** (`TrackView`): Costruisce la pista visibile dai dati. FASE 1: volumi semplici; modelli e scenari definitivi in fase 3.
   - `build`, `mat`, `quad`, `tri4`, `update_items`, `lit`, `update`
 - **`game/watch_bar.gd`** (`WatchBar`): Per chi e' fuori e guarda gli altri: chi si sta seguendo, pulsante per cambiare kart e per uscire.
@@ -172,7 +176,7 @@ Generata da `python3 tools/mappa.py`: non modificarla a mano. Le funzioni che in
 - **`art/hideout.gd`** (`Hideout`): Nasconde le scorciatoie: ciuffi che si attraversano davanti all'ingresso e all'uscita, e altri identici lungo la pista per confondere.
   - `build`
 - **`art/kart_model.gd`** (`KartModel`): Kart + pilota animabili: corpo, 4 ruote, testa, coda, fiamme. Il davanti e -Z.
-  - `build`, `ride`, `animate`
+  - `build`, `stand`, `pose`, `ride`, `animate`
 - **`art/landscape.gd`** (`Landscape`): Riempie i lati della pista con gli elementi di data/landscapes.json (4 zone per pista, 3 distanze). Controlla che nulla finisca sulla strada e fonde tutto in pochi blocchi per zona: ogni blocco e' una sola chiamata di disegno.
   - `build`, `clear_of_path`
 - **`art/landscape_ground.gd`** (`LandscapeGround`): Shader del mare. Il terreno sta in Materia.
@@ -187,6 +191,8 @@ Generata da `python3 tools/mappa.py`: non modificarla a mano. Le funzioni che in
   - `blob`, `lathe`, `tube`, `ring`, `tri`, `quad`, `plate`, `add`, `simplify`, `bounds`, `mesh`, `node`, `toon`, `toon_far`, `matte`, `flame`, `glow`
 - **`art/obstacle_models.gd`** (`ObstacleModels`): Modelli originali degli ostacoli di Corso Tramonto, Scogliera, Bosco, Vetta e Nastro d'Arcobaleno. Centrati a meta' altezza, muso verso -Z.
   - `make`
+- **`art/pilot_trim.gd`** (`PilotTrim`): Rifiniture dei piloti viste da vicino: bocca, naso, sopracciglia, colletto, cintura, polsini e un particolare proprio di ognuno. La forma e i colori restano quelli di KartModel.
+  - `add`, `cuff`
 - **`art/place_models.gd`** (`PlaceModels`): Edifici a tema (portici, campanile, mulino, rifugio, saloon, tempio...) e arredi da bordo pista (staccionate, stendardi, massi, aiuole). Li richiama LandscapeModels.make.
   - `make`
 - **`art/prato.gd`** (`Prato`): Erba, fiori, sassi, foglie cadute e cespi: migliaia di copie disegnate dalla scheda grafica con pochissime chiamate (MultiMesh).
@@ -217,7 +223,7 @@ Generata da `python3 tools/mappa.py`: non modificarla a mano. Le funzioni che in
 - **`tests/foto.gd`**: Fotografa la gara vera (serve uno schermo, anche finto). Uso: -s tests/foto.gd -- cartella qualita pista:secondi[:dietro|alto|lato] ...
 - **`tests/misure.gd`**: Misura il peso di ogni pista: tempi di costruzione e di calcolo, e quanto la scheda grafica deve disegnare lungo un giro. Uso: -s tests/misure.gd
 - **`tests/misure_schermo.gd`**: Quanto disegna davvero la scheda grafica lungo un giro, ombre e semplificazioni da lontano comprese: a differenza di tests/misure.gd serve uno schermo, anche finto.
-- **`tests/net_modi.gd`**: Modalita' fra telefoni diversi: eliminazione a 20 (due giocatori fuori al primo taglio che poi guardano) e battaglia. Uso: tests/net_modi.sh [perdita] [ritardo]
+- **`tests/net_modi.gd`**: Modalita' fra telefoni diversi: eliminazione a 20 (due giocatori fuori al primo taglio che poi guardano). Uso: tests/net_modi.sh [perdita] [ritardo]
 - **`tests/net_test.gd`**: Partita vera fra processi separati. Uso: tests/net_test.sh [perdita] [ritardo]
 - **`tests/online_test.gd`**: Partita online vera: tre copie del gioco che si trovano con il server delle stanze. amico1 trova la strada diretta e a meta' gara la perde, amico2 passa sempre dal server. Uso: tests/online_test.sh
 - **`tests/pausa_test.gd`**: Stanza online con il gioco ridotto a icona: tests/pausa_test.sh congela davvero il processo di chi ospita, come fa Android, e poi quello di un ospite.
@@ -225,7 +231,6 @@ Generata da `python3 tools/mappa.py`: non modificarla a mano. Le funzioni che in
 - **`tests/preview_items.gd`**: Tavola degli oggetti senza scheda grafica: docs/oggetti.png (icone, modelli in pista, effetti addosso al kart). Uso: -s tests/preview_items.gd
 - **`tests/preview_models.gd`**: Provini dei modelli: docs/modelli.png (davanti e dietro)
 - **`tests/preview_race.gd`**: Fotogrammi di gara senza scheda grafica: docs/gara_N.png. Uso: -- pista secondi...
-- **`tests/preview_title.gd`**: Immagine approssimata della schermata iniziale e delle novita' (docs/titolo_N.png) senza scheda grafica: ricalca title.gd in SVG.
 - **`tests/run_tests.gd`**: Suite senza grafica: godot --headless --path . -s tests/run_tests.gd   (exit code = prove fallite)
 - **`tests/smoke_scene.gd`**: Costruisce davvero le scene di gara di tutte le piste (senza schermo): trova errori di script, non difetti visivi.
 - **`tests/test_allenamento.gd`**: Allenamento, tempi e risultati: giri liberi da soli, cubi a scelta, record salvati e ordinati, schermate di fine gara e classifica. Con -- cartella salva anche le foto (serve uno schermo).
@@ -240,20 +245,23 @@ Generata da `python3 tools/mappa.py`: non modificarla a mano. Le funzioni che in
 - **`tests/test_limits.gd`**: Bordi, quote, cadute e rientri di tutte le piste: cio' che si vede deve essere cio' che si tocca. Uso: -s tests/test_limits.gd
 - **`tests/test_menu.gd`**: Percorre i menu come chi gioca: avanti, indietro, scelte che restano, gara e stanza che le ricevono. Il layout lo prova test_touch.
 - **`tests/test_menu_modi.gd`**: Ogni modalita' come la vive chi gioca da solo: scelta nel menu, gara, risultati, tappa seguente, eliminazione e ritorno al menu.
-- **`tests/test_modi.gd`**: Regole delle modalita', senza schermo: preparazione delle partite, torneo, eliminazione, squadre, arene, contro il tempo, gare a sorpresa.
+- **`tests/test_modi.gd`**: Regole delle modalita', senza schermo: preparazione delle partite, torneo, eliminazione, squadre, contro il tempo, gare a sorpresa.
 - **`tests/test_motori.gd`**: Voci dei motori: una per kart, cicli chiusi, marce che non balbettano, giri che seguono la velocita'. Uso: -s tests/test_motori.gd
+- **`tests/test_musica.gd`**: Musica dei menu (schermata iniziale, menu, silenzio in gara, ritorno) e motori muti fino al semaforo.
 - **`tests/test_pad.gd`**: Gamepad: dal menu alla gara, pausa e ritorno, usando soltanto eventi di un pad. Poi tasti cambiati, assi strani, pad-tastiera e schermata iniziale.
+- **`tests/test_pianeta.gd`**: Pianetino della schermata iniziale: un kart solo, piano, che cambia pilota e veicolo soltanto quando il pianeta lo copre.
 - **`tests/test_piloti.gd`**: Modelli dei piloti, controllati con i numeri: ogni pezzo deve toccarne un altro, spuntare abbastanza da vedersi senza sfarfallare, e il kart non deve attraversare la testa.
 - **`tests/test_portale.gd`**: Eliminazione senza pause (game/relay.gd): chi si salva attraversa il portale e prosegue, chi e' fuori guarda, apre la classifica ed esce.
 - **`tests/test_razzo.gd`**: La Gazzosa porta alle spalle del primo ma non lo supera e non lo tocca: ogni pista, cilindrate e distacchi diversi, con il primo guidato da un bot.
 - **`tests/test_salti.gd`**: Salti acrobatici: si vola dritti e si atterra in pista a ogni cilindrata, nei due versi; l'acrobazia finita da' lo scatto, quella interrotta no; i bot le fanno; lo stato passa per la rete.
+- **`tests/test_saltino.gd`**: Saltino del drift e cono delle squadre: si vedono, e non cambiano la guida.
 - **`tests/test_strisce.gd`**: Strisce dello scatto: su ogni pista e nei due versi chi ci passa sopra parte, chi passa accanto no, e non stanno in curva ne' sopra i cubi.
 - **`tests/test_touch.gd`**: Comandi a schermo: devono stare dentro lo schermo e rispondere a dita vere (eventi touch), a varie proporzioni.
 - **`tests/test_view.gd`**: Cio' che si vede in gara: guardare dietro, panna sulla visuale, avvisi, trasformazioni. Nulla di questo deve cambiare la simulazione. Uso: -s tests/test_view.gd
 - **`tests/update_test.gd`**: Una fase della prova di aggiornamento; la lancia tests/update_test.sh sul gioco esportato.
 - **`tests/check_generatori.py`**: Rigenera tutte le piste in una copia e controlla che data/tracks.json resti identico: scopre i ritocchi a mano che andrebbero persi. Uso: python3 tests/check_generatori.py
 - **`tests/test_stanze.py`**: Prova del server delle stanze con ospiti maleducati: codici sbagliati, pacchetti rotti, troppi dati. Uso: python3 tests/test_stanze.py porta (server acceso con 4 secondi di attesa)
-- **`tests/net_modi.sh`**: Tre copie del gioco: eliminazione e battaglia. $1 = pacchetti persi (0..1), $2 = ritardo in secondi
+- **`tests/net_modi.sh`**: Tre copie del gioco: eliminazione. $1 = pacchetti persi (0..1), $2 = ritardo in secondi
 - **`tests/net_test.sh`**: Tre copie del gioco in partita fra loro. $1 = pacchetti persi (0..1), $2 = ritardo in secondi
 - **`tests/online_test.sh`**: Server delle stanze su una porta di prova, poi tre copie del gioco in gara attraverso di lui. $1 = ritardo in secondi, $2 = indirizzo di un server gia' acceso (facoltativo)
 - **`tests/pausa_test.sh`**: Riduce a icona chi ospita una stanza online (processo congelato per 25 s, piu' di quanto il server aspetti) e poi un ospite: la stanza deve restare aperta. $1 = indirizzo di un server gia' acceso (facoltativo)
@@ -262,9 +270,10 @@ Generata da `python3 tools/mappa.py`: non modificarla a mano. Le funzioni che in
 
 ## `tools/` Strumenti
 
+- **`tools/make_titolo.gd`**: Modelli della schermata iniziale in art/titolo/: il pianetino, i piloti e i kart gia' pronti, senza script. Si rilancia quando cambiano piloti, kart o colori.
 - **`tools/make_trame.gd`**: Disegna le trame originali di terreno, strada, rocce e foglie in un'unica tavola: art/trame/trame.png (8 riquadri da 512). Uso: godot --headless --path . -s tools/make_trame.gd
 - **`tools/render_icon.gd`**: Converte gli SVG di tools/make_icon.py nei PNG richiesti da Android (icona adattiva + icona classica).
-- **`tools/make_arene.py`**: Scrive data/arene.json: le arene della Battaglia.
+- **`tools/render_ritratti.gd`**: Ritratti di piloti e kart per i riquadri del menu: art/menu/ritratti/. Vuole uno schermo (non --headless). Si rilancia quando cambiano i modelli o i colori.
 - **`tools/make_audio.py`**: Sintetizza gli effetti in audio/*.wav (nessun campione di terzi). I motori sono in tools/make_motori.py. Le musiche sono in tools/make_music.py. Uso: python3 tools/make_audio.py
 - **`tools/make_aurora.py`**: Disegna "Nastro d'Arcobaleno", la pista sospesa originale: un nastro senza bordi, con rettilinei e curve larghe, che passa sotto se stesso. Uso: python3 tools/make_aurora.py
 - **`tools/make_caduta.py`**: Sintetizza i suoni di Nastro d'Arcobaleno in audio/: caduta.wav (il fischio di chi precipita) e lanterne.wav (il ritorno in pista). Uso: python3 tools/make_caduta.py
@@ -273,7 +282,7 @@ Generata da `python3 tools/mappa.py`: non modificarla a mano. Le funzioni che in
 - **`tools/make_icon.py`**: Disegna l'icona del gioco (SVG) in art/icona/. Poi tools/render_icon.gd la converte nei PNG per Android.
 - **`tools/make_montecarlo.py`**: Converte il tracciato reale di Monaco nel formato di data/tracks.json (pista "montecarlo"). Uso: python3 tools/make_montecarlo.py
 - **`tools/make_motori.py`**: Sintetizza la voce di ogni kart da data/motori.json in audio/motori/<kart>_{basso,alto}.wav (nessun campione di terzi). Uso: python3 tools/make_motori.py [kart...]
-- **`tools/make_music.py`**: Compone e sintetizza le musiche di gara in audio/musica_*.ogg: una per pista, 2-3 minuti l'una, in ciclo perfetto. Uso: python3 tools/make_music.py [brano...]
+- **`tools/make_music.py`**: Compone e sintetizza le musiche in audio/musica_*.ogg: una per pista e una ('menu') per i menu, 2-3 minuti l'una, in ciclo perfetto. Uso: python3 tools/make_music.py [brano...]
 - **`tools/make_roster.py`**: Scrive data/characters.json e data/karts.json. Uso: python3 tools/make_roster.py (poi i JSON si possono ritoccare a mano).
 - **`tools/make_strisce.py`**: Mette per terra le strisce dello scatto (campo "pads" di data/tracks.json) su tutte le piste. Uso: python3 tools/make_strisce.py, dopo gli altri generatori di piste.
 - **`tools/mappa.py`**: Scrive docs/MAPPA.md: per ogni script a cosa serve e quali funzioni offre. Uso: python3 tools/mappa.py [--controlla]

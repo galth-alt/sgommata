@@ -99,7 +99,7 @@ static func _strips() -> ArrayMesh:
 ## Che segno lascia adesso e quanto forte; vuoto = nessuno.
 static func mark(v: KartView) -> Array:
 	var k := v.sim
-	if not v.near or not k.grounded or k.lost() or k.rocket > 0.0 or k.speed < 2.0:
+	if not v.near or v.hop > 0.0 or not k.grounded or k.lost() or k.rocket > 0.0 or k.speed < 2.0:
 		return []
 	var push := 1.0 if k.drift_dir != 0 or k.spin > 0.0 else maxf(v.brake, absf(k.drift_amt))
 	match v.surface():

@@ -1,17 +1,21 @@
 extends Control
 ## Schermata iniziale: GIOCA, AGGIORNA, NOVITA'. Al primo avvio di una versione nuova mostra da sola le novita'.
-## Sta in boot/: vale la regola scritta in boot.gd (nessuna classe del gioco, solo font e file di questa cartella).
+## Sta in boot/: vale la regola scritta in boot.gd (nessuna classe del gioco, solo font, file di questa cartella e modelli pronti di art/titolo/).
 
 const Updater := preload("res://boot/updater.gd")
+const Musica := preload("res://boot/musica.gd")
 const HEAD := preload("res://art/menu/Heading.ttf")
 const TEXT := preload("res://art/menu/Text.ttf")
 const BOLD := preload("res://art/menu/TextBold.ttf")
-const ICON := preload("res://art/icona/davanti.png")
+const Pianeta := preload("res://boot/pianeta.gd")
+const STARS := 170
 const SEEN := "user://title.cfg" ## ultima versione di cui si sono viste le novita'
-const INK := Color("1b1230")
+const INK := Color("2a1040")
 const YELLOW := Color("ffd23f")
 
 var updater: Node
+var planet: Pianeta
+var logo: Control
 var play: Button
 var update: Button
 var news: Button
@@ -28,6 +32,17 @@ var reopen := false ## aggiornato dopo aver gia' giocato: le classi vecchie sono
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	var c := ConfigFile.new()
+	c.load("user://settings.cfg")
+	Musica.of(get_tree()).want = clampf(float(c.get_value("s", "vol_music", 0.6)), 0.0, 1.0) # il volume scelto nel gioco
+	planet = Pianeta.new(int(c.get_value("s", "quality", 1)))
+	add_child(planet)
+	planet.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	logo = Control.new()
+	logo.mouse_filter = MOUSE_FILTER_IGNORE
+	add_child(logo)
+	logo.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	logo.draw.connect(_draw_logo)
 	updater = Updater.new()
 	add_child(updater)
 	updater.checked.connect(_checked)
@@ -35,13 +50,19 @@ func _ready() -> void:
 	var col := VBoxContainer.new()
 	col.name = "Pulsanti"
 	add_child(col)
-	col.anchor_left = 0.56; col.anchor_right = 0.94; col.anchor_top = 0.47; col.anchor_bottom = 0.93
+	col.anchor_left = 0.045; col.anchor_right = 0.4; col.anchor_top = 0.5; col.anchor_bottom = 0.95
 	col.add_theme_constant_override("separation", 14)
 	play = _button("GIOCA", 92, 46, YELLOW, INK, _play)
-	update = _button("AGGIORNA", 68, 28, Color("19b5c9"), Color.WHITE, _update)
-	news = _button("NOVITÀ", 56, 24, Color(1, 1, 1, 0.14), Color.WHITE, show_news)
-	for b: Button in [play, update, news]:
-		col.add_child(b)
+	update = _button("AGGIORNA", 66, 24, Color("19b5c9"), Color.WHITE, _update)
+	news = _button("NOVITÀ", 66, 24, Color(INK, 0.55), Color.WHITE, show_news)
+	col.add_child(play)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 14)
+	col.add_child(row)
+	for b: Button in [update, news]:
+		b.size_flags_horizontal = SIZE_EXPAND_FILL
+		row.add_child(b)
+	update.size_flags_stretch_ratio = 2.4
 	bar = ProgressBar.new()
 	bar.max_value = 1.0
 	bar.show_percentage = false
@@ -94,11 +115,11 @@ func _input(e: InputEvent) -> void:
 			way = now
 		_tilt = now
 	elif e is InputEventJoypadButton and e.pressed:
-		way = int(e.button_index == JOY_BUTTON_DPAD_DOWN) - int(e.button_index == JOY_BUTTON_DPAD_UP)
+		way = int(e.button_index in [JOY_BUTTON_DPAD_DOWN, JOY_BUTTON_DPAD_RIGHT]) - int(e.button_index in [JOY_BUTTON_DPAD_UP, JOY_BUTTON_DPAD_LEFT])
 		yes = e.button_index in [JOY_BUTTON_A, JOY_BUTTON_START]
 		no = e.button_index == JOY_BUTTON_B
 	elif e is InputEventKey and e.pressed and not e.echo: # certi pad si presentano come tastiera
-		way = int(e.keycode == KEY_DOWN) - int(e.keycode == KEY_UP)
+		way = int(e.keycode in [KEY_DOWN, KEY_RIGHT]) - int(e.keycode in [KEY_UP, KEY_LEFT])
 		yes = e.keycode == KEY_ENTER
 	if way == 0 and not yes and not no:
 		return
@@ -256,31 +277,25 @@ func _seen() -> String:
 
 func _draw() -> void:
 	var w := size.x; var h := size.y
-	draw_polygon([Vector2.ZERO, Vector2(w, 0), Vector2(w, h), Vector2(0, h)], [Color("ffa52e"), Color("ffa52e"), Color("d92f3f"), Color("d92f3f")])
-	var center := Vector2(w * 0.28, h * 0.62)
-	for i in 14:
-		var a := TAU * i / 14.0 + _t * 0.06
-		var b := a + TAU / 28.0
-		draw_colored_polygon([center, center + Vector2.from_angle(a) * w * 1.4, center + Vector2.from_angle(b) * w * 1.4], Color(1, 0.86, 0.3, 0.2))
-	# segni di gomma dietro al kart
-	for off: float in [-70.0, 74.0]:
-		var pts := PackedVector2Array()
-		for i in 24:
-			var u := i / 23.0
-			pts.append(Vector2(center.x + off + pow(u, 2.0) * w * 0.5 * -0.7, center.y + h * 0.17 + u * h * 0.26))
-		draw_polyline(pts, Color(INK, 0.5), 34.0, true)
-	draw_colored_polygon([Vector2(w * 0.52, 0), Vector2(w, 0), Vector2(w, h), Vector2(w * 0.44, h)], Color(INK, 0.55))
-	var s := h * 1.12
-	var bounce := sin(_t * 9.0) * 3.0
-	draw_texture_rect(ICON, Rect2(center - Vector2(s, s) * 0.5 + Vector2(0, bounce), Vector2(s, s)), false)
-	var name_ := "SGOMMATA!"
-	var fs := int(h * 0.205)
-	var tw := HEAD.get_string_size(name_, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-	draw_set_transform(Vector2(w * 0.745, h * 0.33), -0.05)
-	draw_string_outline(HEAD, Vector2(-tw * 0.5, 7), name_, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 34, INK)
-	draw_string(HEAD, Vector2(-tw * 0.5, 7), name_, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color("e8324a"))
-	draw_string(HEAD, Vector2(-tw * 0.5, 0), name_, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, YELLOW)
-	draw_set_transform(Vector2.ZERO)
+	for q: Array in [[0.0, 0.55, Color("1b0f3d"), Color("5b2a86")], [0.55, 1.0, Color("5b2a86"), Color("e0607e")]]:
+		draw_polygon([Vector2(0, h * q[0]), Vector2(w, h * q[0]), Vector2(w, h * q[1]), Vector2(0, h * q[1])], [q[2], q[2], q[3], q[3]])
+	for i in STARS: # sempre le stesse, ognuna con il suo luccichio
+		var p := Vector2(fposmod(i * 0.61803, 1.0) * w, fposmod(i * 0.75488 + 0.13, 1.0) * h)
+		draw_circle(p, 0.8 + fposmod(i * 0.37, 1.0) * 1.9, Color(1, 1, 1, 0.45 + 0.4 * sin(_t * (0.6 + fposmod(i * 0.29, 1.0)) + i)))
+	var d := planet.disc()
+	draw_circle(Vector2(d.x, d.y), d.z * 1.62, Color(1, 0.75, 0.6, 0.09))
+	draw_circle(Vector2(d.x, d.y), d.z * 1.4, Color(1, 0.8, 0.7, 0.11))
+
+## Il nome, sopra al pianeta.
+func _draw_logo() -> void:
+	var w := size.x; var h := size.y
+	var fs := int(minf(h * 0.235, w * 0.108))
+	var s := "SGOMMATA!"
+	logo.draw_set_transform_matrix(Transform2D(-0.07, Vector2.ONE, -0.16, Vector2(w * 0.04, h * 0.375)))
+	for d in range(12, -1, -1):
+		logo.draw_string_outline(HEAD, Vector2(d * 0.7, d), s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 20, INK)
+	logo.draw_string_outline(HEAD, Vector2.ZERO, s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 6, Color.WHITE)
+	logo.draw_string(HEAD, Vector2.ZERO, s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, YELLOW)
 
 func _label(s: String, px: int, c: Color, font: Font = TEXT) -> Label:
 	var l := Label.new()

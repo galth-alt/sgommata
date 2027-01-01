@@ -70,8 +70,6 @@ func build(t: TrackPath, y: float, q: int, g: RoadGrid = null) -> void:
 		relief_node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(relief_node)
 	_landmarks(marks)
-	if track.data.get("centro", "") != "":
-		_centre(track.data.centro)
 	for layer: String in ["far", "mid", "near"]:
 		var spacing := 67.0 if layer == "far" else (24.0 if layer == "mid" else 10.0)
 		if layer != "near": spacing /= float(profiles[place].get("densita", 1.0))
@@ -143,17 +141,6 @@ func _landmarks(list: Array) -> void:
 		_queue(model, tr)
 		if ground.y - ground.x > 0.35:
 			_terrace(p, ground.y - ground.x, model.radius, ground.x)
-
-## L'isola in mezzo a un'arena.
-func _centre(kind: String) -> void:
-	var p := Vector3.ZERO
-	for q in track.main.pts:
-		p += q / track.main.n
-	var model := _model(kind, 0)
-	p.y = relief.footprint(Vector2(p.x, p.z), model.radius).y + 0.04
-	_place({"kind": kind, "zone": "", "layer": "mid", "p": p, "radius": model.radius})
-	used_kinds[kind] = true
-	_queue(model, Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * 1.6), p))
 
 ## Staccionate, stendardi, aiuole e massi in fila appena dietro il muretto, dove il terreno e' alla quota della strada. Non davanti alle uscite, ai ponti, alle gallerie e alle frecce delle curve.
 func _edges() -> void:

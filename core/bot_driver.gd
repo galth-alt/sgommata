@@ -10,7 +10,6 @@ var always_cut := false ## solo prove: taglia comunque
 var inp := KartInput.new()
 var _stuck := 0.0
 var _hold := 0.0
-var _arena: ArenaBot
 
 ## Prepara il pilota n (0 = il piu' forte) di un gruppo di tot, secondo data/physics.json -> bot_levels.
 func set_level(level: int, n: int, tot: int) -> void:
@@ -21,11 +20,6 @@ func set_level(level: int, n: int, tot: int) -> void:
 	take_shortcut = n < int(l.tagli)
 
 func think(k: KartSim, w: RaceWorld) -> KartInput:
-	if w.arena():
-		if _arena == null:
-			_arena = ArenaBot.new()
-			_arena.skill = skill
-		return _arena.drive(w.karts.find(k), k, w)
 	var tr := w.track
 	if w.time < 0.0:
 		inp.gas = -w.time < lerpf(0.25, 0.7, skill)

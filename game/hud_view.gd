@@ -37,8 +37,6 @@ func setup(r: Race) -> void:
 	var box := Rect2(t.main.pts[0].x, t.main.pts[0].z, 0, 0)
 	for p in t.main.pts:
 		box = box.expand(Vector2(p.x, p.z))
-	if r.world.arena(): # un'arena e' larga: la mappa arriva fino ai bordi
-		box = box.grow(t.main.half)
 	k = minf(MAP.x / box.size.x, MAP.y / box.size.y)
 	origin = box.position
 	rows = _line(t.main.pts)
@@ -69,11 +67,6 @@ func _place_map() -> void:
 	map.position = Vector2(size.x - 300 - MAP.x, 34)
 
 func _draw_map() -> void:
-	if race.world.arena():
-		var wide := race.world.track.main.half * 2.0 * k
-		map.draw_polyline(PackedVector2Array(rows), Color(1, 1, 1, 0.92), wide + 6, true)
-		map.draw_polyline(PackedVector2Array(rows), Color("2b2740"), wide, true)
-		return
 	map.draw_polyline(PackedVector2Array(rows), Color(0.08, 0.05, 0.14, 0.75), 13, true)
 	map.draw_polyline(PackedVector2Array(rows), Color(1, 1, 1, 0.92), 6, true)
 	for bridge in overpasses:
@@ -189,19 +182,13 @@ func _draw() -> void:
 		return
 	var time := maxf(w.time, 0.0) if m.finish_time < 0.0 else m.finish_time
 	draw_style_box(_panel(), Rect2(40, 22, 330, 60))
-	if w.arena():
-		words("BATTAGLIA", Vector2(60, 63), 28, Color("ffc93c"), 8)
-		var hot: bool = w.rules.left < 10.0
-		words(Race.clock(w.rules.left).left(4), Vector2(270, 64), 32, Color("ff6a5c") if hot else Color.WHITE, 8)
-		_draw_arena(m)
-	else:
-		words("GIRO %d/%d" % [clampi(m.lap + 1, 1, w.laps()), w.laps()], Vector2(60, 64), 32, Color("ffc93c"), 8)
-		if w.alone:
-			if m.lap != _lap_seen:
-				_lap_seen = m.lap
-				_lap_from = w.time
-			time = maxf(time - _lap_from, 0.0) if m.finish_time < 0.0 else race.best_lap()
-		words(Race.clock(time), Vector2(232, 64), 32, Color.WHITE, 8)
+	words("GIRO %d/%d" % [clampi(m.lap + 1, 1, w.laps()), w.laps()], Vector2(60, 64), 32, Color("ffc93c"), 8)
+	if w.alone:
+		if m.lap != _lap_seen:
+			_lap_seen = m.lap
+			_lap_from = w.time
+		time = maxf(time - _lap_from, 0.0) if m.finish_time < 0.0 else race.best_lap()
+	words(Race.clock(time), Vector2(232, 64), 32, Color.WHITE, 8)
 	# posizione
 	var cols: Array[Color] = [Color("ffd23f"), Color("dfe6f2"), Color("e79a5b")]
 	var c := cols[rank - 1] if rank >= 1 and rank <= 3 else Color("8fd0ff")
@@ -249,18 +236,6 @@ func _draw_clock() -> void:
 		_top = Records.farthest(race.world.track.data.id, race.cc)
 	words("RECORD  %s" % ("%d m" % int(_top.tempo) if not _top.is_empty() else "—"), Vector2(60, 106), 22, Color("75dfdf"), 6)
 
-## Battaglia: palloncini rimasti.
-func _draw_arena(m: KartSim) -> void:
-	for i in ArenaRules.LIVES:
-		var p := Vector2(size.x * 0.5 + (i - 1) * 54.0, 52)
-		if i < m.lives:
-			draw_line(p + Vector2(0, 20), p + Vector2(0, 40), Color.WHITE, 2.0, true)
-			draw_circle(p, 24, Color("150d24"))
-			draw_circle(p, 20, KartBadge.COLORS[i])
-			draw_circle(p + Vector2(-6, -7), 5, Color(1, 1, 1, 0.6))
-		else:
-			draw_arc(p, 19, 0, TAU, 28, Color(1, 1, 1, 0.35), 3.0, true)
-
 ## Squadre: i punti che ognuna avrebbe se la gara finisse adesso.
 func _draw_teams() -> void:
 	var s := Modes.team_score(race.info, race.world.order)
@@ -300,8 +275,6 @@ func notice() -> Array:
 			return ["FINALE A %d" % race.expected() if _safe() == 0 else "PASSANO I PRIMI %d" % _safe(), "In pista siete in %d" % race.expected() if race.leg == 0 else str(race.world.track.data.nome)]
 		"squadre":
 			return ["%s CONTRO %s" % Modes.TEAMS, "Sei nei %s" % Modes.TEAMS[race.world.teams[race.mine]]]
-		"battaglia":
-			return ["BATTAGLIA", "Colpisci gli altri, salva i tuoi 3 palloncini"]
 		"tempo":
 			return ["CONTRO IL TEMPO", "Ogni arco verde regala secondi"]
 		"sorpresa":
@@ -398,11 +371,6 @@ func _draw_standings() -> void:
 			draw_rect(Rect2(256, y + 7, 12, 12), Color("35c46a")) # gia' al traguardo
 		elif w.karts[i].out:
 			draw_line(Vector2(48, y + 14), Vector2(268, y + 14), Color(1, 1, 1, 0.6), 2.0)
-		elif w.karts[i].lives > 0:
-			for b in w.karts[i].lives:
-				if own:
-					draw_circle(Vector2(266 - b * 14, y + 14), 6.5, Color("1d1430"))
-				draw_circle(Vector2(266 - b * 14, y + 14), 5, KartBadge.COLORS[b])
 
 func _dot(i: int, r: float) -> void:
 	var p := race.world.karts[i].pos

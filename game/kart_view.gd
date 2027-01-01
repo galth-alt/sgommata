@@ -3,6 +3,8 @@ extends Node3D
 ## Un kart in gara: modello, interpolazione, particelle, segni delle gomme.
 
 const LEVELS: Array[Color] = [Color("4cc3ff"), Color("ff9a2e"), Color("d45cff")]
+const HOP := 0.26 ## altezza del saltino quando si preme il drift, in metri
+const HOP_TIME := 0.24 ## e quanto dura, in secondi. Salta solo il disegno: guida, carica e rete non cambiano
 const GROUND := {"terra": "8d6a58", "sabbia": "e0c088", "neve": "ffffff", "ghiaccio": "dff4ff", "fuori": "9a8570", "taglio": "c09a68", "taglio_duro": "a98a62", "taglio_fango": "8f7350", "asfalto": "d8d8de"}
 
 var sim: KartSim
@@ -43,6 +45,10 @@ var _squash := 0.0
 var _glow := 0.0
 var _on := ""
 var _level := -1
+var hop := 0.0 ## saltino in corso: da 1 (stacco) a 0 (a terra)
+var tag: Label3D ## nome di un amico
+var _held := false
+var _drift := 0
 
 ## bare = senza modello: lo portera' wear().
 func setup(k: KartSim, ch: Dictionary, kart: Dictionary, bare := false) -> void:
@@ -156,6 +162,7 @@ func label(text: String) -> void:
 	l.outline_size = 16
 	l.pixel_size = 0.008
 	l.position.y = 2.9
+	tag = l
 	add_child(l)
 
 ## Dopo ogni passo di fisica: tiene gli ultimi due stati per interpolare a 90/120 Hz.
@@ -178,7 +185,13 @@ func push() -> void:
 		boosts += 1
 	if sim.mini > 0.0 and _mini <= 0.0:
 		exits += 1
-	if _air and sim.grounded:
+	# di chi corre su un altro telefono non si conosce il tasto, ma si vede quando comincia la derapata
+	var pressed := (sim.held_drift and not _held) or (sim.drift_dir != 0 and _drift == 0 and not sim.held_drift)
+	if pressed and not _air and hop <= 0.0 and sim.glide <= 0.0 and sim.spin <= 0.0 and sim.rocket <= 0.0 and not falling():
+		hop = 1.0
+	_held = sim.held_drift
+	_drift = sim.drift_dir
+	if _air and sim.grounded and hop <= 0.0:
 		lands += 1
 		_squash = 1.0
 	var slowing := (_speed - sim.speed) * 60.0
@@ -214,6 +227,12 @@ func draw_at(f: float, dt := 0.016) -> void:
 		lamps.visible = rescued()
 		if lamps.visible:
 			lamps.rotation = Vector3(sin(Time.get_ticks_msec() * 0.003) * 0.06, lamps.rotation.y + dt * 0.5, 0)
+	if hop > 0.0:
+		hop = maxf(hop - dt / HOP_TIME, 0.0)
+		if hop <= 0.0:
+			lands += 1
+			_squash = 1.0
+	model.position.y = HOP * 4.0 * hop * (1.0 - hop)
 	_squash = maxf(_squash - dt * 5.0, 0.0)
 	var size := 0.75 if sim.slow > 0.0 else 1.0
 	if falling():
@@ -225,12 +244,13 @@ func draw_at(f: float, dt := 0.016) -> void:
 	if fine:
 		far.transform = model.transform
 	powers.draw(dt)
-	var gap := maxf(sim.pos.y - sim.loc.h, 0.0)
+	var over := maxf(sim.pos.y - sim.loc.h, 0.0)
+	var gap := over + model.position.y if hop > 0.0 else over
 	shade.visible = near and gap < 5.0 and not falling()
-	shade.position.y = 0.045 - gap
+	shade.position.y = 0.045 - over # il saltino alza il modello, non il kart
 	shade.scale = Vector3.ONE * (size + gap * 0.12)
 	shade.set_instance_shader_parameter("forza", 0.62 / (1.0 + gap * 1.6))
-	var slide := near and sim.rocket <= 0.0 and absf(sim.drift_amt) > 0.15 and sim.grounded
+	var slide := near and sim.rocket <= 0.0 and absf(sim.drift_amt) > 0.15 and sim.grounded and hop <= 0.0
 	fx.fumo.emitting = slide
 	fx.scintille.emitting = slide and sim.drift_dir != 0 and sim.drift_level > 0
 	fx.scia.emitting = near and (boost or sim.stunt_t > 0.0)

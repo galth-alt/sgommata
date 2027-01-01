@@ -17,7 +17,7 @@ const MAX_LAPS := 9
 var race_laps := 0 ## giri scelti da chi gioca; 0 = quelli consigliati per la pista
 var endless := false ## allenamento: si gira finche' si vuole
 var alone := false ## qualifica: i kart si attraversano e non si danno la scia
-var rules: RefCounted ## ArenaRules, ClockRules o QualyRules; null = gara normale
+var rules: RefCounted ## ClockRules o QualyRules; null = gara normale
 var only := {} ## se non e' vuoto, dai cubi escono solo questi oggetti: id -> peso
 var teams := PackedInt32Array() ## squadra di ogni kart; vuoto = ognuno per se'
 var marks: Array[PackedFloat32Array] = [] ## per ogni kart, a che ora ha chiuso ciascun giro (solo dove la gara viene calcolata, non dagli ospiti)
@@ -102,15 +102,11 @@ func step(inputs: Array) -> void:
 		_slipstream(inputs)
 	_obstacles()
 	items.step(inputs, DT)
-	if not arena():
-		for i in karts.size():
-			_laps(i)
+	for i in karts.size():
+		_laps(i)
 	if rules:
 		rules.step(DT)
 	_rank()
-
-func arena() -> bool:
-	return rules != null and rules.arena
 
 ## Compagni di squadra: gli oggetti e gli urti di uno non fanno danno all'altro.
 func mates(a: int, b: int) -> bool:

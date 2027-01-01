@@ -4,6 +4,7 @@ extends Control
 
 signal again
 signal leave
+signal home ## partita finita: alla schermata iniziale
 signal onward ## prossima gara di torneo o eliminazione
 
 var race: Race
@@ -23,8 +24,10 @@ func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST and is_inside_tree():
 		if is_instance_valid(board) and not board.is_queued_for_deletion():
 			board.close()
-		else:
+		elif race.net or _more():
 			leave.emit()
+		else:
+			home.emit()
 
 ## Velo scuro dietro al titolo e ai riquadri: si leggono anche su un cielo chiaro.
 func _draw() -> void:
@@ -108,11 +111,6 @@ func _cards() -> void:
 	if race.own < 0:
 		return
 	var me := race.world.karts[race.own]
-	if race.world.arena():
-		_card(h, "POSIZIONE", "%d°" % (race.world.order.find(race.own) + 1), "su %d" % race.world.karts.size())
-		if race.local and race.mode == "battaglia":
-			_card(h, "PALLONCINI SCOPPIATI", str(race.world.rules.hits[race.own]), "")
-		return
 	var best := race.best_lap(race.own)
 	if race.world.alone:
 		_card(h, "MIGLIOR GIRO", Race.clock(best) if best > 0.0 else "—", "")
@@ -185,8 +183,6 @@ func _table() -> void:
 		_knockout(rows)
 	elif race.mode == "squadre":
 		_teams(rows)
-	elif race.world.arena():
-		_arena(rows)
 	elif race.world.alone:
 		_grid(rows)
 	else:
@@ -195,7 +191,7 @@ func _table() -> void:
 		var c: Control = rows.get_child(i)
 		c.modulate.a = 0.0
 		create_tween().tween_property(c, "modulate:a", 1.0, 0.25).set_delay(0.15 + mini(i, 10) * 0.07)
-	var more := race.info.has("serie") and not Modes.last_leg(race.info) and race.relay == null # senza pause non c'e' una gara da avviare
+	var more := _more()
 	if more and race.world.alone:
 		v.add_child(MenuStyle.label("Ora la gara: si parte in quest'ordine.", 22, MenuStyle.ACCENT, false, true))
 	elif more:
@@ -209,7 +205,9 @@ func _table() -> void:
 			_button(foot, "VIA ALLA GARA" if race.world.alone else "PROSSIMA GARA", onward.emit, true)
 		else:
 			_button(foot, "TORNA ALLA STANZA", leave.emit, not more)
-			if more:
+			if not more:
+				_button(foot, "HOME", home.emit)
+			else:
 				foot.add_child(MenuStyle.label("La prossima gara la avvia chi ospita", 20, MenuStyle.MUTED))
 		return
 	if more:
@@ -219,10 +217,14 @@ func _table() -> void:
 			_button(foot, "RICOMINCIA", again.emit, true)
 		_button(foot, "GUARDA IL RESTO" if out else ("VIA ALLA GARA" if race.world.alone else "PROSSIMA GARA"), onward.emit, not out)
 		return
-	_button(foot, "MENU", leave.emit)
+	_button(foot, "RIPROVA" if race.training or race.mode == "tempo" else "GIOCA ANCORA", again.emit)
 	if race.training or race.mode == "gara":
 		_button(foot, "TEMPI", _open_board)
-	_button(foot, "RIPROVA" if race.training or race.mode == "tempo" else "GIOCA ANCORA", again.emit, true)
+	_button(foot, "HOME", home.emit, true)
+
+## C'e' un'altra tappa da avviare: la partita non e' finita. Nell'Eliminazione senza pause non c'e' mai.
+func _more() -> bool:
+	return race.info.has("serie") and not Modes.last_leg(race.info) and race.relay == null
 
 ## In venti la propria riga puo' restare sotto: ci si scorre da soli.
 func _reveal(scroll: ScrollContainer, rows: VBoxContainer) -> void:
@@ -320,13 +322,6 @@ func _teams(rows: VBoxContainer) -> void:
 		var i := race.world.order[p]
 		var k := race.world.karts[i]
 		_row(rows, p + 1, race.grid_info[i], Race.clock(k.finish_time) if k.finish_time >= 0.0 else "", "+%d" % Modes.POINTS[p], Modes.TEAM_COLORS[race.world.teams[i]], 50)
-
-func _arena(rows: VBoxContainer) -> void:
-	for p in race.world.order.size():
-		var i := race.world.order[p]
-		var k := race.world.karts[i]
-		var state := "FUORI" if k.out else ("%d palloncini" % k.lives if k.lives != 1 else "1 palloncino")
-		_row(rows, p + 1, race.grid_info[i], "", state)
 
 ## Una riga di classifica. La usa anche RecordsView.
 static func line(place: int, who: String, what: String, color: Color, small: String, time: String, own: bool, height: int, medals := true) -> PanelContainer:

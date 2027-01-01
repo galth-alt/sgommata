@@ -4,8 +4,8 @@
 cd "$(dirname "$0")/.." || exit 1; export GODOT=${GODOT:-$HOME/.cache/kart-sdk/Godot_v4.8-stable_linux.x86_64}; bad=0
 declare -A G=(
 	[guida]="controlli run_tests test_salti test_strisce test_dislivelli test_limits check_tracks smoke_scene"
-	[gara]="test_items test_cubi_rete test_razzo test_allenamento test_annuncio test_fantasma test_view test_griglia test_piloti test_cc test_motori test_diretto"
-	[menu]="test_touch test_pad test_menu test_modi test_menu_modi test_portale pausa_test.sh update_test.sh"
+	[gara]="test_items test_cubi_rete test_razzo test_allenamento test_annuncio test_fantasma test_view test_saltino test_griglia test_piloti test_cc test_motori test_diretto"
+	[menu]="test_touch test_pad test_menu test_musica test_pianeta test_modi test_menu_modi test_portale pausa_test.sh update_test.sh"
 	[amici]="net_test.sh online_test.sh"
 	[modalita]="net_modi.sh"
 )

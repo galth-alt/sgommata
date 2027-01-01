@@ -66,6 +66,7 @@ func run() -> void:
 		Settings.put(k[0], k[1])
 	main = load("res://game/main.tscn").instantiate()
 	root.add_child(main)
+	current_scene = main
 	await frames()
 	await menus()
 	await race()
@@ -84,22 +85,23 @@ func menus() -> void:
 	check(not Pad.active and pad().at == null, "senza pad non si vede nessuna selezione")
 	button(12, true); await frames(); button(12, false); await frames()
 	check(Pad.active and is_instance_valid(pad().at), "al primo tocco del pad compare la selezione")
-	pad().at = m.mode_pick
+	pad().at = m.find_child("OptionsOpen", true, false)
 	var lost := reach(m)
 	check(lost.is_empty(), "passo 1: tutto raggiungibile %s" % [lost])
 	await tap(0)
-	check(is_instance_valid(m.modes_box) and m.modes_box.is_ancestor_of(pad().at), "la conferma apre le modalità e la selezione ci entra")
-	lost = reach(m.modes_box)
-	check(lost.is_empty(), "modalità: tutte raggiungibili %s" % [lost])
+	check(is_instance_valid(m.options) and m.options.is_ancestor_of(pad().at), "la conferma apre le opzioni e la selezione ci entra")
+	lost = reach(m.options)
+	check(lost.is_empty(), "opzioni: tutte raggiungibili %s" % [lost])
 	await tap(1)
-	check(m.modes_box == null and on("ModePick"), "indietro chiude il riquadro e si torna dov'era")
+	check(m.options == null and on("OptionsOpen"), "indietro chiude il riquadro e si torna dov'era")
+	await tap(0)
 	pad().at = m.find_child("PadOpen", true, false)
 	await tap(0)
 	check(m.pad_scope() is PadPanel and reach(m.pad_scope()).is_empty(), "comandi del gamepad aperti e raggiungibili")
 	var view := root.get_visible_rect()
 	check(Pad.choices(m.pad_scope()).all(func(c: Control) -> bool: return view.encloses(c.get_global_rect())), "e tutti dentro lo schermo")
 	await tap(1)
-	check(m.pad_scope() == m, "indietro li chiude")
+	check(m.pad_scope() == m.options, "indietro li chiude e si torna alle opzioni")
 	check(Pad.choices(m).all(func(c: Control) -> bool: return view.encloses(c.get_global_rect())), "il menu sta ancora nello schermo")
 	var s: Slider = m.find_children("*", "HSlider", true, false)[0]
 	var was := s.value
@@ -107,6 +109,8 @@ func menus() -> void:
 	await tap(13)
 	check(s.value < was, "volume regolato con la croce: %.2f -> %.2f" % [was, s.value])
 	s.value = was
+	await tap(1)
+	check(m.pad_scope() == m, "e da lì al menu")
 	pad().at = m.forward
 	for i in 3:
 		await tap(0)
@@ -123,9 +127,9 @@ func menus() -> void:
 	await frames()
 	pad().at = m.choice_buttons[0]
 	axis(1, 0.9); await frames(2); axis(1, 0.0); await frames()
-	check(pad().at == m.choice_buttons[4], "levetta giù: la riga sotto")
+	check(pad().at == m.choice_buttons[5], "levetta giù: la riga sotto")
 	await tap(0)
-	check(int(Settings.v.kart) == 4, "conferma: kart scelto")
+	check(int(Settings.v.kart) == 5, "conferma: kart scelto")
 	pad().at = m.forward
 	await tap(0)
 
@@ -201,7 +205,11 @@ func race() -> void:
 	lost = reach(r.results)
 	check(lost.is_empty(), "risultati: tutto raggiungibile %s" % [lost])
 	await tap(1)
-	check(main.race == null and main.page is MenuFlow, "indietro: al menu")
+	await frames(4)
+	check(current_scene.scene_file_path == "res://boot/title.tscn", "a gara finita, indietro: alla schermata iniziale")
+	change_scene_to_file("res://game/main.tscn")
+	await frames(4)
+	main = current_scene
 
 func change_keys() -> void:
 	print("== tasti cambiati")

@@ -6,7 +6,6 @@ const START := 5.0 ## oltre al tempo del primo tratto
 const EASY := 0.72 ## al primo traguardo il tempo basta andando a questa parte della velocita' massima...
 const HARDER := 0.045 ## ...e a ogni traguardo ne serve un po' di piu'
 
-const arena := false
 var world: WeakRef
 var left := 0.0
 var passed := 0

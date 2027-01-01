@@ -88,11 +88,12 @@ func run() -> void:
 	r.results.notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
 	var out := [0, 0]
 	r.quit_race.connect(func() -> void: out[0] += 1)
+	r.home.connect(func() -> void: out[0] += 1)
 	r.again.connect(func() -> void: out[1] += 1)
 	await process_frame
 	check(out == [0, 0], "indietro chiude prima la classifica dei tempi")
-	press(r.results, "RIPROVA"); press(r.results, "MENU")
-	check(out == [1, 1], "riprova e menu")
+	press(r.results, "RIPROVA"); press(r.results, "HOME")
+	check(out == [1, 1], "riprova e home")
 	r.queue_free()
 	await process_frame
 

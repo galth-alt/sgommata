@@ -1,4 +1,4 @@
-"""Compone e sintetizza le musiche di gara in audio/musica_*.ogg: una per pista, 2-3 minuti l'una, in ciclo perfetto. Uso: python3 tools/make_music.py [brano...]
+"""Compone e sintetizza le musiche in audio/musica_*.ogg: una per pista e una ('menu') per i menu, 2-3 minuti l'una, in ciclo perfetto. Uso: python3 tools/make_music.py [brano...]
 Servono numpy e ffmpeg (FFMPEG=percorso, se non e' quello di sistema). Melodie, accordi e ritmi sono originali, scritti per il gioco; nessun campione di terzi.
 Ogni brano dice la sua strofa e il suo ritornello (4 battute l'una); la forma e' la stessa per tutti: intro, strofa, crescendo, ritornello, ponte, assolo, crescendo, ritornello un tono sopra."""
 import os, pathlib, random, subprocess, sys, wave
@@ -32,6 +32,8 @@ SONGS = {
   a='0:2 1:2 2:4 1:2 0:2 -:4 | 2:2 3:2 4:4 3:2 2:2 1:4 | 4:2 5:2 6:4 5:2 4:2 3:4 | 2:3 1:3 2:2 0:6 -:2', b='7:4 8:2 7:2 4:4 5:4 | 6:4 5:2 4:2 2:8 | 7:4 8:2 9:2 8:4 7:4 | 5:3 4:3 1:2 0:6 -:2'),
  'metropoli': dict(bpm=140, root=64, scale='minore', beat='elettro', bass='rimbalzo', comp='pompa', arp='pizzico', lead='pizzico', chorus='coro_sega', swing=0, duck=.5, acc=[[0, 6, 5, 0], [5, 6, 0, 2], [3, 5, 6, 0]],
   a='7:2 6:2 4:2 3:2 4:4 -:4 | 6:2 4:2 3:2 2:2 3:4 -:4 | 4:2 6:2 7:2 9:2 7:4 6:4 | 4:3 3:3 2:2 0:4 -:4', b='9:3 10:3 11:2 10:2 9:2 7:4 | 9:3 7:3 6:2 7:6 -:2 | 6:3 7:3 9:2 10:2 9:2 7:4 | 6:3 4:3 6:2 7:6 -:2'),
+ 'menu': dict(bpm=106, root=65, scale='maggiore', beat='disco', bass='rimbalzo', comp='piano', arp='marimba', lead='marimba', chorus='flauto', swing=.12, duck=.15, acc=[[0, 5, 3, 4], [3, 4, 2, 5], [5, 3, 1, 4]],
+  a='4:3 2:1 4:2 7:2 -:2 5:2 4:4 | 5:3 4:1 2:2 0:2 -:2 2:2 4:4 | 3:3 5:1 7:2 5:2 -:2 3:2 5:4 | 6:3 4:1 6:2 8:2 7:4 -:4', b='7:4 9:2 10:2 9:4 7:4 | 8:4 6:2 8:2 11:6 -:2 | 9:4 7:2 9:2 8:4 6:4 | 7:3 9:3 8:2 7:6 -:2'),
 }
 # sedici passi per battuta: x forte, o piano; per ogni ritmo la strofa e il ritornello
 BEATS = {

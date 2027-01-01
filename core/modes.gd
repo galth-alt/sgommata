@@ -1,7 +1,7 @@
 class_name Modes
 ## Le modalita' di gioco e come si preparano le loro gare. Tutto qui e' puro calcolo: chi ospita prepara `info` e la spedisce, i conti della classifica tornano uguali su ogni telefono.
 ##
-## Una partita e' una o piu' tappe. `info` descrive la tappa: {mode, track, arena, cc, bot_level, laps, grid, seed, twist, bots, watch, serie}.
+## Una partita e' una o piu' tappe. `info` descrive la tappa: {mode, track, cc, bot_level, laps, grid, seed, twist, bots, watch, serie}.
 ## Ogni concorrente in grid ha un numero fisso `n` per tutta la partita; `forza` = quanto e' bravo, se e' un bot (0 = il migliore).
 
 const LIST: Array[Dictionary] = [
@@ -10,7 +10,6 @@ const LIST: Array[Dictionary] = [
 	{"id": "torneo", "nome": "TORNEO", "sotto": "4 gare, una coppa", "nota": "Quattro piste di fila: ogni arrivo dà punti e chi ne ha di più alza la coppa.", "solo": true, "amici": true},
 	{"id": "eliminazione", "nome": "ELIMINAZIONE", "sotto": "Da 20 a 1", "nota": "Si parte in 20. A ogni mappa gli ultimi 5 sono fuori: gli altri attraversano il portale e la gara continua.", "solo": true, "amici": true},
 	{"id": "squadre", "nome": "SQUADRE", "sotto": "4 contro 4", "nota": "Rossi contro Blu: contano i punti di tutti e gli oggetti non colpiscono i compagni.", "solo": true, "amici": true},
-	{"id": "battaglia", "nome": "BATTAGLIA", "sotto": "3 palloncini, un'arena", "nota": "Colpisci gli altri con gli oggetti: chi perde 3 palloncini è fuori. Vince l'ultimo rimasto.", "solo": true, "amici": true},
 	{"id": "sorpresa", "nome": "A SORPRESA", "sotto": "Ogni gara una regola", "nota": "Pista al contrario, solo Gazzosa, tutti a 1000 cc... lo scopri al via.", "solo": true, "amici": true},
 	{"id": "tempo", "nome": "CONTRO IL TEMPO", "sotto": "Quanto resisti?", "nota": "Il tempo scorre: ogni traguardo intermedio ne regala un po', sempre meno. Vai più lontano che puoi.", "solo": true, "amici": false},
 	{"id": "allenamento", "nome": "ALLENAMENTO", "sotto": "Da solo, col fantasma", "nota": "Nessun rivale e giri liberi: conta solo il cronometro.", "solo": true, "amici": false},
@@ -33,9 +32,6 @@ static func by_id(id: String) -> Dictionary:
 		if m.id == id:
 			return m
 	return LIST[0]
-
-static func in_arena(id: String) -> bool:
-	return id == "battaglia"
 
 ## Piu' tappe, una dopo l'altra.
 static func staged(id: String) -> bool:
@@ -110,10 +106,8 @@ static func plan(opt: Dictionary, people: Array, sd: int) -> Dictionary:
 		grid.append(p.duplicate())
 	for i in grid.size():
 		grid[i].n = i
-	var info := {"mode": id, "track": int(opt.track), "arena": clampi(int(opt.get("arena", 0)), 0, Catalog.arenas.size() - 1) if in_arena(id) else -1, "cc": str(opt.cc), "bot_level": int(opt.get("bot_level", 1)),
+	var info := {"mode": id, "track": int(opt.track), "cc": str(opt.cc), "bot_level": int(opt.get("bot_level", 1)),
 		"laps": int(opt.get("laps", 0)), "grid": grid, "seed": sd, "twist": "", "bots": want, "watch": [], "serie": {}}
-	if in_arena(id) and float(Catalog.phys.cc[info.cc]) > 1.0:
-		info.cc = "150" # in un'arena piu' veloci di cosi' si finisce solo contro i muri
 	match id:
 		"squadre":
 			_teams(info, people)
@@ -221,10 +215,8 @@ static func seat(info: Dictionary, uid: String) -> int:
 			return i
 	return -1
 
-## Il tracciato di questa tappa: pista, arena o pista al contrario.
+## Il tracciato di questa tappa: la pista, o la pista al contrario.
 static func course(info: Dictionary) -> Dictionary:
-	if int(info.get("arena", -1)) >= 0:
-		return Catalog.arenas[clampi(int(info.arena), 0, Catalog.arenas.size() - 1)]
 	var t: Dictionary = Catalog.tracks[clampi(int(info.track), 0, Catalog.tracks.size() - 1)]
 	return Twists.backwards(t) if info.get("twist", "") == "contrario" else t
 
@@ -238,6 +230,4 @@ static func rule(world: RaceWorld, info: Dictionary) -> void:
 		world.rules = ClockRules.new(world)
 	elif qualifying(info):
 		world.rules = QualyRules.new(world)
-	elif in_arena(id):
-		world.rules = ArenaRules.new(world)
 	Twists.apply(world, str(info.get("twist", "")))

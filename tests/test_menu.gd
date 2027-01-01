@@ -31,7 +31,7 @@ func find(id: String) -> Control:
 ## Pulsante con questo testo (o che comincia cosi').
 func by_text(s: String) -> Button:
 	for b: Button in main.page.find_children("*", "Button", true, false):
-		if b.text.begins_with(s) and b.is_visible_in_tree():
+		if b.text.begins_with(s) and not b.is_queued_for_deletion() and b.is_visible_in_tree():
 			return b
 	return null
 
@@ -54,12 +54,19 @@ func run() -> void:
 	print("== avanti, scegliendo")
 	check(m.step == 0 and by_text("‹   SCHERMATA INIZIALE") != null and find("Home") == null and by_text("PILOTA").disabled, "si parte dal primo passo: un solo pulsante per la schermata iniziale, niente salti in avanti")
 	await tap(by_text("150"))
+	await tap(find("OptionsOpen"))
 	await tap(by_text("Classifica durante la gara"))
-	check(Settings.v.cc == "150" and not Settings.v.standings, "cilindrata e classifica cambiate con un tocco")
+	await tap(find("OptionsClose"))
+	check(find("Options") == null and Settings.v.cc == "150" and not Settings.v.standings, "cilindrata e classifica cambiate con un tocco")
 	await tap(find("Next"))
 	check(m.step == 1, "passo 2: pilota")
 	await tap(find("Choice5"))
+	check(m.showroom.mode == 1 and m.showroom.model.legs.size() == 2 and m.showroom.model.wheels.is_empty(), "sul palco il pilota da solo, in piedi: niente kart")
+	var arm: Vector3 = m.showroom.model.arms[0].rotation
+	await frames(6)
+	check(m.showroom.model.arms[0].rotation != arm, "e si muove")
 	await tap(find("Next"))
+	check(m.showroom.mode == 2 and m.showroom.model.driver.visible and not m.showroom.model.wheels.is_empty(), "poi il kart, con il pilota scelto dentro")
 	check(m.step == 2 and Settings.v.character == 5 and Settings.v.kart == 0, "passo 3: kart, e la scelta del pilota non tocca il kart")
 	await tap(find("Choice7"))
 	await tap(find("Next"))
@@ -93,7 +100,7 @@ func run() -> void:
 	await tap(find("Back"))
 	check(m.step == 1 and chosen(m.choice_buttons) == [5] and m.detail_name.text == str(Catalog.characters[5].nome).to_upper(), "pilota ancora scelto")
 	await tap(find("Back"))
-	check(m.step == 0 and by_text("Classifica durante la gara").text.ends_with("NO") and "150 cc" in m.nav_status.text, "impostazioni ancora scelte")
+	check(m.step == 0 and "150 cc" in m.nav_status.text, "impostazioni ancora scelte")
 
 	print("== altri modi di muoversi")
 	await tap(find("Next"))
@@ -113,7 +120,7 @@ func run() -> void:
 	await frames()
 	check(m.step == 0, "Esc: un passo")
 	await tap(find("Next")); await tap(find("Next")); await tap(find("Next"))
-	await tap(by_text("CONFIGURA"))
+	await tap(by_text("GARA"))
 	check(m.step == 0, "dalla barra in alto si torna al primo passo")
 	for k: String in ["character", "kart", "track", "cc", "standings"]:
 		var file := ConfigFile.new()
@@ -138,9 +145,8 @@ func run() -> void:
 
 	print("== allenamento")
 	check(not by_text("Cubi"), "la scelta dei cubi compare solo in allenamento")
-	await tap(find("ModePick"))
 	await tap(find("Mode_allenamento"))
-	check(find("Modes") == null, "scelta la modalita' l'elenco si chiude")
+	check(chosen(main.page.mode_buttons) == [7] and main.page.mode_name.text == "ALLENAMENTO", "scelta la modalita' si accende solo il suo riquadro")
 	var cubes_were: bool = Settings.v.train_cubes
 	await tap(by_text("Cubi"))
 	check(Settings.v.train_cubes != cubes_were and Rect2(Vector2.ZERO, root.get_visible_rect().size).encloses(find("Next").get_global_rect()), "cubi scelti con un tocco, tutto dentro lo schermo")

@@ -40,7 +40,7 @@ func rivals() -> Array:
 		var s := seen(m.pos, m.vyaw, k.pos)
 		if s.length() > FAR or s.y < -AHEAD:
 			continue
-		if not w.arena() and absf(wrapf(k.loc.s - m.loc.s, -w.track.length * 0.5, w.track.length * 0.5)) > FAR * 2.0: # vicino in linea d'aria, ma su un altro tratto di pista
+		if absf(wrapf(k.loc.s - m.loc.s, -w.track.length * 0.5, w.track.length * 0.5)) > FAR * 2.0: # vicino in linea d'aria, ma su un altro tratto di pista
 			continue
 		out.append([i, s, s.length()])
 	out.sort_custom(func(a: Array, b: Array) -> bool: return a[2] < b[2])

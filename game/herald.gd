@@ -52,7 +52,6 @@ static func facts(setup: Dictionary, data: Dictionary) -> Array[String]:
 	var n: int = setup.grid.size()
 	out.append("%d PILOTI" % n if n > 1 else "1 PILOTA")
 	if mode == "tempo": out.append("A TEMPO")
-	elif mode == "battaglia": out.append("3 PALLONCINI")
 	elif setup.get("training", false): out.append("GIRI LIBERI")
 	else:
 		var laps := RaceWorld.laps_for(data, int(setup.get("laps", 0)))

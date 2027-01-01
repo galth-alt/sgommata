@@ -1,5 +1,5 @@
 extends SceneTree
-## Regole delle modalita', senza schermo: preparazione delle partite, torneo, eliminazione, squadre, arene, contro il tempo, gare a sorpresa.
+## Regole delle modalita', senza schermo: preparazione delle partite, torneo, eliminazione, squadre, contro il tempo, gare a sorpresa.
 
 var bad := 0
 const ME := {"uid": "io", "nome": "", "character": 8, "kart": 0}
@@ -9,7 +9,7 @@ func check(ok: bool, what: String) -> void:
 	print(("  ok   " if ok else "  FALLITA  ") + what)
 
 func opt(mode: String, more := {}) -> Dictionary:
-	var o := {"mode": mode, "track": 0, "arena": 0, "cc": "150", "bot_level": 2, "laps": 0, "cup": 0}
+	var o := {"mode": mode, "track": 0, "cc": "150", "bot_level": 2, "laps": 0, "cup": 0}
 	o.merge(more, true)
 	return o
 
@@ -113,10 +113,6 @@ func _init() -> void:
 	check(Modes.plan(opt("squadre", {"bots": false}), many.slice(0, 3), 4).grid.size() == 4, "in tre senza bot: un bot pareggia le squadre")
 	friendly()
 
-	print("== arene")
-	for a in Catalog.arenas.size():
-		arena("battaglia", a)
-
 	print("== contro il tempo")
 	for t in [0, 5, 11]:
 		info = Modes.plan(opt("tempo", {"track": t}), [ME], 2)
@@ -147,16 +143,21 @@ func _init() -> void:
 	print("PROVE FALLITE: %d" % bad)
 	quit(bad)
 
-## Qualifica: kart sovrapposti che non si toccano, classifica per giro migliore, griglia della gara nello stesso ordine.
+## Qualifica: kart affiancati che non si toccano, classifica per giro migliore, griglia della gara nello stesso ordine.
 func grand_prix() -> void:
 	var info := Modes.plan(opt("granpremio", {"track": 0, "laps": 2}), [ME], 8)
 	var w := world(info)
 	check(Modes.qualifying(info) and w.alone and w.laps() == QualyRules.LAPS and not w.items.on, "prima fase: %d giri, senza cubi" % w.laps())
-	check(w.karts.all(func(k: KartSim) -> bool: return k.pos.is_equal_approx(w.karts[0].pos)), "tutti dallo stesso punto")
+	for t in Catalog.tracks.size():
+		var q := world(Modes.plan(opt("granpremio", {"track": t}), [ME], 8))
+		var side: Array = q.karts.map(func(k: KartSim) -> float: return k.loc.lat)
+		check(q.karts.all(func(k: KartSim) -> bool: return is_equal_approx(k.progress, q.karts[0].progress) and absf(k.loc.lat) < q.track.main.half - 1.0) and range(7).all(func(i: int) -> bool: return side[i + 1] - side[i] > 0.8), "%s: in fila sulla stessa linea, a %.1f m l'uno dall'altro" % [Catalog.tracks[t].id, side[1] - side[0]])
+		q.free_refs()
 	# quello che un kart fa in mezzo agli altri deve essere identico a quello che fa da solo
 	var single := info.duplicate(true)
 	single.grid = [info.grid[3]]
 	var s := world(single)
+	s.karts[0].place(w.karts[3].progress, w.karts[3].loc.lat)
 	var a := BotDriver.new()
 	var b := BotDriver.new()
 	var rest := BotDriver.new()
@@ -216,25 +217,6 @@ func friendly() -> void:
 		w.free_refs()
 	check(out == [false, true], "gli oggetti colpiscono gli avversari e non i compagni")
 
-func arena(mode: String, a: int) -> void:
-	var info := Modes.plan(opt(mode, {"arena": a}), [ME], 20 + a)
-	var w := world(info)
-	var walls := [0]
-	var far := [0.0]
-	var bots_time := drive(w, info, 400.0, func() -> bool:
-		for k in w.karts:
-			walls[0] += int(k.events & KartSim.Ev.WALL != 0)
-			far[0] = maxf(far[0], absf(k.loc.lat) - k.loc.limit)
-		return w.rules.over)
-	var last: int = w.rules.alive().size()
-	var popped := 0
-	for h in w.rules.hits:
-		popped += h
-	check(w.rules.over and far[0] < 0.1, "%-9s %-16s finita in %.0f s, rimasti %d, colpi a segno %d, urti ai muri %d" % [mode, Catalog.arenas[a].id, bots_time, last, popped, walls[0]])
-	check(popped >= 6, "i bot si colpiscono davvero")
-	check(w.order[-1] == w.rules.gone[0] if not w.rules.gone.is_empty() else true, "il primo eliminato e' ultimo")
-	w.free_refs()
-
 func backwards(t: int) -> void:
 	var data := Twists.backwards(Catalog.tracks[t])
 	var a := TrackPath.new(Catalog.tracks[t])
@@ -243,7 +225,7 @@ func backwards(t: int) -> void:
 	for q in 60: # stesso asfalto, verso opposto
 		var p := a.point(a.length * q / 60.0)
 		off = maxf(off, p.distance_to(b.point(b.length * (1.0 - q / 60.0))))
-	var info := {"mode": "gara", "track": t, "arena": -1, "cc": "150", "bot_level": 2, "laps": 1, "seed": 4, "twist": "contrario", "bots": 3, "grid": []}
+	var info := {"mode": "gara", "track": t, "cc": "150", "bot_level": 2, "laps": 1, "seed": 4, "twist": "contrario", "bots": 3, "grid": []}
 	for i in 3:
 		info.grid.append({"character": i, "kart": i, "forza": i})
 	var w := world(info)

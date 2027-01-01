@@ -1,5 +1,23 @@
 [
  {
+  "versione": "0.20.0",
+  "data": "2027-01-01",
+  "titolo": "Un pianeta tutto da girare",
+  "novita": [
+   "NUOVA SCHERMATA INIZIALE: un piccolo pianeta che gira, con un kart a passeggio. Ogni volta che sparisce dietro, ne spunta un altro con pilota e kart a sorpresa",
+   "MENU RIFATTO: i riquadri a sinistra, la tua scelta in grande a destra. Il pilota si muove, e nella scelta del kart lo vedi già al volante",
+   "MUSICA anche nei menu",
+   "I piloti visti da vicino hanno qualche dettaglio in più: bocca, sopracciglia, colletti, cinture, polsini",
+   "DRIFT: un piccolo saltino quando premi il tasto",
+   "I motori restano in silenzio fino al semaforo, poi si comincia a sgasare",
+   "QUALIFICA del Gran Premio: ora vedi tutti i kart in pista",
+   "Finita una modalità, il pulsante HOME ti riporta al menu",
+   "SQUADRE: un cono capovolto sopra i kart mostra di che squadra sono",
+   "Tolta la modalità Battaglia",
+   "Per giocare insieme dovete avere tutti la 0.20.0"
+  ]
+ },
+ {
   "versione": "0.19.0",
   "data": "2027-01-01",
   "titolo": "Scegli il tuo pad",

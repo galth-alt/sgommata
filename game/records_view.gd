@@ -78,7 +78,7 @@ func _fill() -> void:
 		b.clip_text = true
 		MenuStyle.select_button(b, i == track)
 		grid.add_child(b)
-	var right := MenuStyle.panel(body, Color("11283a"), 14)
+	var right := MenuStyle.panel(body, MenuStyle.PANEL, 14)
 	right.add_theme_constant_override("separation", 7)
 	var filters := HBoxContainer.new()
 	filters.add_theme_constant_override("separation", 6)

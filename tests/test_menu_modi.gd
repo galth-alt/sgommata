@@ -42,14 +42,23 @@ func after(s: String) -> Button:
 			return b
 	return null
 
+## A partita finita il pulsante principale riporta alla schermata iniziale; da li' si rientra nel menu.
+func go_home() -> void:
+	check(after("HOME") != null and after("HOME").has_meta("principale") and after("MENU") == null, "finita la partita il pulsante principale e' HOME")
+	await tap(after("HOME"))
+	await frames(4)
+	check(current_scene != null and current_scene.scene_file_path == "res://boot/title.tscn", "HOME: schermata iniziale")
+	change_scene_to_file("res://game/main.tscn")
+	await frames(4)
+	main = current_scene
+
 ## Sceglie la modalita' e arriva all'ultimo passo del menu.
 func choose(id: String) -> void:
 	if main.page.step > 0:
 		main.page.show_step(0)
 		await frames()
 	await tap(find("ModeSolo"))
-	await tap(find("ModePick"))
-	check(inside(find("Mode_allenamento")) and inside(find("ModesClose")), "elenco delle modalita' tutto dentro lo schermo")
+	check(inside(find("Mode_allenamento")), "modalita' tutte dentro lo schermo")
 	await tap(find("Mode_" + id))
 	check(Settings.v.mode == id and inside(find("Next")) and inside(find("Extra")), id + ": scelta con un tocco, tutto dentro lo schermo")
 	for i in 3:
@@ -77,10 +86,11 @@ func run() -> void:
 	await process_frame
 	root.size = Vector2i(2340, 1080)
 	Settings.load_file()
-	for q: Array in [["character", 8], ["kart", 3], ["track", 0], ["arena", 0], ["cc", "150"], ["laps", 1], ["mode", "gara"], ["bot_level", 0], ["cup", 0], ["picks", []], ["team", 1]]:
+	for q: Array in [["character", 8], ["kart", 3], ["track", 0], ["cc", "150"], ["laps", 1], ["mode", "gara"], ["bot_level", 0], ["cup", 0], ["picks", []], ["team", 1]]:
 		Settings.put(q[0], q[1])
 	main = load("res://game/main.tscn").instantiate()
 	root.add_child(main)
+	current_scene = main
 	await frames()
 
 	print("== torneo su misura")
@@ -139,7 +149,7 @@ func run() -> void:
 	for q in 200:
 		r._physics_process(RaceWorld.DT)
 	r._process(0.02)
-	check(range(8).all(func(i: int) -> bool: return i == r.mine or r.views[i].visible == (r.views[i].position.distance_to(r.views[r.mine].position) > 9.5) or absf(r.views[i].position.distance_to(r.views[r.mine].position) - 9.5) < 2.0), "chi e' addosso non si vede, chi e' lontano si'")
+	check(r.views.all(func(v: KartView) -> bool: return v.visible and v.scale.is_equal_approx(Vector3.ONE)), "si vedono tutti, anche chi e' vicino")
 	await drive(true)
 	var slot := r.world.order.find(r.own)
 	check("GRIGLIA DI PARTENZA" in titles() and ("POLE" in titles() if slot == 0 else "PARTI %d°" % (slot + 1) in titles()), "risultati della qualifica: %d° tempo" % (slot + 1))
@@ -148,7 +158,7 @@ func run() -> void:
 	r = main.race
 	await drive(true)
 	check(after("GIOCA ANCORA") != null and r.grid_info.size() == 8, "dopo la gara si rigioca")
-	await tap(after("MENU"))
+	await go_home()
 
 	print("== squadre")
 	await choose("squadre")
@@ -157,25 +167,7 @@ func run() -> void:
 	check(r.world.teams.count(0) == 4 and r.world.teams.count(1) == 4 and r.world.teams[r.own] == 1, "4 contro 4, nella squadra chiesta")
 	await drive(true)
 	check("VINCONO I" in titles(), "vince una squadra")
-	await tap(after("MENU"))
-
-	for id: String in ["battaglia"]:
-		print("== " + id)
-		await choose(id)
-		check(find("LapsMore") == null and find("Times") == null, "niente giri ne' tempi in un'arena")
-		await tap(find("Track%d" % 1))
-		await tap(find("Next"))
-		r = main.race
-		check(r.world.track.data.id == Catalog.arenas[1].id, "nell'arena scelta")
-		r.me().lives = 1 # fermo in mezzo agli altri: un colpo solo e si e' fuori quasi sempre
-		await drive(false)
-		# a tempo scaduto si puo' essere ancora dentro, e allora non si guarda nessuno
-		var gone: bool = r.world.karts[r.own].out # non me(): da eliminati e' il kart che si sta seguendo
-		check(r.watch == gone, "chi resta fuori guarda la fine (%s)" % ("fuori" if gone else "ancora dentro"))
-		await tap(after("GIOCA ANCORA"))
-		check(main.race != r and main.race.mode == id, "e si rigioca")
-		main.race.quit_race.emit()
-		await frames()
+	await go_home()
 
 	print("== a sorpresa")
 	await choose("sorpresa")
@@ -184,7 +176,7 @@ func run() -> void:
 	check(r.info.twist in Twists.LIST, "regola: %s" % r.info.twist)
 	await drive(true)
 	check(str(Twists.LIST[r.info.twist].nome).to_lower() in titles() and not r.record, "scritta nei risultati, senza toccare i record")
-	await tap(after("MENU"))
+	await go_home()
 
 	print("== contro il tempo")
 	await choose("tempo")

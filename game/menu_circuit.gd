@@ -29,16 +29,12 @@ func _draw() -> void:
 	var scale_fit := minf((size.x - margin * 2) / maxf(bounds.size.x, 1.0), (size.y - margin * 2) / maxf(bounds.size.y, 1.0))
 	if scale_fit <= 0: return
 	var offset := size * 0.5 - bounds.get_center() * scale_fit
-	for y in range(12, int(size.y), 26):
-		draw_line(Vector2(0, y), Vector2(size.x, y), Color(0.55, 0.71, 0.8, 0.07), 1)
-	for x in range(12, int(size.x), 26):
-		draw_line(Vector2(x, 0), Vector2(x, size.y), Color(0.55, 0.71, 0.8, 0.07), 1)
 	var pts := PackedVector2Array()
 	for p in path.main.pts:
 		pts.append(Vector2(p.x, p.z) * scale_fit + offset)
 	pts.append(pts[0])
-	draw_polyline(pts, Color("07101b"), 13.0, true)
-	draw_polyline(pts, Color("334f63"), 9.0, true)
+	draw_polyline(pts, MenuStyle.BG, 13.0, true)
+	draw_polyline(pts, MenuStyle.LINE, 9.0, true)
 	var lo := INF; var hi := -INF
 	for p in path.main.pts:
 		lo = minf(lo, p.y); hi = maxf(hi, p.y)
@@ -55,5 +51,5 @@ func _draw() -> void:
 	for i in SPOTS.size():
 		var p := path.main.pts[int(SPOTS[i] * path.main.n) % path.main.n]
 		var at := Vector2(p.x, p.z) * scale_fit + offset
-		draw_circle(at, 10 if i == sector else 5, Color("112234"))
+		draw_circle(at, 10 if i == sector else 5, MenuStyle.BG)
 		draw_circle(at, 7 if i == sector else 3, MenuStyle.ACCENT if i == sector else Color.WHITE)

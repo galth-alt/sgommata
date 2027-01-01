@@ -33,12 +33,11 @@ Questo repository è l'unica fonte: non si scambiano APK o zip. Chi modifica par
 | arrivo, podio, risultati | `game/finish_banner.gd` (fascia dell'arrivo), `game/podium.gd` (podio 3D sulla pista), `game/results_view.gd` (classifica e riquadri) |
 | numero di giri della gara | consigliato: `laps` in `data/tracks.json`; scelta: `Settings.v.laps` e `net.setup.laps` (0 = consigliato), regola in `RaceWorld.laps_for` |
 | modalità di gioco (elenco, coppe, punti, chi passa il turno, tappe) | `core/modes.gd` prepara ogni partita (`plan`, `next`, `table`); scelta nel menu in `game/menu_flow.gd`, nella stanza in `game/main.gd` (`_room_picks`), risultati in `game/results_view.gd`. Prove `tests/test_modi.gd` (regole), `tests/test_menu_modi.gd` (schermate), `tests/net_modi.sh` (rete) |
-| arene, Battaglia | arene: `tools/make_arene.py`, che scrive `data/arene.json` (sono piste ad anello larghissime); regole `core/arena_rules.gd`, bot `core/arena_bot.gd`, palloncini `game/kart_badge.gd` |
 | Contro il tempo | `core/clock_rules.gd` (secondi iniziali e regalati), archi in `game/gates.gd` |
 | Gran Premio | due tappe sulla stessa pista (`Modes.qualifying` = la prima); giri e regole della qualifica in `core/qualy_rules.gd` (`RaceWorld.alone`: niente urti ne' scie), tabella dei tempi in `game/results_view.gd` (`_grid`) |
 | Eliminazione senza pause, portale | `game/relay.gd`: una `Race` per mappa, tutte preparate prima del via; distanza di apertura, attese e disegno dello squarcio in testa al file. Passaggio di un kart: `Race.join`, `KartSim.cross`. In rete: `Net.route`. Classifica per chi e' fuori: `game/live_table.gd`. Prove `tests/test_portale.gd`, `tests/net_modi.sh` |
 | distanza fra i kart al via | `griglia` in `data/physics.json`; prova `tests/test_griglia.gd` |
-| aspetto dei piloti | `art/kart_model.gd`; `tests/test_piloti.gd` trova pezzi staccati, coperti o che sfarfallano |
+| aspetto dei piloti | `art/kart_model.gd`, dettagli da vicino (bocca, sopracciglia, vestiti) in `art/pilot_trim.gd`; poi si rifanno i modelli della schermata iniziale e i ritratti del menu (righe sotto); `tests/test_piloti.gd` trova pezzi staccati, coperti o che sfarfallano |
 | regole a sorpresa | `core/twists.gd` |
 | fantasma, guardare la gara da eliminati | `game/ghost.gd` (prova `tests/test_fantasma.gd`); `game/watch_bar.gd` e `Race._spectate` |
 | allenamento, tempi sul giro, record | `Race.practice`, `RaceWorld.marks`; salvataggio in `game/records.gd`, schermata in `game/records_view.gd`; prova `tests/test_allenamento.gd` (con una cartella come argomento salva le foto) |
@@ -47,13 +46,13 @@ Questo repository è l'unica fonte: non si scambiano APK o zip. Chi modifica par
 | telecamera, guardare dietro | `game/race.gd` (`_look_back`), pulsante in `game/touch_controls.gd` (tasto C) |
 | gamepad | `game/pad.gd` (tipi di pad in `TYPES`; tasti di partenza in `START`, differenze di un tipo in `OWN`, nomi in `NAMES`; selezione nei menu), `game/pad_panel.gd` (schermata per scegliere il tipo e cambiare i tasti), `boot/title.gd` (`_input`, schermata iniziale); una schermata nuova deve comparire in `pad_scope` di `game/main.gd`, `game/race.gd` o `game/menu_flow.gd`. Prova `tests/test_pad.gd` |
 | comandi a schermo | `game/touch_controls.gd`, `game/gyro_steer.gd` |
-| menu | `game/menu_flow.gd`, passaggi fra schermate e tasto indietro in `game/main.gd` (`back`, `home`), stile in `game/menu_style.gd` |
-| schermata iniziale e aggiornamenti | `boot/` |
+| menu | `game/menu_flow.gd` (riquadri a sinistra, scelta in grande a destra), opzioni in `game/menu_options.gd`, pilota e kart animati in `game/menu_showroom.gd` (`KartModel.stand`, `pose`), ritratti dei riquadri in `art/menu/ritratti/` (si rifanno con `tools/render_ritratti.gd` se cambiano modelli o colori), passaggi fra schermate e tasto indietro in `game/main.gd` (`back`, `home`), stile in `game/menu_style.gd` |
+| schermata iniziale e aggiornamenti | `boot/`; pianetino animato in `boot/pianeta.gd` (passo, inclinazione), modelli gia' pronti in `art/titolo/`: si rifanno con `tools/make_titolo.gd` se cambiano piloti, kart o colori. Prova `tests/test_pianeta.gd` |
 | multiplayer locale | `net/`, chat della stanza in `game/lobby_chat.gd` |
 | multiplayer online | `net/far_peer.gd`, strada diretta fra i telefoni in `net/direct_link.gd`, server in `server/stanze.py` (gira su un computer, non nel gioco), indirizzo in `data/online.json` (vuoto = online spento); prove `tests/online_test.sh` e `tests/pausa_test.sh` (gioco ridotto a icona). Se cambi `server/stanze.py` va reinstallato con `server/installa.sh`: la release non lo aggiorna |
 | quando suonano e si vedono gli effetti in gara (urti, turbo, conto, giri, vibrazioni) | `game/race_effects.gd` |
 | motori dei kart | `data/motori.json` (una voce per kart), poi `tools/make_motori.py`; marce e giri in `game/engine_sound.gd` |
-| suoni e musiche | `tools/make_audio.py`, `tools/make_caduta.py`, `tools/make_music.py`; il campo `brano` di ogni pista sceglie la musica (`audio/musica_*.ogg`), `Sound.TWIN` quella che la sostituisce se si rigioca subito. Le musiche vogliono numpy e ffmpeg |
+| suoni e musiche | `tools/make_audio.py`, `tools/make_caduta.py`, `tools/make_music.py`; il campo `brano` di ogni pista sceglie la musica (`audio/musica_*.ogg`), `Sound.TWIN` quella che la sostituisce se si rigioca subito. Nei menu suona `musica_menu` (`boot/musica.gd`, prova `tests/test_musica.gd`). Le musiche vogliono numpy e ffmpeg |
 | icona | `tools/make_icon.py`, poi `tools/render_icon.gd` |
 
 ## Come scorre il programma

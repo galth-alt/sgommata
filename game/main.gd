@@ -2,8 +2,10 @@ extends Node
 ## Menu: gara da soli, oppure stanza con gli amici vicini. Da ogni schermata si torna indietro di una, fino a quella iniziale.
 
 const Updater := preload("res://boot/updater.gd")
+const Musica := preload("res://boot/musica.gd")
 
 var layer := CanvasLayer.new()
+var music: AudioStreamPlayer ## quella dei menu: in gara tace
 var net := Net.new()
 var race: Race
 var herald: Herald ## sipario e riprese della pista che sta per cominciare
@@ -22,6 +24,7 @@ func _ready() -> void:
 		Settings.put("uid", Crypto.new().generate_random_bytes(9).hex_encode())
 	Engine.max_fps = Settings.v.fps
 	RenderingServer.set_default_clear_color(MenuStyle.BG)
+	music = Musica.of(get_tree())
 	add_child(layer)
 	add_child(Pad.new(self))
 	net.name = "Net"
@@ -42,6 +45,9 @@ func _ready() -> void:
 		_run(info, net.seat(net.profile.uid), net))
 	menu()
 	Updater.passed("gioco") # il menu si apre: la versione scaricata funziona
+
+func _process(_dt: float) -> void:
+	music.want = 0.0 if _busy() else float(Settings.v.vol_music)
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST and not _busy():
@@ -64,7 +70,7 @@ func pad_scope() -> Control:
 
 ## Cio' che si e' scelto nel menu diventa la proposta della stanza.
 func _offer() -> void:
-	for k: String in ["track", "cc", "bot_level", "laps", "mode", "arena", "cup", "picks"]:
+	for k: String in ["track", "cc", "bot_level", "laps", "mode", "cup", "picks"]:
 		net.setup[k] = Settings.v[k]
 	if not Modes.by_id(net.setup.mode).amici:
 		net.setup.mode = "gara"
@@ -86,7 +92,7 @@ func leave_room() -> void:
 ## Chiude la rete prima di cambiare scena: chi e' in stanza deve saperlo subito.
 func home() -> void:
 	net.close()
-	get_tree().change_scene_to_file("res://boot/title.tscn")
+	get_tree().change_scene_to_file.call_deferred("res://boot/title.tscn") # il tasto indietro arriva mentre la scena e' bloccata: la si cambia a fine fotogramma
 
 func profile() -> Dictionary:
 	return {"uid": Settings.v.uid, "nome": Settings.v.nome, "character": Settings.v.character, "kart": Settings.v.kart, "team": Settings.v.team}
@@ -240,17 +246,14 @@ func _room_picks(id: String) -> void:
 	pick(row, "Motore", cc.map(func(k: String) -> String: return k + "cc"), maxi(cc.find(net.setup.cc), 0), func(i: int) -> void: net.update_setup("cc", cc[i]), 210, 110)
 	row = pair()
 	var laps := int(net.setup.get("laps", 0))
-	if Modes.in_arena(id):
-		pick(row, "Arena", Catalog.arenas.map(func(a: Dictionary) -> String: return a.nome), int(net.setup.get("arena", 0)), set_.call("arena"), 270, 120)
-	elif id == "torneo":
+	if id == "torneo":
 		pick(row, "Coppa", Modes.CUPS.map(func(c: Dictionary) -> String: return c.nome) + ["Le mie piste"], int(net.setup.get("cup", 0)), set_.call("cup"), 270, 120)
 	else:
 		pick(row, "Pista", Catalog.tracks.map(func(e: Dictionary) -> String: return e.nome), net.setup.track, set_.call("track"), 270, 120)
-	if not Modes.in_arena(id):
-		var rounds := ["Consigliati" if id == "torneo" else "Consigliati (%d)" % Modes.laps_of(id, Catalog.tracks[net.setup.track], 0)]
-		for i in RaceWorld.MAX_LAPS:
-			rounds.append("1 giro" if i == 0 else "%d giri" % (i + 1))
-		pick(row, "Giri", rounds, laps, set_.call("laps"), 250, 70)
+	var rounds := ["Consigliati" if id == "torneo" else "Consigliati (%d)" % Modes.laps_of(id, Catalog.tracks[net.setup.track], 0)]
+	for i in RaceWorld.MAX_LAPS:
+		rounds.append("1 giro" if i == 0 else "%d giri" % (i + 1))
+	pick(row, "Giri", rounds, laps, set_.call("laps"), 250, 70)
 	var levels: Array = ["No, solo amici"] + Catalog.phys.bot_levels.map(func(l: Dictionary) -> String: return "Fino a %d kart, livello %s" % [Modes.field(id), str(l.nome).to_lower()])
 	row = pair()
 	pick(row, "Bot", levels, int(net.setup.bot_level) + 1 if net.setup.bots else 0, func(i: int) -> void:
@@ -263,13 +266,10 @@ func _room_picks(id: String) -> void:
 func _plan_text(id: String) -> String:
 	var course: Dictionary = Catalog.tracks[clampi(int(net.setup.track), 0, Catalog.tracks.size() - 1)]
 	var where: String = course.nome
-	if Modes.in_arena(id):
-		where = Catalog.arenas[clampi(int(net.setup.arena), 0, Catalog.arenas.size() - 1)].nome
-	elif id == "torneo":
+	if id == "torneo":
 		where = Modes.CUPS[int(net.setup.cup)].nome if int(net.setup.cup) < Modes.CUPS.size() else "piste scelte da chi ospita"
 	var out := "%s: %s, %scc" % [str(Modes.by_id(id).nome).capitalize(), where, net.setup.cc]
-	if not Modes.in_arena(id):
-		out += ", giri: %s" % ("consigliati" if id == "torneo" and int(net.setup.laps) == 0 else str(Modes.laps_of(id, course, int(net.setup.laps))))
+	out += ", giri: %s" % ("consigliati" if id == "torneo" and int(net.setup.laps) == 0 else str(Modes.laps_of(id, course, int(net.setup.laps))))
 	return out + ", bot: " + (str(Catalog.phys.bot_levels[clampi(int(net.setup.get("bot_level", 1)), 0, 3)].nome).to_lower() if net.setup.bots else "no")
 
 # ---------- amici ----------
@@ -475,8 +475,10 @@ func _listen() -> void:
 	if race.net:
 		race.onward.connect(net.launch_next)
 		race.quit_race.connect(leave_race)
+		race.home.connect(home)
 		return
 	race.onward.connect(go_on)
+	race.home.connect(home)
 	race.again.connect(func() -> void:
 		end_race()
 		go())

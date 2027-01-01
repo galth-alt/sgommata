@@ -3,6 +3,7 @@ extends Node3D
 ## Schermata di gara: fa avanzare RaceWorld a 60 Hz e ne disegna lo stato.
 
 signal quit_race
+signal home ## partita finita: alla schermata iniziale
 signal again ## rifare la stessa gara
 signal onward ## tappa seguente di torneo o eliminazione
 
@@ -143,9 +144,10 @@ func begin(setup: Dictionary, n: int, link: Net = null) -> void:
 		for i in views.size():
 			views[i].push() # le regole possono avere spostato i kart
 			views[i].push()
-			badges.append(KartBadge.new())
-			views[i].add_child(badges[i])
-			badges[i].setup(views[i], world.teams[i] if not world.teams.is_empty() else -1)
+			if not world.teams.is_empty():
+				badges.append(KartBadge.new())
+				views[i].add_child(badges[i])
+				badges[i].setup(views[i], world.teams[i])
 	if net:
 		if not net.hosting:
 			racer = NetRacer.new(world, mine)
@@ -338,7 +340,7 @@ func _physics_process(dt: float) -> void:
 	var inp := touch.sample(dt) if human else KartInput.new()
 	if pause_box:
 		inp.item = false
-	if human and Settings.v.assist and world.time > 0.0 and not world.arena():
+	if human and Settings.v.assist and world.time > 0.0:
 		var raw := inp # la correzione non deve muovere i comandi disegnati
 		inp = KartInput.new()
 		inp.unpack(raw.pack())
@@ -389,12 +391,11 @@ func _physics_process(dt: float) -> void:
 			relay.after(self, dt)
 		elif relay == null or relay.settled(leg):
 			_check_end(dt)
-	if not watch and me().out and world.arena():
-		_spectate()
 	for v in views:
 		if relay == null or not v.sim.out:
 			v.push()
-	_show_badges()
+	for b in badges:
+		b.tick(RaceWorld.DT)
 	if not here or results:
 		return
 	var k := me()
@@ -409,6 +410,10 @@ func _physics_process(dt: float) -> void:
 ## Ferma per la pausa, o perche' le mappe non sono ancora pronte.
 func _held() -> bool:
 	return herald != null or ((relay.paused or not relay.ready_) if relay else (pause_box != null and net == null))
+
+## Motori accesi solo dal semaforo in poi: niente rombo durante le riprese della pista, ne' mentre si aspettano gli amici.
+func _revving() -> bool:
+	return herald == null and world.time > -RaceWorld.COUNTDOWN
 
 ## Chi guida il posto i; 0 = bot o giocatore caduto.
 func _driver(i: int) -> int:
@@ -511,8 +516,6 @@ func _ending() -> float:
 		if (i == mine and here and not watch) or (net and _driver(i) > 0):
 			people += 1
 			left += int(world.karts[i].finish_time < 0.0)
-	if world.arena():
-		return 3.0 if world.rules.over else -1.0
 	var safe := int(info.get("serie", {}).get("salvi", 0))
 	if safe > 0: # eliminazione: appena il numero giusto e' salvo, gli altri sono fuori
 		if home >= safe:
@@ -593,15 +596,6 @@ func follow() -> void:
 			break
 	cam_yaw = me().yaw
 
-func _show_badges() -> void:
-	for i in badges.size():
-		var k := world.karts[i]
-		var popped := badges[i].tick(RaceWorld.DT)
-		if views[i].visible and (popped or k.out):
-			Fx.burst(self, "fuochi" if k.out else "cubo", k.pos + Vector3(0, 1.8, 0))
-			sound.play("fuochi" if k.out else "cubo", clampf(1.0 - k.pos.distance_to(me().pos) / 80.0, 0.15, 1.0))
-		views[i].visible = not k.out
-
 ## Chi sale sul podio: i primi di questa gara o, alla fine di un torneo, della classifica generale.
 func winners() -> Array:
 	if mode == "torneo" and Modes.last_leg(info):
@@ -641,6 +635,7 @@ func show_results() -> void:
 	hud.add_child(results)
 	results.setup(self)
 	results.leave.connect(func() -> void: quit_race.emit())
+	results.home.connect(func() -> void: home.emit())
 	results.again.connect(func() -> void: again.emit())
 	results.onward.connect(func() -> void: onward.emit())
 
@@ -665,8 +660,6 @@ func _process(dt: float) -> void:
 			continue
 		v.set_distance(v.position.distance_to(cam.position))
 		v.draw_at(f, dt)
-	if world.alone:
-		_part()
 	track_view.update(world.time)
 	track_view.update_items(things(), world.time, dt)
 	if not here: # la si vede solo dal portale: telecamera e scritte sono dell'altra mappa
@@ -716,7 +709,7 @@ func _process(dt: float) -> void:
 	flash = maxf(flash - dt, 0.0)
 	var pos := world.order.find(mine) + 1
 	gui.tick(dt, pos, k.boost > 0.0 or k.mini > 0.0 or k.strip > 0.0 or k.rocket > 0.0, k.slip_progress())
-	sound.drive(dt, k.speed, k.specs.vmax, k.drift_dir != 0 and k.grounded, k.finish_time < 0.0 and not k.out and world.time > -3.5)
+	sound.drive(dt, k.speed, k.specs.vmax, k.drift_dir != 0 and k.grounded, k.finish_time < 0.0 and not k.out and _revving())
 	if net and net.lost_time >= 0.0:
 		big.text = "RICOLLEGAMENTO..."
 	elif relay and not relay.ready_:
@@ -730,18 +723,10 @@ func _process(dt: float) -> void:
 	elif k.finish_time >= 0.0 and not watch and not gated():
 		big.text = ""
 		_finish(pos)
-	elif k.speed > 3.0 and not watch and not world.arena() and KartSim.dir(k.vyaw).dot(k.loc.tan) < -0.4:
+	elif k.speed > 3.0 and not watch and KartSim.dir(k.vyaw).dot(k.loc.tan) < -0.4:
 		big.text = "CONTROMANO"
 	elif flash <= 0.0:
 		big.text = ""
-
-## Qualifica: gli altri si vedono solo a qualche metro. Cosi' partire tutti dallo stesso punto o attraversarsi non copre la strada.
-func _part() -> void:
-	for i in views.size():
-		if i != mine:
-			var near_ := smoothstep(9.0, 17.0, views[i].position.distance_to(views[mine].position))
-			views[i].visible = near_ > 0.02
-			views[i].scale = Vector3.ONE * maxf(near_, 0.02)
 
 ## Appena arrivati: via i comandi, entra la fascia con posizione e tempo.
 func _finish(pos: int) -> void:
@@ -823,7 +808,7 @@ func toggle_pause() -> void:
 	touch.hide()
 	pause_box = OptionsPanel.new()
 	hud.add_child(pause_box)
-	var where := "" if world.arena() else ("GIRO %d/%d  ·  %d° POSTO" % [clampi(me().lap + 1, 1, world.laps()), world.laps(), world.order.find(mine) + 1])
+	var where := "GIRO %d/%d  ·  %d° POSTO" % [clampi(me().lap + 1, 1, world.laps()), world.laps(), world.order.find(mine) + 1]
 	if training:
 		where = "ALLENAMENTO"
 	pause_box.setup(touch, str(world.track.data.nome), where, net != null)

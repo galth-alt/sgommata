@@ -20,6 +20,9 @@ var flames: Array[Node3D] = []
 var exhaust: Array[Vector3] = []
 var lights: MeshInstance3D ## fari e stop
 var lava: StandardMaterial3D ## solo Magmo: le crepe, piu' accese col turbo
+var standing := false ## in piedi, senza kart: gambe, e braccia che si muovono (menu)
+var arms: Array[Node3D] = [] ## sinistra e destra, solo in piedi: il perno e' la spalla
+var legs: Array[Node3D] = []
 var _roll := 0.0
 var _t := 0.0
 
@@ -233,11 +236,16 @@ func _driver(ch: Dictionary) -> void:
 	var suit := c2 if ch.corpo != "golem" else c0
 	k.blob(Vector3(0, 0.26, 0.02), Vector3(0.56, 0.62, 0.44) * big, suit, 0.7)
 	for x: float in [-1.0, 1.0]:
+		if standing:
+			_limbs(x, big, suit, c0 if ch.corpo != "pilota" else WHITE, ch.corpo == "granchio")
+			continue
 		var sh := Vector3(x * 0.27 * big, 0.4 * big, 0.0)
 		var hand := Vector3(x * 0.17, 0.36, -0.4)
 		k.tube(sh, sh.lerp(hand, 0.5) + Vector3(x * 0.1, -0.06, 0), 0.095 * big, 0.085 * big, suit, 10)
 		k.tube(sh.lerp(hand, 0.5) + Vector3(x * 0.1, -0.06, 0), hand, 0.085 * big, 0.07 * big, suit, 10)
 		k.blob(hand, Vector3.ONE * 0.19 * big, c0 if ch.corpo != "pilota" else WHITE, 0.9, Basis.IDENTITY, 10, 6)
+		if MeshKit.detail > 1.0 and ch.corpo != "golem":
+			PilotTrim.cuff(k, sh.lerp(hand, 0.5) + Vector3(x * 0.1, -0.06, 0), hand, 0.08 * big, suit)
 	match ch.corpo:
 		"pilota": # Rada
 			k.blob(Vector3(0, 0.3, 0.02), Vector3(0.1, 0.64, 0.47), c0, 0.7)
@@ -282,6 +290,9 @@ func _driver(ch: Dictionary) -> void:
 			k.blob(Vector3(0.16, 0.42, 0.29), Vector3(0.18, 0.46, 0.07), Color("f0c23c"), 0.45, Basis(Vector3.BACK, 0.12))
 		_:
 			_generic(k, h, gh, ch, c0, c1, c2)
+	var near := MeshKit.detail > 1.0 # le rifiniture da lontano non si vedrebbero
+	if near:
+		PilotTrim.add(k, h, gh, ch, big)
 	head.position = Vector3(0, 0.55 * big + 0.02, 0)
 	head.scale = Vector3.ONE * big
 	driver.add_child(head)
@@ -291,6 +302,66 @@ func _driver(ch: Dictionary) -> void:
 	_put(driver, g, lava if lava else MeshKit.glow())
 	_put(head, h, MeshKit.toon())
 	_put(head, gh, lava if lava else MeshKit.glow())
+
+## Il pilota da solo, in piedi: niente kart.
+func stand(ch: Dictionary) -> KartModel:
+	MeshKit.detail = [1.1, 1.35, 1.5][clampi(int(Settings.v.quality), 0, 2)]
+	standing = true
+	add_child(body)
+	body.add_child(driver)
+	_driver(ch)
+	driver.position.y = LEG * float({"leggero": 0.86, "medio": 1.0, "pesante": 1.2}[ch.classe])
+	MeshKit.detail = 1.0
+	return self
+
+const LEG := 0.27 ## dalla vita alla suola
+
+func _limbs(x: float, big: float, suit: Color, skin: Color, claws: bool) -> void:
+	var arm := Node3D.new()
+	arm.position = Vector3(x * 0.25, 0.43, 0.0) * big
+	var k := MeshKit.new()
+	var elbow := Vector3(x * 0.1, -0.17, 0.02) * big
+	var hand := Vector3(x * 0.1, -0.35, -0.05) * big
+	k.tube(Vector3.ZERO, elbow, 0.095 * big, 0.085 * big, suit, 10)
+	k.blob(elbow, Vector3.ONE * 0.17 * big, suit, 1.0, Basis.IDENTITY, 10, 6)
+	k.tube(elbow, hand, 0.085 * big, 0.075 * big, suit, 10)
+	k.blob(hand, Vector3.ONE * (0.24 if claws else 0.2) * big, skin, 0.9, Basis.IDENTITY, 12, 8)
+	if claws:
+		for v: float in [-1.0, 1.0]:
+			k.lathe([Vector2(0.07, 0), Vector2(0.065, 0.1), Vector2(0, 0.24)], skin.lightened(0.08), Transform3D(Basis(Vector3.RIGHT, PI) * Basis(Vector3.FORWARD, v * 0.45), hand + Vector3(v * 0.05, -0.06, 0)), 8)
+	if not claws and suit != skin:
+		PilotTrim.cuff(k, elbow, hand, 0.085 * big, suit)
+	_put(arm, k, MeshKit.toon())
+	driver.add_child(arm)
+	arms.append(arm)
+	var leg := Node3D.new()
+	leg.position = Vector3(x * 0.14, 0.04, 0.02) * big
+	k = MeshKit.new()
+	k.tube(Vector3.ZERO, Vector3(x * 0.02, -0.24, 0) * big, 0.115 * big, 0.1 * big, suit, 10)
+	k.blob(Vector3(x * 0.02, -0.25, -0.05) * big, Vector3(0.21, 0.13, 0.32) * big, DARK, 0.7)
+	k.blob(Vector3(x * 0.02, -0.305, -0.05) * big, Vector3(0.225, 0.045, 0.335) * big, WHITE, 0.6)
+	_put(leg, k, MeshKit.toon())
+	driver.add_child(leg)
+	legs.append(leg)
+
+## Da fermo in piedi: respira, si guarda attorno, ogni tanto saluta; hop (1..0) e' il saltello di quando lo si sceglie.
+func pose(dt: float, hop := 0.0) -> void:
+	_t += dt
+	var up := sin(hop * PI)
+	body.position.y = up * 0.3
+	body.scale = Vector3(1.0 - up * 0.06, 1.0 + sin(_t * 2.6) * 0.012 + up * 0.1, 1.0 - up * 0.06)
+	var wave := smoothstep(0.0, 0.5, fmod(_t, 5.0) - 2.4) * (1.0 - smoothstep(0.0, 0.5, fmod(_t, 5.0) - 4.4))
+	wave = maxf(wave, up)
+	arms[0].rotation = Vector3(sin(_t * 1.3) * 0.12 * (1.0 - wave), 0, -0.1 - wave * (2.5 + sin(_t * 11.0) * 0.28))
+	arms[1].rotation = Vector3(-sin(_t * 1.3) * 0.12, 0, 0.1 + up * 2.5)
+	body.rotation.z = sin(_t * 1.3) * 0.025
+	head.rotation = Vector3(sin(_t * 2.6) * 0.03, sin(_t * 0.8) * 0.3 * (1.0 - wave), -wave * 0.12)
+	for i in 2:
+		legs[i].rotation.x = (0.5 if i == 0 else -0.5) * up
+	if tail:
+		tail.rotation = Vector3(sin(_t * 2.1) * 0.06, 0, sin(_t * 1.7) * 0.16)
+	if lava:
+		lava.albedo_color = Color(1.5, 1.5, 1.5) * (1.0 + 0.2 * sin(_t * 2.6))
 
 ## Punto della superficie di un blob guardando verso dir: i dettagli ci poggiano sopra invece di restare sepolti o a mezz'aria.
 static func _skin(at: Vector3, size: Vector3, e: float, dir: Vector3) -> Vector3:
@@ -366,7 +437,7 @@ func _generic(k: MeshKit, h: MeshKit, gh: MeshKit, ch: Dictionary, c0: Color, c1
 		_:
 			h.blob(Vector3(0, 0.14, -0.22), Vector3(0.44, 0.28, 0.3), c1, 0.85)
 			_eyes(h, 0.32, -0.28, 0.16, 0.09)
-			if ch.corpo == "granchio": # chele al volante
+			if ch.corpo == "granchio" and not standing: # chele al volante
 				for x: float in [-1.0, 1.0]:
 					var hand := Vector3(x * 0.19, 0.4, -0.42)
 					k.blob(hand, Vector3(0.26, 0.26, 0.2), c0, 0.9)
