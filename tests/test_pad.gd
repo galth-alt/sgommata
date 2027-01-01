@@ -62,7 +62,7 @@ func reach(scope: Control) -> Array:
 func run() -> void:
 	await process_frame
 	root.size = Vector2i(2340, 1080)
-	for k: Array in [["character", 0], ["kart", 0], ["track", 0], ["mode", "gara"], ["pad", {}], ["auto_gas", false], ["gyro", false], ["steer_mode", 1], ["laps", 0], ["nome", "Prova"]]:
+	for k: Array in [["character", 0], ["kart", 0], ["track", 0], ["mode", "gara"], ["pad", {}], ["pads", {}], ["pad_type", "auto"], ["auto_gas", false], ["gyro", false], ["steer_mode", 1], ["laps", 0], ["nome", "Prova"]]:
 		Settings.put(k[0], k[1])
 	main = load("res://game/main.tscn").instantiate()
 	root.add_child(main)
@@ -70,6 +70,7 @@ func run() -> void:
 	await menus()
 	await race()
 	await change_keys()
+	await types()
 	await rooms()
 	main.queue_free()
 	await frames()
@@ -236,13 +237,49 @@ func change_keys() -> void:
 	key(KEY_M, false)
 	var file := ConfigFile.new()
 	file.load(Settings.PATH)
-	check(file.get_value("s", "pad") == Settings.v.pad, "scelte salvate sul telefono")
+	check(file.get_value("s", "pads") == Settings.v.pads and Settings.v.pads.has("xbox"), "scelte salvate sul telefono")
 	p._reset()
 	check(Pad.codes("gas") == Pad.START.gas, "tasti di partenza rimessi")
 	p.close()
 	axis(7, 0.0)
 	for code: String in Pad.codes_all():
 		check(Pad.label(code) != "", "%s = %s" % [code, Pad.label(code)])
+
+## PlayStation, Xbox, esterno: nomi, tasti di partenza e modifiche separate.
+func types() -> void:
+	print("== tipo di pad")
+	for q: Array in [["Sony Interactive Entertainment DualSense Wireless Controller", "play"], ["Wireless Controller", "play"], ["PS4 Controller", "play"], ["Xbox Wireless Controller", "xbox"], ["Microsoft X-Box 360 pad", "xbox"], ["GameSir-G8", "esterno"], ["ipega PG-9083S", "esterno"], ["Nintendo Switch Pro Controller", "nintendo"], ["", "xbox"]]:
+		check(Pad.kind_of(q[0]) == q[1], "\"%s\" -> %s" % q)
+	var p := PadPanel.open(main.page)
+	await tap(12)
+	check(p.types.size() == 4 and reach(p).is_empty(), "i quattro tipi si raggiungono col pad")
+	var view := root.get_visible_rect()
+	check(Pad.choices(p).all(func(c: Control) -> bool: return view.encloses(c.get_global_rect())), "e stanno nello schermo")
+	for q: Array in [["play", "Croce  o  R2", "Options  o  Share"], ["xbox", "A  o  RT", "Menu  o  Vista"], ["esterno", "A  o  R2", "Start  o  Select"]]:
+		pad().at = p.types[q[0]]
+		await tap(0)
+		check(Settings.v.pad_type == q[0] and p.rows.gas.text.ends_with(q[1]) and p.rows.pause.text.ends_with(q[2]), "%s: gas %s, pausa %s" % [q[0], p.rows.gas.text.get_slice("\n", 1), p.rows.pause.text.get_slice("\n", 1)])
+	button(16, true); button(15, true)
+	check(Pad.held("gas") and Pad.held("brake"), "esterno: grilletti senza corsa = gas e freno")
+	button(16, false); button(15, false)
+	await frames()
+	check(not is_instance_valid(p), "nei menu L2 torna indietro come il freno")
+	p = PadPanel.open(main.page)
+	await frames()
+	p._ask("drift"); await tap(8)
+	check(Pad.codes("drift") == ["b8"], "drift cambiato sull'esterno")
+	p._type("play")
+	check(Pad.codes("drift") == Pad.START.drift, "la PlayStation tiene il suo")
+	p._type("esterno")
+	check(Pad.codes("drift") == ["b8"], "tornando all'esterno la modifica c'è ancora")
+	p._reset()
+	check(Pad.codes("drift") == Pad.START.drift and Pad.codes("gas") == Pad.OWN.esterno.gas, "rimessi i tasti di partenza dell'esterno")
+	Settings.v.pads = {}; Settings.v.pad = {"drift": ["b7"]}
+	check(Pad.codes("drift") == ["b7"], "chi aveva già cambiato i tasti li ritrova")
+	p._reset()
+	check(Pad.codes("drift") == Pad.START.drift, "e può rimetterli a posto")
+	Settings.put("pad", {}); Settings.put("pads", {}); p._type("auto")
+	p.close()
 
 func rooms() -> void:
 	print("== amici")

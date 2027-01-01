@@ -1,9 +1,10 @@
 class_name PadPanel
 extends Control
-## Comandi del gamepad: quali tasti fanno cosa, e come cambiarli. Le righe si accendono mentre si preme, cosi' si prova subito.
+## Comandi del gamepad: che tipo di pad si usa, quali tasti fanno cosa, e come cambiarli. Le righe si accendono mentre si preme, cosi' si prova subito.
 
 var pad: Pad
 var rows := {} ## comando -> pulsante
+var types := {} ## tipo di pad -> pulsante
 var head: Label
 var waiting := "" ## comando a cui si sta dando un tasto
 
@@ -31,6 +32,15 @@ func _ready() -> void:
 	head = MenuStyle.label("", 21, MenuStyle.MINT, false, true)
 	head.clip_text = true
 	v.add_child(head)
+	var pick := HBoxContainer.new()
+	pick.add_theme_constant_override("separation", 10)
+	v.add_child(pick)
+	for t: String in Pad.TYPES:
+		var c := MenuStyle.button(Pad.TYPES[t], _type.bind(t), false, 56)
+		c.name = "PadType_" + t
+		c.size_flags_horizontal = SIZE_EXPAND_FILL
+		pick.add_child(c)
+		types[t] = c
 	var grid := GridContainer.new()
 	grid.columns = 2
 	grid.size_flags_vertical = SIZE_EXPAND_FILL
@@ -58,15 +68,22 @@ func _ready() -> void:
 	foot.add_child(shut)
 	_show()
 
+func _type(t: String) -> void:
+	_stop()
+	Settings.put("pad_type", t)
+	_show()
+
 func _show() -> void:
+	for t: String in types:
+		MenuStyle.select_button(types[t], t == Settings.v.pad_type)
 	for a: String in rows:
-		rows[a].text = Pad.ACTIONS[a] + "\n" + ("Premi il tasto che vuoi..." if a == waiting else "  o  ".join(Pad.codes(a).map(Pad.label)) if not Pad.codes(a).is_empty() else "nessun tasto")
+		rows[a].text = Pad.ACTIONS[a] + "\n" + ("Premi il tasto che vuoi..." if a == waiting else "  o  ".join(Pad.labels(a)) if not Pad.codes(a).is_empty() else "nessun tasto")
 	if waiting != "":
 		head.text = "Tocca lo schermo per annullare."
 	elif Pad.title() == "":
-		head.text = "Nessun pad collegato: accendilo e abbinalo dal Bluetooth del telefono, oppure usa il cavo."
+		head.text = "Nessun pad collegato: abbinalo dal Bluetooth del telefono o usa il cavo. Il tipo puoi già sceglierlo."
 	else:
-		head.text = "%s. Scegli un comando, poi premi il tasto che vuoi. Nei menu: GAS conferma, FRENO torna indietro." % Pad.title()
+		head.text = "%s%s. Scegli un comando, poi premi il tasto che vuoi. Nei menu: GAS conferma, FRENO torna indietro." % [Pad.title(), " (riconosciuto: %s)" % Pad.TYPES[Pad.type()].capitalize() if Settings.v.pad_type == "auto" else ""]
 
 func _process(_dt: float) -> void:
 	for a: String in rows:
@@ -99,7 +116,7 @@ func _stop() -> void:
 	_show()
 
 func _reset() -> void:
-	Settings.put("pad", {})
+	Pad.reset()
 	_show()
 
 func close() -> void:

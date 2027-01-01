@@ -45,7 +45,7 @@ Questo repository è l'unica fonte: non si scambiano APK o zip. Chi modifica par
 | Gazzosa: quanto si avvicina al primo | `rocket_gap`, `rocket_gap_time` in `data/physics.json`, regola in `ItemSystem._leash`; prova `tests/test_razzo.gd` |
 | archi attorno al kart: chi e' dietro o di fianco | `game/rival_tags.gd` (distanze, quanti, spessore in testa al file); prova in `tests/test_view.gd` |
 | telecamera, guardare dietro | `game/race.gd` (`_look_back`), pulsante in `game/touch_controls.gd` (tasto C) |
-| gamepad | `game/pad.gd` (tasti di partenza in `START`, selezione nei menu), `game/pad_panel.gd` (schermata per cambiare i tasti), `boot/title.gd` (`_input`, schermata iniziale); una schermata nuova deve comparire in `pad_scope` di `game/main.gd`, `game/race.gd` o `game/menu_flow.gd`. Prova `tests/test_pad.gd` |
+| gamepad | `game/pad.gd` (tipi di pad in `TYPES`; tasti di partenza in `START`, differenze di un tipo in `OWN`, nomi in `NAMES`; selezione nei menu), `game/pad_panel.gd` (schermata per scegliere il tipo e cambiare i tasti), `boot/title.gd` (`_input`, schermata iniziale); una schermata nuova deve comparire in `pad_scope` di `game/main.gd`, `game/race.gd` o `game/menu_flow.gd`. Prova `tests/test_pad.gd` |
 | comandi a schermo | `game/touch_controls.gd`, `game/gyro_steer.gd` |
 | menu | `game/menu_flow.gd`, passaggi fra schermate e tasto indietro in `game/main.gd` (`back`, `home`), stile in `game/menu_style.gd` |
 | schermata iniziale e aggiornamenti | `boot/` |

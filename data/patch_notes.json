@@ -1,5 +1,15 @@
 [
  {
+  "versione": "0.19.0",
+  "data": "2027-01-01",
+  "titolo": "Scegli il tuo pad",
+  "novita": [
+   "TIPO DI PAD: nella schermata GAMEPAD scegli PlayStation, Xbox o Esterno, e i tasti hanno i nomi giusti. In Automatico il gioco prova a riconoscerlo da solo",
+   "PAD ESTERNI: ora danno gas e freno anche i grilletti che funzionano come semplici tasti",
+   "Ogni tipo di pad ricorda i tasti che hai cambiato, senza toccare quelli degli altri"
+  ]
+ },
+ {
   "versione": "0.18.0",
   "data": "2027-01-01",
   "titolo": "In volo sul Nastro d'Arcobaleno",

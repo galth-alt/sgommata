@@ -96,8 +96,8 @@ Generata da `python3 tools/mappa.py`: non modificarla a mano. Le funzioni che in
 - **`game/options_panel.gd`** (`OptionsPanel`): Menu di pausa: a sinistra dove si e' e cosa fare, a destra sterzo, aiuti e volumi. Ogni modifica vale subito.
   - `setup`
 - **`game/pad.gd`** (`Pad`): Gamepad: legge qualsiasi pad (tasti, levette, grilletti, o pad che si presentano come tastiera) e muove la selezione nei menu.
-  - `codes`, `devices`, `held`, `stick`, `cross`, `code_of`, `label`, `kind`, `title`, `assign`, `codes_all`, `listen`, `choices`, `neighbour`
-- **`game/pad_panel.gd`** (`PadPanel`): Comandi del gamepad: quali tasti fanno cosa, e come cambiarli. Le righe si accendono mentre si preme, cosi' si prova subito.
+  - `codes`, `start`, `type`, `devices`, `held`, `stick`, `cross`, `code_of`, `labels`, `label`, `kind`, `kind_of`, `title`, `assign`, `reset`, `codes_all`, `listen`, `choices`, `neighbour`
+- **`game/pad_panel.gd`** (`PadPanel`): Comandi del gamepad: che tipo di pad si usa, quali tasti fanno cosa, e come cambiarli. Le righe si accendono mentre si preme, cosi' si prova subito.
   - `open`, `close`
 - **`game/pick_list.gd`** (`PickList`): Le voci di una tendina come elenco di pulsanti: la tendina di Godot non si comanda col gamepad.
   - `open`, `close`

@@ -1,18 +1,23 @@
 class_name Pad
 extends CanvasLayer
 ## Gamepad: legge qualsiasi pad (tasti, levette, grilletti, o pad che si presentano come tastiera) e muove la selezione nei menu.
-## Un comando e' una lista di codici: "b0" = tasto, "a5+" = asse e verso, "k4194320" = tasto di tastiera. Le scelte di chi gioca stanno in Settings.v.pad.
+## Un comando e' una lista di codici: "b0" = tasto, "a5+" = asse e verso, "k4194320" = tasto di tastiera. Ogni tipo di pad (TYPES) ha tasti di partenza, nomi dei tasti e modifiche sue: queste stanno in Settings.v.pads, il tipo scelto in Settings.v.pad_type.
 ## In gara i comandi li legge TouchControls; la schermata iniziale ha il suo, in boot/title.gd.
 
 const ACTIONS := {"left": "STERZA A SINISTRA", "right": "STERZA A DESTRA", "gas": "GAS", "brake": "FRENO", "drift": "DRIFT", "item": "OGGETTO", "look": "GUARDA DIETRO", "pause": "PAUSA"}
 const START := {"left": ["a0-", "b13"], "right": ["a0+", "b14"], "gas": ["b0", "a5+"], "brake": ["b1", "a4+"], "drift": ["b10"], "item": ["b9", "b2"], "look": ["b3"], "pause": ["b6", "b4"]}
+const TYPES := {"auto": "AUTOMATICO", "play": "PLAYSTATION", "xbox": "XBOX", "esterno": "ESTERNO"}
+## Cio' che cambia rispetto a START. Su Android 15 e 16 sono i grilletti che valgono solo premuto o no, comuni nei pad esterni.
+const OWN := {"esterno": {"gas": ["b0", "a5+", "b16"], "brake": ["b1", "a4+", "b15"]}}
 const DEAD := 0.18 ## gioco delle levette attorno al centro
 const FIRM := 0.5 ## da qui in poi un asse vale come un tasto premuto
 const NAMES := {
 	"xbox": ["A", "B", "X", "Y", "Vista", "Guida", "Menu", "L3", "R3", "LB", "RB"],
 	"play": ["Croce", "Cerchio", "Quadrato", "Triangolo", "Share", "PS", "Options", "L3", "R3", "L1", "R1"],
+	"esterno": ["A", "B", "X", "Y", "Select", "Home", "Start", "L3", "R3", "L1", "R1"],
 	"nintendo": ["B", "A", "Y", "X", "−", "Home", "+", "L3", "R3", "L", "R"],
 }
+const TRIGGERS := {"xbox": ["LT", "RT"], "play": ["L2", "R2"], "esterno": ["L2", "R2"], "nintendo": ["ZL", "ZR"]}
 const AXES := ["Levetta sinistra", "Levetta sinistra", "Levetta destra", "Levetta destra"]
 
 static var active := false ## l'ultimo comando e' arrivato da un pad: lo schermo si libera dei pulsanti inutili
@@ -44,8 +49,22 @@ func _ready() -> void:
 # ---------- lettura ----------
 
 static func codes(action: String) -> Array:
-	var mine: Variant = Settings.v.pad.get(action)
-	return mine if mine is Array else START[action]
+	var t := type()
+	var own: Variant = Settings.v.pads.get(t, Settings.v.pad) # "pad" sono le modifiche fatte prima che i tipi esistessero
+	var mine: Variant = own.get(action) if own is Dictionary else null
+	return mine if mine is Array else start(t, action)
+
+## Tasti di partenza di un comando per quel tipo di pad.
+static func start(t: String, action: String) -> Array:
+	return OWN.get(t, {}).get(action, START[action])
+
+## Il tipo che vale adesso: quello scelto o, in automatico, quello riconosciuto dal nome del pad.
+static func type() -> String:
+	var t: String = Settings.v.pad_type
+	if t != "auto" and TYPES.has(t):
+		return t
+	var k := kind()
+	return "esterno" if k == "nintendo" else k
 
 static func devices() -> Array:
 	var all: Array = Array(Input.get_connected_joypads())
@@ -102,28 +121,45 @@ static func code_of(e: InputEvent) -> String:
 		return "k%d" % (e.physical_keycode if e.physical_keycode != 0 else e.keycode)
 	return ""
 
+## I nomi dei tasti di un comando. Un grilletto puo' avere due codici (con la corsa o senza): si nomina una volta.
+static func labels(action: String) -> Array:
+	var out := []
+	for c: String in codes(action):
+		if not label(c) in out: out.append(label(c))
+	return out
+
 ## Come si chiama quel tasto sul pad collegato.
 static func label(code: String) -> String:
 	var n := int(code.substr(1))
-	var brand := kind()
+	var brand := type()
+	if brand == "esterno" and kind() == "nintendo":
+		brand = "nintendo"
 	match code[0]:
 		"k":
 			return "Tasto " + OS.get_keycode_string(n as Key)
 		"a":
 			if n in [4, 5]:
-				return {"play": ["L2", "R2"], "nintendo": ["ZL", "ZR"]}.get(brand, ["LT", "RT"])[n - 4]
+				return TRIGGERS[brand][n - 4]
 			return AXES[n] + ([" ←", " →"] if n % 2 == 0 else [" ↑", " ↓"])[int(code.ends_with("+"))] if n < 4 else "Asse %d%s" % [n, code.right(1)]
 	if n in [11, 12, 13, 14]:
 		return "Croce direzionale " + ["↑", "↓", "←", "→"][n - 11]
-	return NAMES[brand][n] if n < 11 else "Tasto %d" % n
+	if n in [15, 16]:
+		return TRIGGERS[brand][n - 15]
+	return NAMES[brand][n] if n < 11 else "Tasto %d" % (n - 19 if n >= 20 else n) # da 20 in su Android numera i tasti senza nome
 
 static func kind() -> String:
-	var s := title().to_lower()
+	return kind_of(title())
+
+## La marca dal nome con cui il pad si presenta. Senza pad si mostrano i nomi Xbox, i piu' comuni.
+static func kind_of(s: String) -> String:
+	s = s.to_lower()
 	for w: String in ["nintendo", "switch", "joy-con", "pro controller"]:
 		if w in s: return "nintendo"
 	for w: String in ["playstation", "ps3", "ps4", "ps5", "dualshock", "dualsense", "sony"]:
 		if w in s: return "play"
-	return "xbox"
+	if s == "wireless controller": # cosi' si presentano i DualShock 4 e i DualSense via Bluetooth
+		return "play"
+	return "xbox" if s == "" or "xbox" in s or "x-box" in s or "microsoft" in s else "esterno"
 
 static func title() -> String:
 	for d in Input.get_connected_joypads():
@@ -136,7 +172,16 @@ static func assign(action: String, code: String) -> void:
 	for a: String in ACTIONS:
 		all[a] = codes(a).filter(func(c: String) -> bool: return c != code)
 	all[action] = [code]
-	Settings.put("pad", all)
+	_keep(type(), all)
+
+## Tasti di partenza per il tipo che vale adesso; le modifiche agli altri tipi restano.
+static func reset() -> void:
+	_keep(type(), {})
+
+static func _keep(t: String, all: Dictionary) -> void:
+	var d: Dictionary = Settings.v.pads.duplicate()
+	d[t] = all
+	Settings.put("pads", d)
 
 # ---------- eventi ----------
 
