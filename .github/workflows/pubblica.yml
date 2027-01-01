@@ -10,10 +10,14 @@ jobs:
   prove:
     runs-on: ubuntu-latest
     timeout-minutes: 40
+    strategy:
+      fail-fast: false # se un gruppo fallisce gli altri finiscono: si vedono tutti i guasti in una volta
+      matrix:
+        gruppo: [guida, gara, menu, amici, modalita] # gli stessi di tests/tutte.sh, che controlla che ci siano tutti
     steps:
       - uses: actions/checkout@v4
       - run: tools/ci_godot.sh
-      - run: tests/tutte.sh
+      - run: tests/tutte.sh ${{ matrix.gruppo }}
   release:
     needs: prove
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'

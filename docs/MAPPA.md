@@ -257,7 +257,7 @@ Generata da `python3 tools/mappa.py`: non modificarla a mano. Le funzioni che in
 - **`tests/net_test.sh`**: Tre copie del gioco in partita fra loro. $1 = pacchetti persi (0..1), $2 = ritardo in secondi
 - **`tests/online_test.sh`**: Server delle stanze su una porta di prova, poi tre copie del gioco in gara attraverso di lui. $1 = ritardo in secondi, $2 = indirizzo di un server gia' acceso (facoltativo)
 - **`tests/pausa_test.sh`**: Riduce a icona chi ospita una stanza online (processo congelato per 25 s, piu' di quanto il server aspetti) e poi un ospite: la stanza deve restare aperta. $1 = indirizzo di un server gia' acceso (facoltativo)
-- **`tests/tutte.sh`**: Tutte le prove automatiche. Uso: tests/tutte.sh   (GODOT=percorso di Godot 4.8, se non e' quello predefinito)
+- **`tests/tutte.sh`**: Prove automatiche. Uso: tests/tutte.sh [gruppo]   (senza gruppo: tutte in fila; GODOT=percorso di Godot 4.8, se non e' quello predefinito)
 - **`tests/update_test.sh`**: Prova completa dell'aggiornamento: gioco esportato alla versione attuale + finta release 99.0.0 su un server locale.
 
 ## `tools/` Strumenti

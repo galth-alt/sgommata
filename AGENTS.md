@@ -76,7 +76,7 @@ In gara `RaceWorld` calcola tutto a 60 passi al secondo; `Race`, `TrackView` e `
 1. Fai le modifiche.
 2. Aggiungi **in cima** a `data/patch_notes.json` una voce con versione più alta (`X.Y.Z`), data, titolo e novità scritte per chi gioca. Quella voce *è* la versione del gioco e il testo mostrato al primo avvio.
 3. `python3 tools/versione.py && python3 tools/mappa.py`
-4. `tests/tutte.sh` deve finire senza `FALLITA`. Se cambi un comportamento apposta, aggiorna anche la sua prova.
+4. `tests/tutte.sh` deve finire senza `FALLITA`. Le prove sono divise in gruppi, in testa al file: su GitHub girano insieme, e una prova nuova va messa in un gruppo. Se cambi un comportamento apposta, aggiorna anche la sua prova.
 5. Manda su `main`. GitHub Actions rifà le prove e pubblica la release; i telefoni la trovano con AGGIORNA.
 
 Senza una nuova voce in `patch_notes.json` il codice viene provato ma non pubblicato.
