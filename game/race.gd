@@ -656,8 +656,9 @@ func _process(dt: float) -> void:
 	if not here: # la si vede solo dal portale: telecamera e scritte sono dell'altra mappa
 		return
 	if ghost:
+		# come gli altri kart: a meta' fra un passo di fisica e l'altro, non fermo fino al prossimo
 		var turned: PackedFloat32Array = world.marks[mine]
-		ghost.show_at(world.time - (turned[-1] if not turned.is_empty() else 0.0), views[mine].position)
+		ghost.show_at(world.time - RaceWorld.DT * (1.0 - f) - (turned[-1] if not turned.is_empty() else 0.0), views[mine].position)
 	if watch and bar:
 		if (me().out or me().finish_time >= 0.0) and flash <= 0.0:
 			follow()

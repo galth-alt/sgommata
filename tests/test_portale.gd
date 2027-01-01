@@ -128,6 +128,11 @@ func run() -> void:
 	y._admit(0, old.mine)
 	await frames()
 	check(main.race.leg == 1 and old.pause_box == null and y.touch.visible and not y.sound._hushed and not y.paused, "di la' tornano comandi e suoni")
+	y.ports[1].size = Vector2i(1170, 540) # l'immagine della mappa puo' avere misure diverse dallo schermo
+	main.race._process(0.016)
+	var arcs: RivalTags = main.race.gui.tags
+	var spot := arcs.ground(0.0, 0.0) / arcs.size
+	check(absf(spot.x - 0.5) < 0.1 and spot.y > 0.5 and spot.y < 0.95, "gli archi dei rivali restano attorno al kart: %s" % spot)
 
 	print("== restare fuori")
 	main.end_race()

@@ -1,16 +1,19 @@
 class_name RivalTags
 extends Control
-## Bollini di chi sta dietro o di fianco: colore del suo kart, posizione in gara e metri. Il bordo va dal giallo al rosso quando si avvicina.
+## Archi per terra attorno al proprio kart, dalla parte di chi sta dietro o di fianco. Piu' il rivale e' vicino, piu' l'arco e' spesso, largo e rosso.
 
-const FAR := 22.0 ## metri oltre i quali nessun bollino
+const FAR := 22.0 ## metri oltre i quali nessun arco
 const AHEAD := 2.5 ## chi e' davanti di piu' si vede gia' da solo
-const SIDE := 4.0 ## meno di cosi' dietro = di fianco
 const MOST := 3 ## i piu' vicini: di piu' sarebbe confusione
-const GAP := 96.0 ## fra due bollini affiancati
+const RING := 1.95 ## metri dal centro del kart
+const THICK := [0.07, 0.17] ## meta' spessore in metri, da lontano e da vicino
+const WIDE := [0.3, 0.52] ## meta' apertura in radianti, da lontano e da vicino
+const EDGE := 0.07 ## bordo scuro: si deve vedere anche su neve e sabbia
+const DARK := Color(0.08, 0.05, 0.14)
+const CUTS := 14 ## spicchi di ogni arco
 
 var race: Race
-var font := ThemeDB.fallback_font
-var tags := {} ## kart -> {at, near, a, place, meters}
+var tags := {} ## kart -> {turn, near, a}: turn = da che parte, 0 = dritto dietro, positivo = a destra
 
 func setup(r: Race) -> void:
 	race = r
@@ -43,62 +46,67 @@ func rivals() -> Array:
 	out.sort_custom(func(a: Array, b: Array) -> bool: return a[2] < b[2])
 	return out.slice(0, MOST)
 
-## Sotto il kart chi insegue, piu' in alto accanto al kart chi affianca. I pulsanti restano liberi.
-func spot(s: Vector2) -> Vector2:
-	var t := smoothstep(SIDE + 1.0, SIDE - 1.0, s.y)
-	var side := 1.0 if s.x >= 0.0 else -1.0
-	var back := clampf(size.x * 0.5 + s.x * 60.0, 560.0, size.x - 460.0)
-	return Vector2(lerpf(back, size.x * 0.5 + side * 235.0, t), size.y - lerpf(88.0, 410.0, t))
+## Da che parte del kart di chi gioca si trova p, seguendo la pendenza del kart.
+static func side(me: Transform3D, p: Vector3) -> float:
+	var d := me.basis.inverse() * (p - me.origin)
+	return atan2(d.x, d.z)
 
 func tick(dt: float) -> void:
-	var now := rivals()
-	var places := {}
-	for r: Array in now:
-		places[r[0]] = spot(r[1])
-	_spread(places)
-	for r: Array in now:
+	var now := {}
+	var me := race.views[race.mine].transform
+	for r: Array in rivals():
 		var i: int = r[0]
+		var turn := side(me, race.views[i].position)
+		var near := clampf(1.0 - r[2] / FAR, 0.0, 1.0)
+		now[i] = true
 		if not tags.has(i):
-			tags[i] = {"at": places[i], "a": 0.0}
+			tags[i] = {"turn": turn, "near": near, "a": 0.0}
 		var g: Dictionary = tags[i]
-		g.at = g.at.lerp(places[i], 1.0 - exp(-12.0 * dt))
-		g.near = clampf(1.0 - r[2] / FAR, 0.0, 1.0)
-		g.place = race.world.order.find(i) + 1
-		g.meters = maxi(roundi(r[2]), 1)
+		g.turn = lerp_angle(g.turn, turn, 1.0 - exp(-14.0 * dt))
+		g.near = lerpf(g.near, near, 1.0 - exp(-8.0 * dt))
 	for i: int in tags.keys():
 		var g: Dictionary = tags[i]
-		g.a = move_toward(g.a, 1.0 if places.has(i) else 0.0, dt * 6.0)
+		g.a = move_toward(g.a, 1.0 if now.has(i) else 0.0, dt * 6.0)
 		if g.a <= 0.0:
 			tags.erase(i)
 	queue_redraw()
 
-## Due bollini alla stessa altezza non si coprono mai: si scostano l'uno dall'altro.
-func _spread(places: Dictionary) -> void:
-	var ids := places.keys()
-	ids.sort_custom(func(a: int, b: int) -> bool: return places[a].x < places[b].x if places[a].x != places[b].x else a < b)
-	for q in range(1, ids.size()):
-		for p in q:
-			var a: Vector2 = places[ids[p]]
-			var b: Vector2 = places[ids[q]]
-			if absf(a.y - b.y) < GAP + 20.0 and b.x - a.x < GAP:
-				places[ids[q]].x = a.x + GAP
-
 static func tint(near: float) -> Color:
-	return Color.from_hsv((50.0 - 48.0 * near) / 360.0, 0.85, 1.0)
+	return Color.from_hsv((50.0 - 44.0 * near) / 360.0, 0.88, 1.0)
+
+## Un punto per terra attorno al kart, in coordinate di questo foglio. Nell'Eliminazione la telecamera sta in un'immagine con misure sue.
+func ground(turn: float, far_: float) -> Vector2:
+	var at := race.views[race.mine].transform * Vector3(sin(turn) * far_, 0.06, cos(turn) * far_)
+	return race.cam.unproject_position(at) * size / race.cam.get_viewport().get_visible_rect().size
+
+## Le sei file di punti di un arco, da dentro a fuori: sfumato, scuro, colore, colore, scuro, sfumato.
+func shape(g: Dictionary) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	var h := lerpf(THICK[0], THICK[1], g.near)
+	var wide := lerpf(WIDE[0], WIDE[1], g.near)
+	for q in CUTS + 1:
+		var t := q * 2.0 / CUTS - 1.0
+		var full := sqrt(1.0 - pow(t, 4.0)) # le punte si chiudono tonde
+		for d: float in [-h - EDGE, -h - EDGE * 0.6, -h, h, h + EDGE * 0.6, h + EDGE]:
+			out.append(ground(g.turn + t * wide, RING + d * full))
+	return out
 
 func _draw() -> void:
-	for i: int in tags:
+	if tags.is_empty() or race.cam.is_position_behind(race.views[race.mine].position):
+		return
+	var ids := tags.keys()
+	ids.sort_custom(func(a: int, b: int) -> bool: return tags[a].near < tags[b].near) # il piu' vicino sopra a tutti
+	var order := PackedInt32Array()
+	for q in CUTS:
+		for c in 5:
+			var n := q * 6 + c
+			order.append_array([n, n + 1, n + 6, n + 1, n + 7, n + 6])
+	for i: int in ids:
 		var g: Dictionary = tags[i]
-		var a: float = g.a
-		draw_set_transform(g.at, 0.0, Vector2.ONE * (0.8 + 0.35 * g.near)) # si ingrandisce il disegno, non il carattere
-		draw_circle(Vector2.ZERO, 43.0, Color(0.08, 0.05, 0.14, 0.8 * a))
-		draw_circle(Vector2.ZERO, 40.0, Color(tint(g.near), a))
-		draw_circle(Vector2.ZERO, 32.0, Color(Color(Catalog.karts[race.grid_info[i].kart].colori[0]), a))
-		_text("%d°" % g.place, 11.0, 32, a)
-		_text("%d m" % g.meters, 68.0, 25, a)
-	draw_set_transform(Vector2.ZERO)
-
-func _text(s: String, y: float, px: int, a: float) -> void:
-	var p := Vector2(-font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x * 0.5, y)
-	draw_string_outline(font, p, s, HORIZONTAL_ALIGNMENT_LEFT, -1, px, 8, Color(0.08, 0.05, 0.14, a))
-	draw_string(font, p, s, HORIZONTAL_ALIGNMENT_LEFT, -1, px, Color(1, 1, 1, a))
+		var mid := Color(tint(g.near), 0.95 * g.a)
+		var rim := Color(DARK, 0.6 * g.a)
+		var none := Color(DARK, 0.0)
+		var colors := PackedColorArray()
+		for q in CUTS + 1:
+			colors.append_array([none, rim, mid, mid, rim, none])
+		RenderingServer.canvas_item_add_triangle_array(get_canvas_item(), order, shape(g), colors)

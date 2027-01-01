@@ -4,6 +4,7 @@ extends Node3D
 
 const DIR := "user://fantasmi"
 const EVERY := 6 ## passi di fisica fra un punto e l'altro (dieci al secondo)
+const JUMP := 15.0 ## metri fra due punti oltre i quali il kart e' stato spostato, non ha corso
 const LONGEST := 600.0 ## secondi: oltre, il giro non si registra
 
 var path := ""
@@ -52,13 +53,15 @@ func record(k: KartSim) -> void:
 func lap(time: float, driver: String, kart: String) -> bool:
 	var better := time < LONGEST and _now.size() >= 8 and (best.is_empty() or time < float(best.tempo))
 	if better:
+		var same: bool = _model != null and best.pilota == driver and best.kart == kart # rifare la stessa sagoma farebbe perdere un colpo al gioco
 		best = {"tempo": time, "pilota": driver, "kart": kart, "punti": _now.duplicate()}
 		DirAccess.make_dir_recursive_absolute(DIR)
 		var f := FileAccess.open(path, FileAccess.WRITE)
 		if f:
 			f.store_var(best)
 			f.close()
-		_dress()
+		if not same:
+			_dress()
 	_now.clear()
 	_steps = 0
 	return better
@@ -73,8 +76,27 @@ func show_at(t: float, me: Vector3) -> void:
 	if i + 1 >= p.size() / 4:
 		_model.visible = false
 		return
-	var a := Vector3(p[i * 4], p[i * 4 + 1], p[i * 4 + 2])
-	var b := Vector3(p[i * 4 + 4], p[i * 4 + 5], p[i * 4 + 6])
-	_model.position = a.lerp(b, f - i) if a.distance_to(b) < 15.0 else b
-	_model.rotation.y = lerp_angle(p[i * 4 + 3], p[i * 4 + 7], f - i)
+	_model.transform = at(p, f)
 	_model.visible = _model.position.distance_to(me) > 2.6
+
+## Dove sta la sagoma fra il punto int(f) e quello dopo: una curva che passa per tutti i punti, non tratti dritti, cosi' in curva non fa angoli.
+static func at(p: PackedFloat32Array, f: float) -> Transform3D:
+	var i := int(f)
+	var last := p.size() / 4 - 1
+	var a := _point(p, i)
+	var b := _point(p, i + 1)
+	var yaw := p[i * 4 + 3]
+	var next := p[i * 4 + 7]
+	if a.distance_to(b) > JUMP:
+		return Transform3D(Basis(Vector3.UP, next), b)
+	var before := _point(p, maxi(i - 1, 0))
+	var after := _point(p, mini(i + 2, last))
+	if before.distance_to(a) > JUMP: # rimesso in pista: il salto non deve piegare la curva
+		before = a
+	if after.distance_to(b) > JUMP:
+		after = b
+	var turn := cubic_interpolate_angle(yaw, next, p[maxi(i - 1, 0) * 4 + 3], p[mini(i + 2, last) * 4 + 3], f - i)
+	return Transform3D(Basis(Vector3.UP, turn), a.cubic_interpolate(b, before, after, f - i))
+
+static func _point(p: PackedFloat32Array, i: int) -> Vector3:
+	return Vector3(p[i * 4], p[i * 4 + 1], p[i * 4 + 2])

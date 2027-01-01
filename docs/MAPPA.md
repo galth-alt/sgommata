@@ -55,7 +55,7 @@ Generata da `python3 tools/mappa.py`: non modificarla a mano. Le funzioni che in
 - **`game/gates.gd`** (`Gates`): Traguardi intermedi del Contro il tempo: un arco luminoso a ogni checkpoint, dove si guadagnano secondi.
   - `build`
 - **`game/ghost.gd`** (`Ghost`): Il fantasma dell'allenamento: registra il giro in corso e fa correre la sagoma del giro migliore. Un file per pista, cilindrata e scelta dei cubi, in user://fantasmi.
-  - `file`, `setup`, `record`, `lap`, `show_at`
+  - `file`, `setup`, `record`, `lap`, `show_at`, `at`
 - **`game/gyro_steer.gd`** (`GyroSteer`): Telefono come volante. La gravita da l'angolo assoluto, il giroscopio la prontezza (filtro complementare).
   - `update`, `calibrate`
 - **`game/hitbox_view.gd`** (`HitboxView`): Strumento per chi sviluppa: disegna le forme di collisione vere sopra la gara. F3 oppure -- --hitbox. Nelle versioni distribuite non esiste:
@@ -111,8 +111,8 @@ Generata da `python3 tools/mappa.py`: non modificarla a mano. Le funzioni che in
   - `begin`, `frame`, `last`, `settled`, `after`, `close`, `catch_up`, `alone`, `conclude`
 - **`game/results_view.gd`** (`ResultsView`): Risultati a fine gara: posizione e tempi di chi gioca a sinistra, sotto il podio (Podium), classifica completa a destra. In allenamento la classifica e' quella dei propri giri.
   - `setup`, `line`
-- **`game/rival_tags.gd`** (`RivalTags`): Bollini di chi sta dietro o di fianco: colore del suo kart, posizione in gara e metri. Il bordo va dal giallo al rosso quando si avvicina.
-  - `setup`, `seen`, `rivals`, `spot`, `tick`, `tint`
+- **`game/rival_tags.gd`** (`RivalTags`): Archi per terra attorno al proprio kart, dalla parte di chi sta dietro o di fianco. Piu' il rivale e' vicino, piu' l'arco e' spesso, largo e rosso.
+  - `setup`, `seen`, `rivals`, `side`, `tick`, `tint`, `ground`, `shape`
 - **`game/settings.gd`** (`Settings`): Preferenze del telefono, salvate in user://settings.cfg.
   - `load_file`, `put`
 - **`game/sound.gd`** (`Sound`): Motore, effetti e musica. I volumi stanno nelle impostazioni.
@@ -228,6 +228,7 @@ Generata da `python3 tools/mappa.py`: non modificarla a mano. Le funzioni che in
 - **`tests/test_cc.gd`**: Cilindrate 500 e 1000: si va davvero piu' forte, i bot finiscono ogni pista e gli oggetti lanciati restano piu' veloci dei kart. Uso: -s tests/test_cc.gd
 - **`tests/test_cubi_rete.gd`**: Cubi presi da chi e' ospite nella stanza di un altro: cio' che si tocca sul proprio schermo deve arrivare davvero in mano, anche con la rete lenta.
 - **`tests/test_diretto.gd`**: Strada diretta fra due telefoni finti sullo stesso computer: aggancio, pacchetti grandi, spazzatura, chiave sbagliata, caduta e ritorno.
+- **`tests/test_fantasma.gd`**: Fantasma dell'allenamento: fra un punto registrato e l'altro deve seguire la curva vera e muoversi senza strappi, a ogni cilindrata.
 - **`tests/test_griglia.gd`**: Griglia di partenza: abbastanza spazio fra un kart e l'altro su ogni pista, anche in venti, e nessuno che parta su una rampa, contro un ostacolo o in un taglio.
 - **`tests/test_items.gd`**: Oggetti: ogni uso, chi vince fra gli effetti, urti a ogni velocita' e quota, probabilita', fotografia di rete. Uso: -s tests/test_items.gd
 - **`tests/test_limits.gd`**: Bordi, quote, cadute e rientri di tutte le piste: cio' che si vede deve essere cio' che si tocca. Uso: -s tests/test_limits.gd

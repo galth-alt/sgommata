@@ -36,10 +36,10 @@ Questo repository è l'unica fonte: non si scambiano APK o zip. Chi modifica par
 | distanza fra i kart al via | `griglia` in `data/physics.json`; prova `tests/test_griglia.gd` |
 | aspetto dei piloti | `art/kart_model.gd`; `tests/test_piloti.gd` trova pezzi staccati, coperti o che sfarfallano |
 | regole a sorpresa | `core/twists.gd` |
-| fantasma, guardare la gara da eliminati | `game/ghost.gd`; `game/watch_bar.gd` e `Race._spectate` |
+| fantasma, guardare la gara da eliminati | `game/ghost.gd` (prova `tests/test_fantasma.gd`); `game/watch_bar.gd` e `Race._spectate` |
 | allenamento, tempi sul giro, record | `Race.practice`, `RaceWorld.marks`; salvataggio in `game/records.gd`, schermata in `game/records_view.gd`; prova `tests/test_allenamento.gd` (con una cartella come argomento salva le foto) |
 | Gazzosa: quanto si avvicina al primo | `rocket_gap`, `rocket_gap_time` in `data/physics.json`, regola in `ItemSystem._leash`; prova `tests/test_razzo.gd` |
-| bollini di chi e' dietro o di fianco | `game/rival_tags.gd` (distanze e quanti in testa al file); prova in `tests/test_view.gd` |
+| archi attorno al kart: chi e' dietro o di fianco | `game/rival_tags.gd` (distanze, quanti, spessore in testa al file); prova in `tests/test_view.gd` |
 | telecamera, guardare dietro | `game/race.gd` (`_look_back`), pulsante in `game/touch_controls.gd` (tasto C) |
 | gamepad | `game/pad.gd` (tasti di partenza in `START`, selezione nei menu), `game/pad_panel.gd` (schermata per cambiare i tasti), `boot/title.gd` (`_input`, schermata iniziale); una schermata nuova deve comparire in `pad_scope` di `game/main.gd`, `game/race.gd` o `game/menu_flow.gd`. Prova `tests/test_pad.gd` |
 | comandi a schermo | `game/touch_controls.gd`, `game/gyro_steer.gd` |
