@@ -1,5 +1,21 @@
 [
  {
+  "versione": "0.18.0",
+  "data": "2027-01-01",
+  "titolo": "In volo sul Nastro d'Arcobaleno",
+  "novita": [
+   "ANNUNCIO DELLA PISTA: prima della gara vedi il nome, la cilindrata, i piloti e i giri, poi la pista ripresa dall'alto. Un tocco salta le riprese",
+   "Mentre c'è l'annuncio la mappa si carica di nascosto, così in gara non deve più comparire un pezzo alla volta",
+   "Nastro d'Aurora ora si chiama NASTRO D'ARCOBALENO: strada, cielo e nuvole di tutti i colori",
+   "GRANDE PLANATA sul Nastro d'Arcobaleno: una rampa altissima e circa 10 secondi di volo a 150 cc, fra gli anelli e le meduse da schivare",
+   "SALITE E DISCESE su quasi tutte le piste: in salita si rallenta pochissimo, in discesa si prende velocità. Montecarlo, Spa e Shanghai restano uguali",
+   "CURVE INCLINATE, con due curvoni ripidi: uno su Corso del Tramonto e uno su Canyon Rosso",
+   "Al posto dei bollini, piccoli archi colorati attorno al kart indicano chi ti insegue o ti affianca",
+   "Il fantasma dell'allenamento si muove in modo fluido. Sul Nastro d'Arcobaleno va registrato di nuovo, perché la pista è cambiata",
+   "Per giocare insieme dovete avere tutti la 0.18.0"
+  ]
+ },
+ {
   "versione": "0.17.0",
   "data": "2027-01-01",
   "titolo": "Gran Premio e squarci fra le mappe",
@@ -145,77 +161,77 @@
    "Personaggi, kart, oggetti e ostacoli più tondi"
   ]
  },
-  {
-    "versione": "0.8.0",
-    "data": "2026-12-27",
-    "titolo": "Spa e Shanghai",
-    "novita": [
-      "Due piste nuove sui tracciati veri di Formula 1: Spa, con salita del Raidillon e foresta (2 giri, è la più lunga), e Shanghai, con la curva a chiocciola fra i grattacieli",
-      "Classifica in tempo reale sotto la tua posizione: si accende e si spegne dalle impostazioni",
-      "Drift uno dietro l'altro: il successivo parte subito, dalla stessa parte o dall'altra",
-      "I cubi oggetto tornano dopo 1,5 secondi invece di 3",
-      "Le scorciatoie non si vedono più nella mappa: tocca a te trovarle"
-    ]
-  },
-  {
-    "versione": "0.7.1",
-    "data": "2026-12-26",
-    "titolo": "Più leggero",
-    "novita": [
-      "Le piste si caricano più in fretta, sia nel menu sia in gara",
-      "Meno lavoro per la grafica del telefono, con lo stesso aspetto",
-      "Aggiornamenti più piccoli da scaricare"
-    ]
-  },
-  {
-    "versione": "0.7.0",
-    "data": "2026-12-26",
-    "titolo": "Tre piste nuove",
-    "novita": [
-      "Canyon Rosso: tornanti nel deserto e massi che rotolano sulla strada",
-      "Fabbrica Neon: strada stretta di notte, curve una dopo l'altra, carrelli e bidoni da schivare",
-      "Rovine Perdute: la pista più lunga, nella giungla, con un ponte che passa sopra la strada e totem mobili",
-      "Le nuove scorciatoie fanno guadagnare tempo solo con un fungo",
-      "I circuiti ora sono nove"
-    ]
-  },
-  {
-    "versione": "0.6.1",
-    "data": "2026-12-26",
-    "titolo": "Montecarlo",
-    "novita": [
-      "Nuova pista: Montecarlo, sul tracciato vero del Gran Premio di Monaco",
-      "Salita al Casinò, tornante, tunnel vista mare, porto con gli yacht, Piscine e Rascasse",
-      "Strada stretta e curve lente: è la pista più difficile, senza scorciatoie né ostacoli"
-    ]
-  },
-  {
-    "versione": "0.6.0",
-    "data": "2026-12-26",
-    "titolo": "Nome nuovo e aggiornamenti dentro al gioco",
-    "novita": [
-      "Il gioco ora si chiama Sgommata! e ha una nuova icona",
-      "Nuova schermata iniziale con il pulsante AGGIORNA: niente più APK da scaricare ogni volta",
-      "Le novità di ogni versione compaiono al primo avvio dopo l'aggiornamento"
-    ]
-  },
-  {
-    "versione": "0.5.8",
-    "data": "2026-12-25",
-    "titolo": "Menu e piste rifatti",
-    "novita": [
-      "Menu in 4 passi con piloti e kart in 3D",
-      "5 piste ridisegnate con viadotti, dislivelli e paesaggi",
-      "Drift più graduale e turbo di scia"
-    ]
-  },
-  {
-    "versione": "0.5.0",
-    "data": "2026-12-25",
-    "titolo": "Scatto e frecce",
-    "novita": [
-      "Scatto all'uscita del drift: più è lungo, più dura",
-      "Sterzo a due frecce"
-    ]
-  }
+ {
+  "versione": "0.8.0",
+  "data": "2026-12-27",
+  "titolo": "Spa e Shanghai",
+  "novita": [
+   "Due piste nuove sui tracciati veri di Formula 1: Spa, con salita del Raidillon e foresta (2 giri, è la più lunga), e Shanghai, con la curva a chiocciola fra i grattacieli",
+   "Classifica in tempo reale sotto la tua posizione: si accende e si spegne dalle impostazioni",
+   "Drift uno dietro l'altro: il successivo parte subito, dalla stessa parte o dall'altra",
+   "I cubi oggetto tornano dopo 1,5 secondi invece di 3",
+   "Le scorciatoie non si vedono più nella mappa: tocca a te trovarle"
+  ]
+ },
+ {
+  "versione": "0.7.1",
+  "data": "2026-12-26",
+  "titolo": "Più leggero",
+  "novita": [
+   "Le piste si caricano più in fretta, sia nel menu sia in gara",
+   "Meno lavoro per la grafica del telefono, con lo stesso aspetto",
+   "Aggiornamenti più piccoli da scaricare"
+  ]
+ },
+ {
+  "versione": "0.7.0",
+  "data": "2026-12-26",
+  "titolo": "Tre piste nuove",
+  "novita": [
+   "Canyon Rosso: tornanti nel deserto e massi che rotolano sulla strada",
+   "Fabbrica Neon: strada stretta di notte, curve una dopo l'altra, carrelli e bidoni da schivare",
+   "Rovine Perdute: la pista più lunga, nella giungla, con un ponte che passa sopra la strada e totem mobili",
+   "Le nuove scorciatoie fanno guadagnare tempo solo con un fungo",
+   "I circuiti ora sono nove"
+  ]
+ },
+ {
+  "versione": "0.6.1",
+  "data": "2026-12-26",
+  "titolo": "Montecarlo",
+  "novita": [
+   "Nuova pista: Montecarlo, sul tracciato vero del Gran Premio di Monaco",
+   "Salita al Casinò, tornante, tunnel vista mare, porto con gli yacht, Piscine e Rascasse",
+   "Strada stretta e curve lente: è la pista più difficile, senza scorciatoie né ostacoli"
+  ]
+ },
+ {
+  "versione": "0.6.0",
+  "data": "2026-12-26",
+  "titolo": "Nome nuovo e aggiornamenti dentro al gioco",
+  "novita": [
+   "Il gioco ora si chiama Sgommata! e ha una nuova icona",
+   "Nuova schermata iniziale con il pulsante AGGIORNA: niente più APK da scaricare ogni volta",
+   "Le novità di ogni versione compaiono al primo avvio dopo l'aggiornamento"
+  ]
+ },
+ {
+  "versione": "0.5.8",
+  "data": "2026-12-25",
+  "titolo": "Menu e piste rifatti",
+  "novita": [
+   "Menu in 4 passi con piloti e kart in 3D",
+   "5 piste ridisegnate con viadotti, dislivelli e paesaggi",
+   "Drift più graduale e turbo di scia"
+  ]
+ },
+ {
+  "versione": "0.5.0",
+  "data": "2026-12-25",
+  "titolo": "Scatto e frecce",
+  "novita": [
+   "Scatto all'uscita del drift: più è lungo, più dura",
+   "Sterzo a due frecce"
+  ]
+ }
 ]

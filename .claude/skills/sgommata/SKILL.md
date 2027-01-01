@@ -61,5 +61,5 @@ Poche righe: risultato, file principali, scostamenti dall'originale e perché, p
 - "Il drift parte di colpo, addolcisci solo l'ingresso, lascia uguale il turbo" → modifica. Vincolo: scatto invariato a parità di carica. La carica cresce anche in base all'ingresso, quindi misura pure lo scatto a parità di durata e, se cambia, dillo.
 - "Conviene dividere Race? Non fare modifiche" → analisi: risposta motivata, nessun file.
 - "Solo riscrivi il prompt per migliorare la schermata kart" → si consegna il prompt e ci si ferma.
-- "Cambia il paesaggio di Nastro d'Aurora senza toccare il tracciato e dimmi se conviene aggiungere una rampa" → il paesaggio si modifica, `points` resta identico, sulla rampa si dà solo un parere.
+- "Cambia il paesaggio di Nastro d'Arcobaleno senza toccare il tracciato e dimmi se conviene aggiungere una rampa" → il paesaggio si modifica, `points` resta identico, sulla rampa si dà solo un parere.
 - "Rendilo più veloce", senza contesto → una domanda: kart, menu o fluidità del gioco?

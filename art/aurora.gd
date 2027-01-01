@@ -1,11 +1,11 @@
 class_name Aurora
-## Scena di "Nastro d'Aurora": cielo stellato, veli di luce, mare di nuvole, isole sospese e lanterne lungo i bordi. Tutto originale.
+## Scena di "Nastro d'Arcobaleno": cielo stellato, veli di luce, mare di nuvole, isole sospese e lanterne lungo i bordi. Tutto originale.
 
 const TEAL := Color("4ff0d0")
 const VIOLET := Color("8a6cff")
 const MINT := Color("b6ffd8")
 
-## Strada di vetro scuro con correnti di luce; le righe chiare dei bordi brillano, perche' qui segnano il vuoto.
+## Strada di vetro a fasce arcobaleno (il colore viene dal modello) con correnti di luce; le righe chiare dei bordi brillano di piu', perche' qui segnano il vuoto.
 const ROAD := """
 shader_type spatial;
 render_mode cull_disabled;
@@ -17,11 +17,10 @@ void fragment() {
 	float a = texture(tex, w.xz * 0.016 + vec2(TIME * 0.012, -TIME * 0.008)).r;
 	float b = texture(tex, w.xz * 0.045 - vec2(TIME * 0.02, TIME * 0.01) + a * 0.2).r;
 	float flow = smoothstep(0.45, 0.75, a * 0.6 + b * 0.5);
-	vec3 light = mix(vec3(0.05, 0.75, 0.6), vec3(0.32, 0.18, 0.95), smoothstep(0.35, 0.65, b));
-	float line = smoothstep(0.35, 0.6, c.g);
-	ALBEDO = c * (0.75 + 0.35 * a);
+	float line = smoothstep(0.06, 0.16, min(c.r, min(c.g, c.b))); // solo bordi e mezzeria hanno tutti e tre i colori
+	ALBEDO = c * (0.5 + 0.35 * a);
 	ROUGHNESS = 0.35;
-	EMISSION = light * flow * 0.42 * (1.0 - line) + c * line * 0.75;
+	EMISSION = c * mix(0.16 + 0.5 * flow, 0.8, line);
 }
 """
 const VEIL := """
@@ -35,9 +34,15 @@ void fragment() {
 	float h = UV.y;
 	float body = smoothstep(0.0, 0.16, h) * pow(1.0 - h, 1.6);
 	float ends = smoothstep(0.0, 0.15, UV.x) * smoothstep(1.0, 0.85, UV.x);
-	ALBEDO = mix(vec3(0.12, 0.95, 0.66), vec3(0.42, 0.22, 0.95), smoothstep(0.1, 0.75, h + a * 0.25));
+	float tinta = clamp(h * 1.05 + a * 0.3 - 0.12, 0.0, 1.0) * 0.82; // dal rosso in basso al viola in alto
+	ALBEDO = clamp(abs(fract(tinta + vec3(0.0, 0.6667, 0.3333)) * 6.0 - 3.0) - 1.0, 0.0, 1.0) * 0.85 + 0.06;
 	ALPHA = body * ends * smoothstep(0.32, 0.72, rays * 0.7 + a * 0.4) * 0.75;
 }
+"""
+const BOW := """
+shader_type spatial;
+render_mode unshaded, blend_add, cull_disabled, depth_draw_never, fog_disabled, shadows_disabled;
+void fragment() { ALBEDO = pow(COLOR.rgb, vec3(2.2)); ALPHA = 0.55; }
 """
 const CLOUDS := """
 shader_type spatial;
@@ -49,7 +54,8 @@ void fragment() {
 	float a = texture(tex, w.xz * 0.0032 + vec2(TIME * 0.0012, 0.0)).r;
 	float b = texture(tex, w.xz * 0.011 - vec2(0.0, TIME * 0.002)).r;
 	float d = smoothstep(0.3, 0.72, a * 0.7 + b * 0.35);
-	ALBEDO = mix(vec3(0.012, 0.03, 0.085), vec3(0.07, 0.22, 0.30), d);
+	vec3 alba = 0.5 + 0.5 * cos(6.2832 * (w.x * 0.0011 + w.z * 0.0007 + vec3(0.0, 0.33, 0.67)));
+	ALBEDO = mix(vec3(0.018, 0.02, 0.085), mix(vec3(0.16, 0.12, 0.34), alba * 0.4, 0.55), d);
 }
 """
 ## Il cielo non usa il tempo: cosi' il telefono lo calcola una volta sola.
@@ -110,6 +116,7 @@ static func build(t: TrackPath, floor_y: float, quality: int) -> Node3D:
 			placed.append(at)
 			_island(body, glow, at, r, rng)
 	root.add_child(body.node(MeshKit.matte()))
+	_bows(root, t, mid)
 	# file di lanterne sospese fuori dai due bordi: fanno leggere le curve
 	var last := 0
 	for i in t.main.n:
@@ -117,12 +124,38 @@ static func build(t: TrackPath, floor_y: float, quality: int) -> Node3D:
 			continue
 		last = i
 		for s: float in [-1.0, 1.0]:
-			var p := t.main.pts[i] + t.main.right[i] * s * (t.main.limit + 0.9) + Vector3(0, 0.55 + 0.12 * sin(i), 0)
-			glow.blob(p, Vector3(0.34, 0.42, 0.34), TEAL if (i / 4) % 2 else VIOLET, 0.9, Basis.IDENTITY, 8, 6)
+			var p := t.main.side(i, s * (t.main.limit + 0.9)) + Vector3(0, 0.55 + 0.12 * sin(i), 0)
+			glow.blob(p, Vector3(0.34, 0.42, 0.34), hue(float(i) / t.main.n * 12.0), 0.9, Basis.IDENTITY, 8, 6)
 	root.add_child(glow.node(MeshKit.glow()))
 	for c: Node in root.get_children():
 		(c as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return root
+
+static func hue(f: float, strong := 0.62, bright := 1.0) -> Color:
+	return Color.from_hsv(fposmod(f, 1.0), strong, bright)
+
+## Le sette fasce della strada, da sinistra a destra.
+static func band(f: float) -> Color:
+	return Color.from_hsv(clampf(f, 0.0, 1.0) * 0.80, 0.92, 0.80)
+
+## Arcobaleni giganti nel cielo, fuori dal percorso.
+static func _bows(root: Node3D, t: TrackPath, mid: Vector2) -> void:
+	var g := MeshKit.new()
+	for q: Array in [[0.4, 300.0, 210.0], [2.6, 360.0, 260.0], [4.4, 330.0, 180.0]]:
+		var at := Vector3(mid.x + cos(q[0]) * q[1] * 1.25, t.main.pts[0].y - 70.0, mid.y + sin(q[0]) * q[1] * 1.25)
+		var side := Vector3(-sin(q[0]), 0, cos(q[0]))
+		for b in 7:
+			var r0: float = q[2] - b * 5.0; var r1 := r0 - 5.0
+			for i in 40:
+				var a := PI * i / 40.0; var z := PI * (i + 1) / 40.0
+				var c := band(b / 6.0).darkened(0.35)
+				var p0 := at + (side * cos(a) + Vector3.UP * sin(a)) * r0; var p1 := at + (side * cos(z) + Vector3.UP * sin(z)) * r0
+				var p2 := at + (side * cos(z) + Vector3.UP * sin(z)) * r1; var p3 := at + (side * cos(a) + Vector3.UP * sin(a)) * r1
+				g.quad(p0, p1, p2, p3, c)
+				g.quad(p1, p0, p3, p2, c)
+	var m := g.node(Shaders.make(BOW, Color(1, 1, 1, 0.3), false))
+	m.name = "Arcobaleni"
+	root.add_child(m)
 
 static func _veil(mid: Vector2, dist: float, at: float, t: TrackPath, rng: RandomNumberGenerator, mat: Material) -> MeshInstance3D:
 	var st := SurfaceTool.new()
@@ -157,10 +190,10 @@ static func _island(k: MeshKit, g: MeshKit, at: Vector3, r: float, rng: RandomNu
 		if i % 2: # alberello tondo
 			k.tube(p, p + Vector3(0, 1.8, 0), 0.22, 0.16, Color("5a4668"), 7)
 			for y in 3:
-				k.blob(p + Vector3(0, 2.0 + y * 0.9, 0), Vector3(2.4 - y * 0.6, 1.5, 2.4 - y * 0.6), Color("4fa89a").lightened(y * 0.08), 1.0, Basis.IDENTITY, 10, 7)
+				k.blob(p + Vector3(0, 2.0 + y * 0.9, 0), Vector3(2.4 - y * 0.6, 1.5, 2.4 - y * 0.6), hue(float(i) * 0.17 + at.x * 0.01, 0.42, 0.82).lightened(y * 0.08), 1.0, Basis.IDENTITY, 10, 7)
 		else:
 			var h := rng.randf_range(1.6, 3.8)
-			g.lathe([Vector2(0, 0), Vector2(h * 0.2, h * 0.25), Vector2(h * 0.16, h * 0.7), Vector2(0, h)], TEAL if rng.randf() < 0.5 else VIOLET, Transform3D(Basis(Vector3.BACK, rng.randf_range(-0.3, 0.3)), p), 6)
+			g.lathe([Vector2(0, 0), Vector2(h * 0.2, h * 0.25), Vector2(h * 0.16, h * 0.7), Vector2(0, h)], hue(rng.randf()), Transform3D(Basis(Vector3.BACK, rng.randf_range(-0.3, 0.3)), p), 6)
 
 ## Grappolo di lanterne di carta che riporta in pista chi e' caduto.
 static func lanterns() -> Node3D:

@@ -7,6 +7,7 @@ var obstacles: Array[Node3D] = []
 var floor_y := 0.0
 var road_mat: ShaderMaterial
 var boxes: Array[Node3D] = []
+var air: Environment ## cielo, luce e foschia della pista
 var things := {} ## tipo -> nodi riusati
 var bridge_decks: Array[PackedVector3Array] = []
 var bridge_piers: Array[Vector3] = []
@@ -21,8 +22,8 @@ func build(w: RaceWorld) -> void:
 	grid = RoadGrid.new(t)
 	var look: Dictionary = t.data.look
 	floor_y = INF
-	for p in t.main.pts:
-		floor_y = minf(floor_y, p.y)
+	for i in t.main.n:
+		floor_y = minf(floor_y, t.main.low(i))
 	floor_y -= 46.0 if t.open else 0.6
 	Materia.sky(look)
 	_environment(look)
@@ -129,6 +130,7 @@ func _environment(look: Dictionary) -> void:
 	e.fog_enabled = true
 	e.fog_light_color = Color(look.orizzonte)
 	e.fog_density = float(look.nebbia) * 0.72
+	air = e
 	if int(Settings.v.quality) > 0: # bagliore attorno a lava, neon, fiamme
 		e.glow_enabled = true
 		e.glow_intensity = 0.85
@@ -202,8 +204,8 @@ func _strip(index: int, road: Color, side: Color, edge: Color) -> void:
 		var j := st.wrap_i(i + 1)
 		var a := st.pts[i] + drop
 		var b := st.pts[j] + drop
-		var ra := st.right[i]
-		var rb := st.right[j]
+		var ra := st.across(i)
+		var rb := st.across(j)
 		var c := road if i / 4 % 2 == 0 else road.lightened(0.035)
 		var deck := (bridge[i] or bridge[j]) and not world.track.open
 		if world.track.open:
@@ -225,7 +227,13 @@ func _strip(index: int, road: Color, side: Color, edge: Color) -> void:
 				if not grid.near(0, (a + b) * 0.5 + ra * (l0 + l1) * 0.5, onto.limit - 0.7, -3.0, 3.0):
 					quad(g, a, b, ra, rb, l0, l1, c if band in [2, 3, 4, 5] else c.lerp(side, 0.6))
 		else:
-			quad(g, a, b, ra, rb, -st.half + 0.5, st.half - 0.5, c)
+			if world.track.open: # sette fasce arcobaleno, un po' piu' chiare a tratti: fanno leggere la velocita'
+				for band in 7:
+					var hue := Aurora.band(band / 6.0)
+					quad(g, a, b, ra, rb, lerpf(-st.half + 0.5, st.half - 0.5, band / 7.0), lerpf(-st.half + 0.5, st.half - 0.5, (band + 1) / 7.0), hue if i / 4 % 2 == 0 else hue.darkened(0.14))
+				edge = Aurora.hue(float(i) / st.n * 12.0, 0.38)
+			else:
+				quad(g, a, b, ra, rb, -st.half + 0.5, st.half - 0.5, c)
 		for s: float in [-1.0, 1.0]:
 			if not onto:
 				var bend := false
@@ -264,7 +272,7 @@ func _strip(index: int, road: Color, side: Color, edge: Color) -> void:
 				tri4(g, pa, pb, pb + under, pa + under, side.darkened(0.28))
 				tri4(g, pa + Vector3(0, 0.15, 0), pb + Vector3(0, 0.15, 0), pb + Vector3(0, 0.43, 0), pa + Vector3(0, 0.43, 0), edge)
 			elif not (onto and open):
-				tri4(g, pa, pb, Vector3(pb.x, floor_y, pb.z) + rb * s * 3.0, Vector3(pa.x, floor_y, pa.z) + ra * s * 3.0, side.darkened(0.15))
+				tri4(g, pa, pb, Vector3(pb.x, floor_y, pb.z) + st.right[j] * s * 3.0, Vector3(pa.x, floor_y, pa.z) + st.right[i] * s * 3.0, side.darkened(0.15))
 		if onto == null and i % 6 < 3 and not world.track.data.get("arena", false):
 			quad(g, a + Vector3(0, 0.02, 0), b + Vector3(0, 0.02, 0), ra, rb, -0.12, 0.12, Color(1, 1, 1))
 	if not segment.is_empty(): bridge_decks.append(segment)
@@ -412,7 +420,7 @@ func _arrows() -> void:
 		if absf(c) < 1.0 / 34.0 or i - last < 5:
 			continue
 		var s := -signf(c)
-		var p := t.main.pts[i] + t.main.right[i] * s * (t.main.limit + 1.4)
+		var p := t.main.side(i, s * (t.main.limit + 1.4))
 		var busy := false
 		for br in t.branches.size():
 			busy = busy or grid.near(br + 1, p, grid.strips[br + 1].limit + 2.0, -3.0, 3.0)

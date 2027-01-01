@@ -16,7 +16,8 @@ func _init() -> void:
 		var gap_at := Vector3.ZERO
 		for i in m.n:
 			kmax = maxf(kmax, absf(m.curv[i]))
-			slope = maxf(slope, absf(m.pts[m.wrap_i(i + 1)].y - m.pts[i].y) / m.step)
+			if not t.stunt_edge(i * m.step) and not _cliff(t, i * m.step):
+				slope = maxf(slope, absf(m.pts[m.wrap_i(i + 1)].y - m.pts[i].y) / m.step)
 			for j in range(i + 1, m.n):
 				var arc := mini(j - i, m.n - j + i) * m.step
 				var q := m.pts[i] - m.pts[j]
@@ -31,6 +32,10 @@ func _init() -> void:
 		idx += 1
 	img.save_png("res://docs/piste.png")
 	quit(bad)
+
+## Il dirupo sotto una grande rampa: ci si vola sopra, puo' essere ripido quanto vuole.
+static func _cliff(t: TrackPath, s: float) -> bool:
+	return t.soar(s) > 0.0 and t.soar(s - 75.0) == 0.0
 
 func draw(img: Image, t: TrackPath, o: Vector2i) -> void:
 	var r := Rect2(t.main.pts[0].x, t.main.pts[0].z, 0, 0)

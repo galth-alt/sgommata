@@ -179,20 +179,21 @@ static func _segment(land: Landscape, look: Dictionary, spots: Dictionary, index
 			var flat := kind == "foglia" # le foglie arrivano anche dentro i bordi
 			var d := rng.randf_range(st.half + 0.3, wall) if flat and rng.randf() < 0.45 else wall + 0.55 + (24.0 * pow(rng.randf(), 2.1) if kind != "alta" else 11.0 * pow(rng.randf(), 1.4))
 			if kind in ["erba", "fiore", "alta"] and rng.randf() < 0.3: d = wall - 0.05 - (st.limit - st.half) * 0.95 * pow(rng.randf(), 1.6) # la banchina: ci si passa sopra
-			var p := st.pts[i] + st.right[i] * side * d + st.tan[i] * rng.randf_range(-1.2, 1.2)
+			var edge := st.side(i, side * d)
+			var p := edge + st.tan[i] * rng.randf_range(-1.2, 1.2)
 			if Forme.noise(Vector3(p.x, n % 3 * 0.02, p.z) * 0.11) * 0.5 + 0.5 < float(rule[4]) * rng.randf_range(0.55, 1.0):
 				continue
 			if d < wall:
 				if _tunnel(t, float(i) / st.n) or not t.walled(-1, i, side): continue
-				p.y = st.pts[i].y + 0.02
+				p.y = edge.y + 0.02
 			else:
 				var v := Vector2(p.x, p.z)
 				if land.harbor and land.harbor.side(v, 0.6) != 0: continue
 				if land.track.data.id == "scogliera_azzurra" and absf(p.y - land.floor_y) > 40.0: continue
 				p.y = land.relief.height_at(v)
 				if d < wall + 3.4: # scarpata fra il muretto e il terreno
-					if st.pts[i].y - p.y > 5.0: continue
-					p.y = maxf(p.y, lerpf(st.pts[i].y, land.floor_y, clampf((d - wall) / 3.0, 0.0, 1.0)))
+					if edge.y - p.y > 5.0: continue
+					p.y = maxf(p.y, lerpf(edge.y, land.floor_y, clampf((d - wall) / 3.0, 0.0, 1.0)))
 				var busy := false
 				for g in land.grid.strips.size():
 					busy = busy or land.grid.near(g, p, land.grid.strips[g].limit + 1.9)

@@ -199,7 +199,7 @@ func _slip_strength(a: KartSim, b: KartSim) -> float:
 	if alignment < float(p.slip_alignment):
 		return 0.0
 	var separation := b.pos - a.pos
-	if absf(separation.y) > float(p.slip_height):
+	if absf(separation.y) > float(p.slip_height) + (gap * 0.25 if track.hilly and gap < 20.0 else 0.0): # su una salita chi e' davanti sta anche piu' in alto
 		return 0.0
 	separation.y = 0.0
 	var along := separation.dot(lead)

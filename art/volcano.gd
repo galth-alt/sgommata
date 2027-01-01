@@ -30,7 +30,7 @@ static func build(v: TrackView) -> void:
 				var p := t.main.pts[i] + t.main.right[i] * s * (t.main.limit + rng.randf_range(4.5, 30))
 				if v._near_road(p, t.main.limit + 3.6):
 					continue
-				var top := t.main.pts[i].y + rng.randf_range(0.5, 7.0)
+				var top := t.main.low(i) + rng.randf_range(0.5, 7.0)
 				var h := top - v.floor_y + 1.5
 				var w := rng.randf_range(4, 8) if kind < 2 else rng.randf_range(4, 7)
 				spots.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled_local(Vector3(w, h, w)), Vector3(p.x, v.floor_y - 1.0 + h * 0.5, p.z)))

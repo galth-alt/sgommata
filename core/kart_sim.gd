@@ -232,9 +232,14 @@ func _fold() -> void:
 func stunt_time() -> float:
 	return float(Catalog.phys.stunt.durata) / maxf(glide, 0.1)
 
+## Gravita' mentre si plana: dopo la grande rampa e' molto piu' leggera.
+func _pull() -> float:
+	var g := track.soar(loc.s)
+	return g if g > 0.0 else float(Catalog.phys.stunt.gravita)
+
 ## Fra quanti secondi si tocca terra, se la strada resta alla quota di adesso.
 func air_left() -> float:
-	var g := float(Catalog.phys.stunt.gravita) * glide * glide
+	var g := _pull() * glide * glide
 	return (vy + sqrt(maxf(vy * vy + 2.0 * g * maxf(pos.y - loc.h, 0.0), 0.0))) / g if glide > 0.0 else 0.0
 
 func _touch_down() -> void:
@@ -259,6 +264,13 @@ func exit_time() -> float:
 func charge() -> float:
 	var p := Catalog.phys
 	return clampf(drift_charge / maxf(float(p.drift_levels[2]), 0.001), 0.0, 1.0)
+
+## Quanto la pendenza cambia la velocita' massima: 1 in piano, appena meno in salita, di piu' in discesa e per un attimo dopo.
+func hill() -> float:
+	if not track.hilly or loc.branch >= 0 or glide > 0.0 or dir(vyaw).dot(loc.tan) < 0.3:
+		return 1.0
+	var p: Dictionary = Catalog.phys.pendenza
+	return 1.0 + track.fall[loc.main_i] * float(p.giu) - maxf(track.slope[loc.main_i], 0.0) * float(p.su)
 
 func _end_drift(reward: bool, abrupt := false) -> void:
 	if drift_dir != 0 and reward:
@@ -317,19 +329,22 @@ func step(inp: KartInput, dt: float) -> void:
 	var k := float(surf.speed)
 	k += (1.0 - k) * (1.0 if star > 0.0 or glide > 0.0 else specs.traction) # con la Discosfera, o in volo, ogni fondo e' asfalto
 	var normal_top := specs.vmax * k * (float(p.slow_factor) if slow > 0.0 else 1.0) * (float(p.star_speed) if star > 0.0 else 1.0)
+	var hill_ := hill()
+	normal_top *= hill_
+	var boost_top := specs.vmax * float(p.boost_speed) * hill_
 	var top := normal_top
 	var loss_blend := smoothstep(0.0, 1.0, absf(drift_amt))
 	var inside := maxf(0.0, steer * signf(drift_amt))
 	var drift_loss := lerpf(float(p.drift_speed_loss[0]), float(p.drift_speed_loss[1]), inside) * loss_blend
 	var drift_top := normal_top * (1.0 - drift_loss)
 	if boost > 0.0:
-		top = specs.vmax * float(p.boost_speed) # il turbo annulla la penalita del fondo
+		top = boost_top # il turbo annulla la penalita del fondo
 		speed = move_toward(speed, top, float(p.boost_accel) * specs.push * dt)
 	elif mini > 0.0 and ctl and not inp.brake:
-		top = minf(top * float(p.drift_exit_speed), specs.vmax * float(p.boost_speed))
+		top = minf(top * float(p.drift_exit_speed), boost_top)
 		speed = move_toward(speed, top, (float(p.drift_exit_accel) * specs.push if speed < top else float(p.overspeed_decay)) * dt)
 	elif strip > 0.0 and ctl and not inp.brake:
-		top = minf(top * float(p.pad_speed), specs.vmax * float(p.boost_speed))
+		top = minf(top * float(p.pad_speed), boost_top)
 		speed = move_toward(speed, top, (float(p.boost_accel) * specs.push if speed < top else float(p.overspeed_decay)) * dt)
 	elif not ctl:
 		speed = move_toward(speed, 0.0, float(p.coast) * dt)
@@ -344,6 +359,8 @@ func step(inp: KartInput, dt: float) -> void:
 			speed = move_toward(speed, top, decay * dt)
 	else:
 		speed = move_toward(speed, 0.0, float(p.coast) * dt)
+	if hill_ > 1.0 and ctl and inp.gas and not inp.brake and grounded and speed > 0.0 and speed < top: # la discesa spinge
+		speed = minf(speed + (hill_ - 1.0) * float(p.pendenza.spinta) * specs.push * dt, top)
 	var fast := speed > specs.vmax * float(p.drift_min_speed)
 	var eligible := ctl and fast and not inp.brake
 
@@ -403,6 +420,8 @@ func step(inp: KartInput, dt: float) -> void:
 			events |= Ev.LEVEL
 	if not grounded:
 		rate *= float(p.air_turn)
+	elif loc.bank * rate < 0.0: # curva inclinata dalla parte giusta: la strada tiene il kart e si gira piu' stretto
+		rate *= 1.0 + absf(loc.bank) * float(p.pendenza.appoggio)
 	if drift_dir == 0 and grounded and blend > 0.0:
 		yaw = lerp_angle(yaw, vyaw, 1.0 - exp(-float(p.drift_align) * blend * dt))
 	yaw = wrapf(yaw - rate * dt, -PI, PI)
@@ -452,13 +471,18 @@ func step(inp: KartInput, dt: float) -> void:
 			grounded = false
 			vy = maxf(ground_vy, 0.0)
 			trick = true
-			if loc.branch < 0 and speed > specs.vmax * float(p.stunt.minima) and track.stunt_edge(loc.s):
+			if loc.branch < 0 and track.stunt_edge(loc.s) and (speed > specs.vmax * float(p.stunt.minima) or track.soar(loc.s) > 0.0):
 				_launch()
 		else:
 			ground_vy = lerpf(ground_vy, (h - pos.y) / dt, 0.4)
 			pos.y = h
+			if loc.branch < 0 and not track.lips.is_empty() and speed > specs.vmax * float(p.stunt.minima) and track.lip_between(prev_s, loc.s):
+				grounded = false
+				vy = float(p.pendenza.lancio) * clampf(float(p.stunt.velocita) / speed, float(p.pendenza.smorza), 1.0) # piu' si e' veloci, piu' la discesa scappa da sotto: si salta meno
+	elif glide <= 0.0 and loc.branch < 0 and track.soar(loc.s) > 0.0 and track.stunt_edge(loc.s): # dalla grande rampa si plana sempre, anche arrivandoci con un saltello: sotto c'e' il dirupo
+		_launch()
 	if not grounded:
-		vy -= (float(p.stunt.gravita) * glide * glide if glide > 0.0 else float(p.gravity)) * dt
+		vy -= (_pull() * glide * glide if glide > 0.0 else float(p.gravity)) * dt
 		pos.y += vy * dt
 		if pos.y <= h and vy <= 0.0:
 			if adrift: # in volo si puo' ancora rientrare: si cade solo quando si doveva toccare terra

@@ -21,6 +21,7 @@ func build(t: TrackPath, y: float, color: Color) -> void:
 	for st: TrackPath.Strip in [t.main] + t.branches:
 		for i in range(0, st.n, 2):
 			var p := st.pts[i]
+			p.y = st.low(i) # sotto una curva inclinata il terreno deve restare sotto il bordo basso
 			var v := Vector2(p.x, p.z)
 			lo = lo.min(v); hi = hi.max(v)
 			var key := Vector2i(floori(v.x / CELL), floori(v.y / CELL))

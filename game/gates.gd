@@ -10,7 +10,7 @@ static func build(t: TrackPath) -> Node3D:
 		var s := t.length * n / RaceWorld.CHECKPOINTS
 		var o := t.point(s)
 		var i := t.main.wrap_i(int(s / t.main.step))
-		var r := t.main.right[i]
+		var r := t.main.across(i)
 		var half := t.main.limit + 1.1
 		for side: float in [-1.0, 1.0]:
 			body.tube(o + r * side * half - Vector3(0, 1.0, 0), o + r * side * half + Vector3(0, 6.2, 0), 0.24, 0.2, Color("d8dce6"), 8)

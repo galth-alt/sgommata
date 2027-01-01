@@ -65,7 +65,7 @@ func draw() -> void:
 				continue
 			var j := strip.wrap_i(i + 1)
 			for x: float in [-1.0, 1.0]:
-				_line(strip.pts[i] + strip.right[i] * x * strip.limit + Vector3.UP * 0.1, strip.pts[j] + strip.right[j] * x * strip.limit + Vector3.UP * 0.1, Color.WHITE)
+				_line(strip.side(i, x * strip.limit) + Vector3.UP * 0.1, strip.side(j, x * strip.limit) + Vector3.UP * 0.1, Color.WHITE)
 	lines.surface_end()
 
 func _line(a: Vector3, b: Vector3, c: Color) -> void:

@@ -1,11 +1,11 @@
 """Costruisce le otto piste originali dal disegno in tools/piste_base.json: rettilinei uniti da curve di raggio scelto. Uso: python3 tools/make_curve.py, poi tests/find_shortcuts.gd
 Ogni vertice di "angoli" e' [x, y, quota, raggio]: la strada va dritta da un vertice al successivo e lo smussa con quel raggio (0 = nessuna curva). Il primo e' il traguardo.
-Rampe, ostacoli, cubi e zone hanno posizioni 0..1 lungo il giro finito: se cambi il disegno, ricontrollale. Montecarlo, Spa, Shanghai e Nastro d'Aurora non vengono toccate."""
+Rampe, ostacoli, cubi e zone hanno posizioni 0..1 lungo il giro finito: se cambi il disegno, ricontrollale. Montecarlo, Spa, Shanghai e Nastro d'Arcobaleno non vengono toccate."""
 import json, math, pathlib, sys
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 D = 3.0        # passo di lavoro, in metri
 STEP = 11.0    # distanza fra i punti scritti nel JSON
-CAMPI = ('ramps', 'obstacles', 'item_rows', 'zones')   # le strisce dello scatto le mette make_strisce.py
+CAMPI = ('ramps', 'obstacles', 'item_rows', 'zones', 'rilievi', 'pieghe')   # le strisce dello scatto le mette make_strisce.py
 
 def cubic(a, b, pre, post, t):
     return 0.5 * (2 * a + (b - pre) * t + (2 * pre - 5 * a + 4 * b - post) * t * t + (-pre + 3 * a - 3 * b + post) * t ** 3)

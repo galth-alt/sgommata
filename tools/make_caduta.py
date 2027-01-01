@@ -1,4 +1,4 @@
-"""Sintetizza i suoni di Nastro d'Aurora in audio/: caduta.wav (il fischio di chi precipita) e lanterne.wav (il ritorno in pista). Uso: python3 tools/make_caduta.py"""
+"""Sintetizza i suoni di Nastro d'Arcobaleno in audio/: caduta.wav (il fischio di chi precipita) e lanterne.wav (il ritorno in pista). Uso: python3 tools/make_caduta.py"""
 import math, pathlib, wave
 from array import array
 R = 22050; T = math.tau; OUT = pathlib.Path(__file__).resolve().parent.parent / 'audio'

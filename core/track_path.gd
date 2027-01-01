@@ -12,6 +12,7 @@ class Strip:
 	var tan := PackedVector3Array()
 	var right := PackedVector3Array()
 	var curv := PackedFloat32Array() ## curvatura con segno, + = destra
+	var bank := PackedFloat32Array() ## inclinazione di lato: metri di salita per ogni metro verso destra. pts sta al centro, gia' rialzato
 	var n := 0
 	var step := STEP
 	var length := 0.0
@@ -28,7 +29,7 @@ class Strip:
 	func finish() -> void:
 		n = pts.size()
 		length = step * (n if closed else n - 1)
-		tan.resize(n); right.resize(n); curv.resize(n)
+		tan.resize(n); right.resize(n); curv.resize(n); bank.resize(n)
 		for i in n:
 			var d := pts[wrap_i(i + 1)] - pts[wrap_i(i - 1)]
 			d.y = 0.0
@@ -38,6 +39,18 @@ class Strip:
 			var a := tan[wrap_i(i - 2)]
 			var b := tan[wrap_i(i + 2)]
 			curv[i] = atan2(a.x * b.z - a.z * b.x, a.dot(b)) / (4.0 * step)
+
+	## Quota del bordo basso: li' la strada sta dove starebbe senza inclinazione.
+	func low(i: int) -> float:
+		return pts[i].y - absf(bank[i]) * limit
+
+	## La direzione verso destra seguendo l'asfalto inclinato: per ogni metro in piano sale di bank.
+	func across(i: int) -> Vector3:
+		return right[i] + Vector3.UP * bank[i]
+
+	## Un punto a lat metri dal centro; oltre il muretto la quota resta quella del bordo.
+	func side(i: int, lat: float) -> Vector3:
+		return pts[i] + right[i] * lat + Vector3.UP * bank[i] * clampf(lat, -limit - 0.85, limit + 0.85)
 
 ## Risultato di una localizzazione; riusato per non allocare a ogni passo.
 class Loc:
@@ -49,6 +62,7 @@ class Loc:
 	var half := 0.0
 	var limit := 0.0
 	var h := 0.0
+	var bank := 0.0
 	var tan := Vector3.FORWARD
 	var right := Vector3.RIGHT
 	var surface := "asfalto"
@@ -60,6 +74,10 @@ var length := 0.0
 var open := false ## sospesa nel vuoto: niente bordi, si cade
 var pads: Array = []
 var ramps: Array = []
+var hilly := false ## ha dislivelli o curve inclinate: solo qui le pendenze contano nella guida
+var slope := PackedFloat32Array() ## pendenza del giro lungo il senso di marcia, + = salita
+var fall := PackedFloat32Array() ## discesa che si sente: quella sotto le ruote o quella appena fatta
+var lips := PackedFloat32Array() ## metri a cui stanno le creste dei gradoni: li' si stacca da terra
 
 func _init(d: Dictionary) -> void:
 	data = d
@@ -72,8 +90,11 @@ func _init(d: Dictionary) -> void:
 		ctrl.append(Vector3(p[0], p[2], p[1]))
 	_resample(main, _smooth_closed(ctrl))
 	length = main.length
+	hilly = d.has("rilievi") or d.has("pieghe")
+	if hilly:
+		Rilievi.apply(self)
 	for r: Dictionary in d.ramps:
-		ramps.append({"s": float(r.at) * length, "h": float(r.h), "len": float(r.len), "stunt": bool(r.get("salto", false))})
+		ramps.append({"s": float(r.at) * length, "h": float(r.h), "len": float(r.len), "stunt": bool(r.get("salto", false)), "far": float(r.get("volo", 0.0)), "pull": float(r.get("gravita", 0.0))})
 	for sc: Dictionary in d.shortcuts:
 		branches.append(make_branch(float(sc.from), float(sc.to), sc.get("surface", "taglio")))
 	for p: Dictionary in d.pads:
@@ -147,7 +168,7 @@ func _lay(st: Strip) -> void:
 		var q := main.pts[near]
 		var gap := clampf((best - main.half + st.half) * 0.5, 0.0, st.limit) * 0.5
 		near = _beside(p + st.right[i] * signf((q - p).dot(st.right[i])) * gap, a - 6, a + steps + 6)
-		var h := main.pts[near].y + ramp_height(near * main.step)
+		var h := main.side(near, (p - main.pts[near]).dot(main.right[near])).y + ramp_height(near * main.step)
 		st.pts[i].y = lerpf(h, p.y, smoothstep(free, free + 14.0, best))
 	for _pass in 3: # toglie gli scalini dove cambia il punto piu' vicino
 		var y := PackedFloat32Array()
@@ -179,6 +200,30 @@ func ramp_height(s: float) -> float:
 func stunt_edge(s: float) -> bool:
 	for r: Dictionary in ramps:
 		if r.stunt and fposmod(s - r.s, length) < 5.0:
+			return true
+	return false
+
+## Gravita' di chi plana partendo da una grande rampa, nei `volo` metri che la seguono; 0 = qui non ce n'e'.
+func soar(s: float) -> float:
+	for r: Dictionary in ramps:
+		if r.far > 0.0 and fposmod(s - r.s, length) < r.far:
+			return r.pull
+	return 0.0
+
+## Quota a cui si vola dopo la grande rampa, uguale a ogni cilindrata; -INF fuori da li'.
+func flight_y(s: float) -> float:
+	for r: Dictionary in ramps:
+		var d := fposmod(s - r.s, length)
+		if r.far > 0.0 and d < r.far:
+			var t := d / float(Catalog.phys.stunt.velocita)
+			return point(r.s).y - ramp_height(r.s) + r.h + float(Catalog.phys.stunt.lancio) * t - 0.5 * r.pull * t * t
+	return -INF
+
+## Vero se andando da a a b, in avanti, si passa sopra la cresta di un gradone.
+func lip_between(a: float, b: float) -> bool:
+	var go := wrapf(b - a, -length * 0.5, length * 0.5)
+	for x in lips:
+		if go > 0.0 and fposmod(x - a, length) < go:
 			return true
 	return false
 
@@ -220,7 +265,8 @@ func _fill(loc: Loc, st: Strip, i: int, p: Vector3) -> float:
 	loc.lat = (p - st.pts[i].lerp(st.pts[j], w)).dot(loc.right)
 	loc.half = st.half
 	loc.limit = st.limit
-	loc.h = lerpf(st.pts[i].y, st.pts[j].y, w)
+	loc.bank = lerpf(st.bank[i], st.bank[j], w)
+	loc.h = lerpf(st.pts[i].y, st.pts[j].y, w) + loc.bank * clampf(loc.lat, -st.limit, st.limit)
 	return i * st.step + along * st.step
 
 ## Aggiorna loc (usa il suo stato precedente come suggerimento: cosi i ponti non confondono i livelli).
@@ -268,7 +314,7 @@ func point(s: float, lat := 0.0) -> Vector3:
 	var i := main.wrap_i(int(f))
 	var j := main.wrap_i(i + 1)
 	var p := main.pts[i].lerp(main.pts[j], f - floorf(f)) + main.right[i].lerp(main.right[j], f - floorf(f)) * lat
-	p.y += ramp_height(fposmod(s, length))
+	p.y += ramp_height(fposmod(s, length)) + lerpf(main.bank[i], main.bank[j], f - floorf(f)) * clampf(lat, -main.limit, main.limit)
 	return p
 
 ## Un punto del giro, senza cercarlo: bastano i metri e la distanza dal centro.
@@ -302,4 +348,7 @@ func walled(branch: int, i: int, side: float) -> bool:
 
 ## Posizione di un ostacolo: funzione pura del tempo di gara, quindi identica su tutti i telefoni senza sincronizzarla.
 func obstacle_pos(o: Dictionary, time: float) -> Vector3:
-	return point(float(o.at) * length, float(o.lat) + float(o.amp) * sin(TAU * time / float(o.period) + float(o.phase)))
+	var p := point(float(o.at) * length, float(o.lat) + float(o.amp) * sin(TAU * time / float(o.period) + float(o.phase)))
+	if o.get("aereo", false): # sta a cavallo della traiettoria di chi plana
+		p.y = flight_y(float(o.at) * length) - float(o.h) * 0.5
+	return p

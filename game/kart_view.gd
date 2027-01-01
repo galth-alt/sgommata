@@ -32,6 +32,7 @@ var a := Transform3D()
 var b := Transform3D()
 var fx := {}
 var steer := 0.0
+var roll := 0.0 ## quanto il kart pende di lato con la strada, in radianti
 var _yaw := 0.0
 var _spin := 0.0
 var _boost := 0.0
@@ -163,7 +164,9 @@ func push() -> void:
 	if stunt:
 		stunt.push()
 	var pitch := atan(sim.ground_vy / maxf(sim.speed, 5.0)) if sim.grounded else clampf(sim.vy * 0.02, -0.15, 0.2)
-	b = Transform3D(Basis.from_euler(Vector3(pitch, sim.yaw, 0)), sim.pos + offset)
+	var tilt := atan(sim.loc.bank * KartSim.dir(sim.yaw - PI / 2).dot(sim.loc.right)) if sim.grounded else 0.0
+	roll = tilt if absf(tilt - roll) < 0.003 else lerpf(roll, tilt, 0.3)
+	b = Transform3D(Basis.from_euler(Vector3(pitch, sim.yaw, roll)), sim.pos + offset)
 	if a.origin.distance_to(b.origin) > 10.0:
 		a = b
 	var rate := -wrapf(sim.yaw - _yaw, -PI, PI) * 60.0

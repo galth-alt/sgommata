@@ -31,7 +31,7 @@ Generata da `python3 tools/mappa.py`: non modificarla a mano. Le funzioni che in
 - **`core/kart_input.gd`** (`KartInput`): Comandi di un singolo passo. In rete viaggia impacchettato in 2 byte.
   - `pack`, `unpack`
 - **`core/kart_sim.gd`** (`KartSim`): Fisica arcade di un kart: deterministica e senza nodi. La usano host, client (predizione), bot e test.
-  - `dir`, `place`, `cross`, `respawn`, `lost`, `add_boost`, `mighty`, `ride`, `shine`, `pie`, `mushroom`, `strike`, `hit`, `stunt_time`, `air_left`, `slip_progress`, `exit_time`, `charge`, `step`, `wheels_on`, `snapshot`, `restore`
+  - `dir`, `place`, `cross`, `respawn`, `lost`, `add_boost`, `mighty`, `ride`, `shine`, `pie`, `mushroom`, `strike`, `hit`, `stunt_time`, `air_left`, `slip_progress`, `exit_time`, `charge`, `hill`, `step`, `wheels_on`, `snapshot`, `restore`
 - **`core/kart_specs.gd`** (`KartSpecs`): Parametri fisici finali di un kart. Il pilota e' solo aspetto: non conta.
   - `make`
 - **`core/modes.gd`** (`Modes`): Le modalita' di gioco e come si preparano le loro gare. Tutto qui e' puro calcolo: chi ospita prepara `info` e la spedisce, i conti della classifica tornano uguali su ogni telefono.
@@ -40,10 +40,12 @@ Generata da `python3 tools/mappa.py`: non modificarla a mano. Le funzioni che in
   - `step`, `rank`
 - **`core/race_world.gd`** (`RaceWorld`): Gara completa e autorevole: via, contatti, scia, ostacoli, checkpoint, giri, classifica. Gira sull'host.
   - `add_kart`, `flying`, `admit`, `free_refs`, `laps`, `laps_for`, `lap_times`, `finished`, `step`, `arena`, `mates`, `obstacles_ahead`
+- **`core/rilievi.gd`** (`Rilievi`): Dislivelli ("rilievi") e curve inclinate ("pieghe") di una pista: cambiano la quota della strada gia' campionata, mai il suo percorso in pianta.
+  - `apply`, `lift`
 - **`core/steer_assist.gd`** (`SteerAssist`): Aiuto leggero: vicino al bordo e puntando fuori, aggiunge un po' di sterzo verso la strada. Agisce sui comandi, quindi vale uguale in rete.
   - `apply`
 - **`core/track_path.gd`** (`TrackPath`): Tracciato campionato a passo costante. Fonte unica di: altezza, bordi, superficie, avanzamento, linea IA.
-  - `make_branch`, `ramp_height`, `stunt_edge`, `on_pad`, `surface_at`, `locate`, `loc_at`, `point`, `spot`, `along`, `branch_point`, `walled`, `obstacle_pos`
+  - `make_branch`, `ramp_height`, `stunt_edge`, `soar`, `flight_y`, `lip_between`, `on_pad`, `surface_at`, `locate`, `loc_at`, `point`, `spot`, `along`, `branch_point`, `walled`, `obstacle_pos`
 - **`core/twists.gd`** (`Twists`): Gare a sorpresa: ogni volta una regola diversa, estratta con il seme della gara (quindi uguale per tutti).
   - `choose`, `reversible`, `apply`, `backwards`
 
@@ -55,9 +57,11 @@ Generata da `python3 tools/mappa.py`: non modificarla a mano. Le funzioni che in
 - **`game/gates.gd`** (`Gates`): Traguardi intermedi del Contro il tempo: un arco luminoso a ogni checkpoint, dove si guadagnano secondi.
   - `build`
 - **`game/ghost.gd`** (`Ghost`): Il fantasma dell'allenamento: registra il giro in corso e fa correre la sagoma del giro migliore. Un file per pista, cilindrata e scelta dei cubi, in user://fantasmi.
-  - `file`, `setup`, `record`, `lap`, `show_at`, `at`
+  - `file`, `setup`, `shape`, `record`, `lap`, `show_at`, `at`
 - **`game/gyro_steer.gd`** (`GyroSteer`): Telefono come volante. La gravita da l'angolo assoluto, il giroscopio la prontezza (filtro complementare).
   - `update`, `calibrate`
+- **`game/herald.gd`** (`Herald`): Annuncio della pista. Prima un sipario con il nome, mentre la mappa si costruisce e la scheda grafica la guarda tutta una volta (cosi' niente compare in ritardo in gara);
+  - `facts`, `take`, `showpiece`, `skip`, `finish`, `shoot`
 - **`game/hitbox_view.gd`** (`HitboxView`): Strumento per chi sviluppa: disegna le forme di collisione vere sopra la gara. F3 oppure -- --hitbox. Nelle versioni distribuite non esiste:
   - `asked`, `draw`
 - **`game/hud_view.gd`** (`HudView`): Posizione, classifica, giri, tempo, minimappa, linee di velocita e lampi.
@@ -100,7 +104,7 @@ Generata da `python3 tools/mappa.py`: non modificarla a mano. Le funzioni che in
 - **`game/podium.gd`** (`Podium`): Premiazione sulla pista della gara: i primi tre sul podio davanti al traguardo, con i coriandoli. In allenamento c'e' solo chi gioca.
   - `setup`, `tick`
 - **`game/race.gd`** (`Race`): Schermata di gara: fa avanzare RaceWorld a 60 Hz e ne disegna lo stato.
-  - `practice`, `solo`, `start`, `begin`, `expected`, `since`, `gated`, `shell`, `join`, `enter`, `beaten`, `open_table`, `close_table`, `me`, `things`, `laps_done`, `best_lap`, `close_race`, `follow`, `winners`, `show_results`, `clock`, `pad_scope`, `toggle_pause`
+  - `practice`, `training_info`, `solo`, `start`, `begin`, `announced`, `expected`, `since`, `gated`, `shell`, `join`, `enter`, `beaten`, `open_table`, `close_table`, `me`, `things`, `laps_done`, `best_lap`, `close_race`, `follow`, `winners`, `show_results`, `clock`, `pad_scope`, `toggle_pause`
 - **`game/race_effects.gd`** (`RaceEffects`): Suoni, scintille, vibrazioni e scritte dei giri durante la gara. Legge lo stato della gara e non cambia mai la simulazione.
   - `catch_up`, `play`
 - **`game/records.gd`** (`Records`): Migliori giri fatti su questo telefono, in user://tempi.json: una classifica per ogni pista, cilindrata e scelta dei cubi.
@@ -149,8 +153,8 @@ Generata da `python3 tools/mappa.py`: non modificarla a mano. Le funzioni che in
 
 ## `art/` Modelli, shader, paesaggi, effetti
 
-- **`art/aurora.gd`** (`Aurora`): Scena di "Nastro d'Aurora": cielo stellato, veli di luce, mare di nuvole, isole sospese e lanterne lungo i bordi. Tutto originale.
-  - `sky`, `build`, `lanterns`
+- **`art/aurora.gd`** (`Aurora`): Scena di "Nastro d'Arcobaleno": cielo stellato, veli di luce, mare di nuvole, isole sospese e lanterne lungo i bordi. Tutto originale.
+  - `sky`, `build`, `hue`, `band`, `lanterns`
 - **`art/cielo.gd`** (`Cielo`): Cielo con sole, stelle e nuvole a volume. Il volume si attraversa a passi (raymarching) in un'immagine piccola, rifatta solo ogni tanto: il cielo poi la legge e basta.
   - `build`
 - **`art/circuit_models.gd`** (`CircuitModels`): Modelli per Spa e Shanghai: case di pietra delle Ardenne, balle di gomme, pagode, lanterne, torre a sfere, tettoie a fiore. Li richiama LandscapeModels.make.
@@ -181,7 +185,7 @@ Generata da `python3 tools/mappa.py`: non modificarla a mano. Le funzioni che in
   - `di`, `make`, `scene`, `kart`, `sky`, `terrain`, `ground`
 - **`art/mesh_kit.gd`** (`MeshKit`): Costruisce modelli morbidi da cartone animato fondendo tante forme in una sola mesh con colori per vertice.
   - `blob`, `lathe`, `tube`, `ring`, `tri`, `quad`, `plate`, `add`, `simplify`, `bounds`, `mesh`, `node`, `toon`, `toon_far`, `matte`, `flame`, `glow`
-- **`art/obstacle_models.gd`** (`ObstacleModels`): Modelli originali degli ostacoli di Corso Tramonto, Scogliera, Bosco, Vetta e Nastro d'Aurora. Centrati a meta' altezza, muso verso -Z.
+- **`art/obstacle_models.gd`** (`ObstacleModels`): Modelli originali degli ostacoli di Corso Tramonto, Scogliera, Bosco, Vetta e Nastro d'Arcobaleno. Centrati a meta' altezza, muso verso -Z.
   - `make`
 - **`art/place_models.gd`** (`PlaceModels`): Edifici a tema (portici, campanile, mulino, rifugio, saloon, tempio...) e arredi da bordo pista (staccionate, stendardi, massi, aiuole). Li richiama LandscapeModels.make.
   - `make`
@@ -225,9 +229,11 @@ Generata da `python3 tools/mappa.py`: non modificarla a mano. Le funzioni che in
 - **`tests/run_tests.gd`**: Suite senza grafica: godot --headless --path . -s tests/run_tests.gd   (exit code = prove fallite)
 - **`tests/smoke_scene.gd`**: Costruisce davvero le scene di gara di tutte le piste (senza schermo): trova errori di script, non difetti visivi.
 - **`tests/test_allenamento.gd`**: Allenamento, tempi e risultati: giri liberi da soli, cubi a scelta, record salvati e ordinati, schermate di fine gara e classifica. Con -- cartella salva anche le foto (serve uno schermo).
+- **`tests/test_annuncio.gd`**: Annuncio della pista: dati giusti, la gara aspetta le riprese, un tocco le salta, la rivincita le accorcia, l'Eliminazione passa dalla stessa strada, tasto indietro compreso.
 - **`tests/test_cc.gd`**: Cilindrate 500 e 1000: si va davvero piu' forte, i bot finiscono ogni pista e gli oggetti lanciati restano piu' veloci dei kart. Uso: -s tests/test_cc.gd
 - **`tests/test_cubi_rete.gd`**: Cubi presi da chi e' ospite nella stanza di un altro: cio' che si tocca sul proprio schermo deve arrivare davvero in mano, anche con la rete lenta.
 - **`tests/test_diretto.gd`**: Strada diretta fra due telefoni finti sullo stesso computer: aggancio, pacchetti grandi, spazzatura, chiave sbagliata, caduta e ritorno.
+- **`tests/test_dislivelli.gd`**: Dislivelli e curve inclinate: forma della strada, terreno sotto di lei, effetto sulla velocita', saltini, bot, verso contrario, fantasma. Montecarlo, Spa e Shanghai devono restare piatte nella guida.
 - **`tests/test_fantasma.gd`**: Fantasma dell'allenamento: fra un punto registrato e l'altro deve seguire la curva vera e muoversi senza strappi, a ogni cilindrata.
 - **`tests/test_griglia.gd`**: Griglia di partenza: abbastanza spazio fra un kart e l'altro su ogni pista, anche in venti, e nessuno che parta su una rampa, contro un ostacolo o in un taglio.
 - **`tests/test_items.gd`**: Oggetti: ogni uso, chi vince fra gli effetti, urti a ogni velocita' e quota, probabilita', fotografia di rete. Uso: -s tests/test_items.gd
@@ -260,8 +266,8 @@ Generata da `python3 tools/mappa.py`: non modificarla a mano. Le funzioni che in
 - **`tools/render_icon.gd`**: Converte gli SVG di tools/make_icon.py nei PNG richiesti da Android (icona adattiva + icona classica).
 - **`tools/make_arene.py`**: Scrive data/arene.json: le arene della Battaglia.
 - **`tools/make_audio.py`**: Sintetizza gli effetti in audio/*.wav (nessun campione di terzi). I motori sono in tools/make_motori.py. Le musiche sono in tools/make_music.py. Uso: python3 tools/make_audio.py
-- **`tools/make_aurora.py`**: Disegna "Nastro d'Aurora", la pista sospesa originale: un nastro senza bordi, con rettilinei e curve larghe, che passa sotto se stesso. Uso: python3 tools/make_aurora.py
-- **`tools/make_caduta.py`**: Sintetizza i suoni di Nastro d'Aurora in audio/: caduta.wav (il fischio di chi precipita) e lanterne.wav (il ritorno in pista). Uso: python3 tools/make_caduta.py
+- **`tools/make_aurora.py`**: Disegna "Nastro d'Arcobaleno", la pista sospesa originale: un nastro senza bordi, con rettilinei e curve larghe, che passa sotto se stesso. Uso: python3 tools/make_aurora.py
+- **`tools/make_caduta.py`**: Sintetizza i suoni di Nastro d'Arcobaleno in audio/: caduta.wav (il fischio di chi precipita) e lanterne.wav (il ritorno in pista). Uso: python3 tools/make_caduta.py
 - **`tools/make_circuiti.py`**: Converte i tracciati reali di Spa e Shanghai nel formato di data/tracks.json. Uso: python3 tools/make_circuiti.py
 - **`tools/make_curve.py`**: Costruisce le otto piste originali dal disegno in tools/piste_base.json: rettilinei uniti da curve di raggio scelto. Uso: python3 tools/make_curve.py, poi tests/find_shortcuts.gd
 - **`tools/make_icon.py`**: Disegna l'icona del gioco (SVG) in art/icona/. Poi tools/render_icon.gd la converte nei PNG per Android.

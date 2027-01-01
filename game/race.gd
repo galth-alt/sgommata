@@ -7,6 +7,7 @@ signal again ## rifare la stessa gara
 signal onward ## tappa seguente di torneo o eliminazione
 
 const LOD := 2.5 ## errore ammesso, in pixel su uno schermo largo 1600, prima di passare a un modello del paesaggio piu' semplice
+const PATIENCE := 30.0 ## secondi che chi ospita aspetta i telefoni piu' lenti a preparare la pista
 var world: RaceWorld
 var relay: Relay ## Eliminazione: questa gara e' una delle mappe in fila (game/relay.gd)
 var leg := 0 ## quale
@@ -23,7 +24,9 @@ var watch := false ## eliminato: si guarda
 var info := {} ## la tappa in corso (core/modes.gd)
 var mode := "gara"
 var bar: WatchBar
+var herald: Herald ## annuncio della pista in corso: finche' c'e', la gara aspetta
 var ghost: Ghost
+var lean := 0.0 ## quanto la telecamera si piega nelle curve inclinate
 var badges: Array[KartBadge] = []
 var grid_info: Array = []
 var remote: Array[KartInput] = []
@@ -67,7 +70,10 @@ var edge := Vector3.ZERO ## ultimo posto della camera prima di una caduta
 
 ## Allenamento: nessun rivale, giri liberi, cubi a scelta.
 func practice(opt: Dictionary) -> void:
-	begin({"mode": "allenamento", "ghost": opt.get("ghost", true), "track": opt.track, "cc": opt.cc, "grid": [{"uid": "io", "nome": "", "character": opt.character, "kart": opt.kart}], "seed": randi(), "training": true, "cubes": opt.train_cubes}, 0)
+	begin(training_info(opt), 0)
+
+static func training_info(opt: Dictionary) -> Dictionary:
+	return {"mode": "allenamento", "ghost": opt.get("ghost", true), "track": opt.track, "cc": opt.cc, "grid": [{"uid": "io", "nome": "", "character": opt.character, "kart": opt.kart}], "seed": randi(), "training": true, "cubes": opt.train_cubes}
 
 ## Una partita di qualunque modalita', da soli contro i bot.
 static func solo(opt: Dictionary, sd := randi()) -> Dictionary:
@@ -147,12 +153,13 @@ func begin(setup: Dictionary, n: int, link: Net = null) -> void:
 		net.said.connect(_said)
 		if relay == null: # altrimenti ci pensa Relay, quando le mappe sono tutte pronte
 			net.race_over.connect(show_results)
-			net.loaded()
+			if herald == null:
+				net.loaded()
 	track_view.build(world)
 	if training and setup.get("ghost", false):
 		ghost = Ghost.new()
 		add_child(ghost)
-		ghost.setup(world.track.data.id, cc, cubes)
+		ghost.setup(world.track.data.id, cc, cubes, world.track)
 	if mode == "tempo":
 		add_child(Gates.build(world.track))
 	res_max = [0.6, 0.8, 1.0][clampi(Settings.v.quality, 0, 2)]
@@ -202,6 +209,15 @@ func begin(setup: Dictionary, n: int, link: Net = null) -> void:
 		hud.add_child(l)
 	if watch:
 		_spectate()
+	if herald:
+		herald.take(self)
+
+## Le riprese sono finite: tornano i comandi e si dice agli altri telefoni che si e' pronti.
+func announced() -> void:
+	herald = null
+	hud.visible = here
+	if net:
+		net.loaded()
 
 ## Quanti corrono in questa mappa, anche se non sono ancora arrivati tutti.
 func expected() -> int:
@@ -339,7 +355,7 @@ func _physics_process(dt: float) -> void:
 				views[mine].offset = racer.shift
 			effects.play(racer.events)
 	else:
-		if net and leg == 0 and not net.all_ready() and waited < (30.0 if relay else 10.0):
+		if net and leg == 0 and not net.all_ready() and waited < PATIENCE:
 			waited += dt
 			return
 		var ins := []
@@ -392,7 +408,7 @@ func _physics_process(dt: float) -> void:
 
 ## Ferma per la pausa, o perche' le mappe non sono ancora pronte.
 func _held() -> bool:
-	return (relay.paused or not relay.ready_) if relay else (pause_box != null and net == null)
+	return herald != null or ((relay.paused or not relay.ready_) if relay else (pause_box != null and net == null))
 
 ## Chi guida il posto i; 0 = bot o giocatore caduto.
 func _driver(i: int) -> int:
@@ -692,8 +708,11 @@ func _process(dt: float) -> void:
 	shake = maxf(shake - dt * 2.4, 0.0)
 	var sh := shake * shake * 0.35
 	cam.position += Vector3(randf_range(-sh, sh), randf_range(-sh, sh), randf_range(-sh, sh))
-	cam.rotation.z = views[mine].model._roll * (0.12 if touch.looking() else -0.12) + randf_range(-sh, sh) * 0.1
+	lean = lerpf(lean, views[mine].roll * (-0.45 if touch.looking() else 0.45), 1.0 - exp(-6.0 * dt))
+	cam.rotation.z = lean + views[mine].model._roll * (0.12 if touch.looking() else -0.12) + randf_range(-sh, sh) * 0.1
 	cam.fov = lerpf(cam.fov, 86.0 if k.rocket > 0.0 else 78.0 if k.glide > 0.0 and k.boost <= 0.0 else 82.0 if k.boost > 0.0 or k.star > 0.0 else (75.0 if k.mini > 0.0 or k.strip > 0.0 else 68.0 + k.slip_progress() * 3.0), 1.0 - exp(-6.0 * dt))
+	if herald:
+		herald.shoot(cam)
 	flash = maxf(flash - dt, 0.0)
 	var pos := world.order.find(mine) + 1
 	gui.tick(dt, pos, k.boost > 0.0 or k.mini > 0.0 or k.strip > 0.0 or k.rocket > 0.0, k.slip_progress())
@@ -702,7 +721,7 @@ func _process(dt: float) -> void:
 		big.text = "RICOLLEGAMENTO..."
 	elif relay and not relay.ready_:
 		big.text = "PREPARO LE MAPPE..."
-	elif net and leg == 0 and (not net.all_ready() and waited < (30.0 if relay else 10.0) and world.tick == 0 if racer == null else racer.snaps.is_empty()):
+	elif net and leg == 0 and (not net.all_ready() and waited < PATIENCE and world.tick == 0 if racer == null else racer.snaps.is_empty()):
 		big.text = "ATTENDO GLI AMICI..."
 	elif world.time < 0.0:
 		big.text = "" # il conto lo fa il semaforo
@@ -787,6 +806,9 @@ func pad_scope() -> Control:
 	return bar if is_instance_valid(bar) else null
 
 func toggle_pause() -> void:
+	if herald: # non c'e' ancora niente da mettere in pausa: il tasto indietro salta le riprese
+		herald.skip()
+		return
 	if not here:
 		return
 	if relay:

@@ -195,14 +195,14 @@ func _edge_ends(i: int, side: float) -> Array[Vector3]:
 	for along: float in [-3.8, 0.0, 3.8]:
 		var at := st.wrap_i(i + int(roundf(along / st.step)))
 		if absf(st.curv[at]) > 1.0 / 45.0 or not track.walled(-1, at, side): return []
-		var p := st.pts[i] + st.right[i] * side * d + st.tan[i] * along
+		var p := st.side(i, side * d) + st.tan[i] * along
 		var flat := Vector2(p.x, p.z)
 		if harbor and harbor.side(flat, 1.2) != 0: return []
 		for g in grid.strips.size():
 			if grid.near(g, p, grid.strips[g].limit + 1.5): return []
 		for q in spots:
 			if Vector2(q.x, q.y).distance_squared_to(flat) < pow(q.z + 0.5, 2.0): return []
-		var road := st.pts[at].y
+		var road := st.side(at, side * d).y
 		p.y = maxf(relief.height_at(flat), lerpf(road, floor_y, clampf(1.75 / 3.0, 0.0, 1.0)))
 		if road - p.y > 1.3 or p.y - road > 1.5: return []
 		if along != 0.0: out.append(p - Vector3(0, 0.08, 0))

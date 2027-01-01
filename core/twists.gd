@@ -21,9 +21,9 @@ static func choose(info: Dictionary, rng: RandomNumberGenerator) -> void:
 	if info.twist == "mille":
 		info.cc = "1000"
 
-## Con il mare il paesaggio e' costruito per un verso solo.
+## Con il mare il paesaggio e' costruito per un verso solo; un dirupo non si risale.
 static func reversible(t: Dictionary) -> bool:
-	return t.get("mare", {}).is_empty()
+	return t.get("mare", {}).is_empty() and not t.ramps.any(func(r: Dictionary) -> bool: return r.has("volo"))
 
 static func apply(world: RaceWorld, twist: String) -> void:
 	world.only = ONLY.get(twist, world.only)
@@ -57,6 +57,12 @@ static func backwards(t: Dictionary) -> Dictionary:
 		var was: float = z.at
 		z.at = 1.0 - float(z.to)
 		z.to = 1.0 - was
+	for z: Dictionary in o.get("rilievi", []) + o.get("pieghe", []):
+		var was: float = z.at
+		z.at = 1.0 - float(z.to)
+		z.to = 1.0 - was
+		if z.get("tipo", "") == "gradoni": # letti dall'altro capo cominciano scendendo
+			z.alto = -float(z.alto)
 	for s: Dictionary in o.shortcuts:
 		var was: float = s.from
 		s.from = 1.0 - float(s.to)

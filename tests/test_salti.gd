@@ -22,6 +22,7 @@ func _init() -> void:
 	check(found >= 4, "%d piste con un salto acrobatico" % found)
 	_rules()
 	_bots()
+	_soar()
 	_net()
 	quit(1 if bad else 0)
 
@@ -62,7 +63,7 @@ func _jump(t: Dictionary, cc := "150", how := "") -> Dictionary:
 	var d := BotDriver.new()
 	var out := {"volo": 0.0, "alto": 0.0, "lat": 0.0, "scatto": 0.0, "eventi": 0, "metri": 0.0, "muro": false}
 	var from := 0.0
-	for i in 900:
+	for i in 1500:
 		var inp := d.think(k, w)
 		if k.glide > 0.0: inp.drift = (how == "una" and k.stunts == 0) or (how == "tardi" and k.stunts == 0 and k.air_left() < k.stunt_time() * 0.6)
 		var flying := k.glide > 0.0
@@ -84,6 +85,10 @@ func _jump(t: Dictionary, cc := "150", how := "") -> Dictionary:
 
 func _flight(t: Dictionary, back: bool, cc: String) -> void:
 	var o := _jump(t, cc)
+	var w := _world(t, 1, cc); var far: float = _ramp(w).far; w.free_refs()
+	if far > 0.0: # la grande planata: sempre nello stesso posto, circa dieci secondi a 150 cc
+		check(o.metri > 230.0 and o.metri < 310.0 and o.lat < 0.0 and (cc != "150" or absf(o.volo - 10.0) < 0.8), "%-18s GRANDE PLANATA %4s cc: vola %.0f m in %.2f s, alto fino a %.1f m, atterra %.1f m dentro la strada" % [t.id, cc, o.metri, o.volo, o.alto, -o.lat])
+		return
 	check(o.metri > 32.0 and o.metri < 62.0 and o.lat < 0.0 and not o.muro and o.alto > 3.5, "%-18s %s %4s cc: vola %.0f m in %.2f s, alto %.1f m, atterra %.1f m dentro la strada" % [t.id, "contrario" if back else "normale  ", cc, o.metri, o.volo, o.alto, -o.lat])
 
 func _rules() -> void:
@@ -123,6 +128,43 @@ func _bots() -> void:
 			tricks += int(k.events & KartSim.Ev.STUNT != 0); landed += int(k.events & KartSim.Ev.TRICK != 0)
 			flights += int(k.glide > 0.0 and not air[i])
 	check(flights >= 8 and landed >= flights * 0.7, "bot: %d voli, %d acrobazie, %d atterraggi premiati" % [flights, tricks, landed])
+	w.free_refs()
+
+## La grande planata in gara: chi arriva piano, saltellando o viene colpito in volo atterra comunque in pista; otto bot la fanno tutti.
+func _soar() -> void:
+	var t: Dictionary = Catalog.by_id(Catalog.tracks, "nastro_aurora")
+	for how: String in ["lento", "saltello", "colpito", "turbo"]:
+		var w := _world(t)
+		var k := w.karts[0]; var r := _ramp(w); var d := BotDriver.new()
+		k.place(r.s - 9.0, 0.0); k.progress = r.s - 9.0
+		k.speed = 4.0 if how == "lento" else k.specs.vmax
+		var air := 0; var fell := false; var flew := false; var away := 0.0
+		for i in 60 * 25:
+			var inp := d.think(k, w)
+			if how == "saltello" and k.glide <= 0.0 and not flew: inp.drift = k.progress > r.s - 2.5
+			k.events = 0
+			if how == "colpito" and k.glide > 0.0 and air == 180: k.hit()
+			if how == "turbo" and k.glide > 0.0 and air % 60 == 0: k.add_boost(1.25)
+			k.step(inp, RaceWorld.DT)
+			fell = fell or k.events & KartSim.Ev.FALL != 0
+			if k.glide > 0.0: air += 1; flew = true; away = k.progress - r.s
+			elif flew and k.grounded: break
+		check(flew and not fell and k.grounded and away < 355.0, "grande planata, %s: %.1f s in aria, atterra a %.0f m dalla rampa" % [how, air / 60.0, away])
+		w.free_refs()
+	var w := _world(t, 8)
+	var ds: Array[BotDriver] = []
+	for i in 8:
+		var d := BotDriver.new(); d.set_level(2, i, 8); ds.append(d)
+	var flown := {}; var falls := 0; var hits := 0
+	for s in 60 * 70:
+		var ins := []
+		for i in 8: ins.append(ds[i].think(w.karts[i], w))
+		w.step(ins)
+		for i in 8:
+			if w.karts[i].glide > 0.0: flown[i] = true
+			falls += int(w.karts[i].events & KartSim.Ev.FALL != 0)
+			hits += int(w.karts[i].glide > 0.0 and w.karts[i].events & KartSim.Ev.SPIN != 0)
+	check(flown.size() == 8 and falls <= 2, "grande planata: %d bot su 8 la fanno, %d cadute nel vuoto, %d colpiti dalle meduse in volo" % [flown.size(), falls, hits])
 	w.free_refs()
 
 func _net() -> void:

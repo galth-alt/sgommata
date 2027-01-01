@@ -22,7 +22,7 @@ func _init() -> void:
 	print("== un kart spinto contro ogni bordo")
 	for t in Catalog.tracks.size():
 		shove(t)
-	print("== orlo di Nastro d'Aurora")
+	print("== orlo di Nastro d'Arcobaleno")
 	aurora()
 	print("PROVE FALLITE: %d" % bad)
 	quit(bad)

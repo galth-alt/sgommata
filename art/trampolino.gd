@@ -89,8 +89,29 @@ static func _pylon(k: MeshKit, g: MeshKit, foot: Vector3, side: float, t: TrackP
 		var ha := Vector3.UP * (1.5 - n * 0.2); var hb := Vector3.UP * (1.5 - (n + 1) * 0.2)
 		k.quad(a, b, b - hb, a - ha, c); k.quad(b, a, a - ha, b - hb, c)
 
+## Grande planata: una fila di cerchi arcobaleno lungo tutta la traiettoria. Si possono mancare, non toccano nessuno.
+static func _rings(g: MeshKit, t: TrackPath, r: Dictionary) -> void:
+	var n := 0
+	for d in range(18, int(r.far) - 75, 24):
+		var s := float(r.s) + d
+		var i := t.main.wrap_i(int(fposmod(s, t.length) / t.main.step))
+		var mid := t.main.pts[i]
+		mid.y = t.flight_y(s) + 0.9
+		for band in 2:
+			var c := Color.from_hsv(fposmod(n * 0.11 + band * 0.07, 1.0), 0.72, 1.0)
+			var last := Vector3.ZERO
+			for q in 33:
+				var w := TAU * q / 32.0
+				var p := mid + (t.main.right[i] * cos(w) + Vector3.UP * sin(w)) * (8.2 + band * 0.45)
+				if q > 0: g.tube(last, p, 0.17, 0.17, c, 6)
+				last = p
+		n += 1
+
 ## Archi di luce dove passa il kart che vola: indicano la traiettoria e non toccano nessuno.
 static func _arches(g: MeshKit, t: TrackPath, r: Dictionary) -> void:
+	if r.far > 0.0:
+		_rings(g, t, r)
+		return
 	var a: Dictionary = Catalog.phys.stunt
 	var n := 0
 	for d: float in [12.0, 25.0, 37.0]:

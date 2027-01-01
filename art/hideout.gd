@@ -36,7 +36,7 @@ static func build(t: TrackPath, grid: RoadGrid, scenario: String) -> Node3D:
 	for n in count:
 		var i := t.main.wrap_i(int((n + 0.5) / count * t.main.n))
 		var side := 1.0 if rng.randf() < 0.5 else -1.0
-		var p := t.main.pts[i] + t.main.right[i] * side * (t.main.limit + 2.6)
+		var p := t.main.side(i, side * (t.main.limit + 2.6))
 		var clear := true
 		for b in t.branches.size():
 			clear = clear and not grid.near(b + 1, p, t.branches[b].limit + 5.0, -4.0, 4.0)

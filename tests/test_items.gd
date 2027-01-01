@@ -239,7 +239,7 @@ func test_edges() -> void:
 		a.step(ins(a))
 		for t: Dictionary in a.items.things:
 			low = minf(low, t.pos.y - t.loc.h)
-	check(a.items.things.is_empty() and low < -3.0, "su Nastro d'Aurora il copertone cade nel vuoto (%.0f m)" % low)
+	check(a.items.things.is_empty() and low < -3.0, "su Nastro d'Arcobaleno il copertone cade nel vuoto (%.0f m)" % low)
 	var b := world(0, 2)
 	put(b, 0, 60.0); put(b, 1, 100.0)
 	arm(b, 1, "saponetta")

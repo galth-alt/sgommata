@@ -53,10 +53,10 @@ func think(k: KartSim, w: RaceWorld) -> KartInput:
 		var c := st.curv[st.wrap_i(k.loc.i + int(q * 2 * w.pace))] # piu' forte si va, piu' lontano si guarda
 		peak = maxf(peak, absf(c))
 		mean += c / 12.0
-	var vsafe := k.specs.turn * lerpf(1.05, 1.45, skill) / maxf(peak, 0.001)
+	var vsafe := k.specs.turn * lerpf(1.05, 1.45, skill) * (1.0 + absf(k.loc.bank) * float(Catalog.phys.pendenza.appoggio)) / maxf(peak, 0.001)
 	if k.cream > 0.0:
 		vsafe *= 0.85
-	inp.gas = k.speed < minf(vsafe, k.specs.vmax * minf(pace, 1.0) if pace < 1.0 and k.star <= 0.0 else INF)
+	inp.gas = k.speed < minf(vsafe, k.specs.vmax * minf(pace, 1.0) * k.hill() if pace < 1.0 and k.star <= 0.0 else INF)
 	if k.cream > 0.0 and k.speed > k.specs.vmax * 0.9:
 		inp.gas = false
 	inp.brake = k.speed > vsafe * 1.25

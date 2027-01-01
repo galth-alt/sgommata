@@ -78,6 +78,7 @@ var seen := 0 ## la mappa disegnata: resta quella di prima finche' la telecamera
 var low := 0 ## le mappe in cui si corre: da low a top
 var top := 0
 var ready_ := false
+var herald: Herald ## annuncio della prima mappa
 var paused := false
 var _screen := TextureRect.new()
 var _t := 0.0
@@ -115,6 +116,7 @@ func _build(k: int) -> void:
 	r.relay = self
 	r.leg = k
 	r.here = k == 0
+	r.herald = herald if k == 0 else null
 	var where: Node = self
 	if k > 0:
 		var v := SubViewport.new()
@@ -172,7 +174,8 @@ func _prepare() -> void:
 		for g in gates:
 			g.plane.visible = false
 		if net:
-			net.loaded()
+			if legs[0].herald == null:
+				net.loaded()
 			catch_up()
 
 func _fit() -> void:
@@ -190,7 +193,7 @@ func settled(k: int) -> bool:
 # ---------- corsa ----------
 
 func _physics_process(dt: float) -> void:
-	if not ready_ or paused or legs[cur].results:
+	if not ready_ or paused or legs[cur].herald or legs[cur].results:
 		return
 	for k in range(top, low - 1, -1): # prima la mappa piu' avanti: chi passa adesso vi fara' il primo passo al giro dopo
 		legs[k]._physics_process(dt)

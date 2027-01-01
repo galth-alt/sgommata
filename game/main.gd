@@ -6,6 +6,7 @@ const Updater := preload("res://boot/updater.gd")
 var layer := CanvasLayer.new()
 var net := Net.new()
 var race: Race
+var herald: Herald ## sipario e riprese della pista che sta per cominciare
 var relay: Relay ## Eliminazione: tiene insieme le mappe; `race` e' quella in cui si sta
 var page: Control ## contenuto della schermata attuale
 var box: VBoxContainer
@@ -26,7 +27,7 @@ func _ready() -> void:
 	net.name = "Net"
 	add_child(net)
 	net.joined.connect(room)
-	net.lobby_changed.connect(func() -> void: if race == null and net.online: room())
+	net.lobby_changed.connect(func() -> void: if not _busy() and net.online: room())
 	net.failed.connect(func(why: String) -> void:
 		end_race()
 		note = why
@@ -43,11 +44,11 @@ func _ready() -> void:
 	Updater.passed("gioco") # il menu si apre: la versione scaricata funziona
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_WM_GO_BACK_REQUEST and race == null:
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST and not _busy():
 		back()
 
 func _unhandled_key_input(e: InputEvent) -> void:
-	if e.is_pressed() and not e.is_echo() and e is InputEventKey and e.keycode == KEY_ESCAPE and race == null and not page is MenuFlow:
+	if e.is_pressed() and not e.is_echo() and e is InputEventKey and e.keycode == KEY_ESCAPE and not _busy() and not page is MenuFlow:
 		get_viewport().set_input_as_handled()
 		back()
 
@@ -90,7 +91,14 @@ func home() -> void:
 func profile() -> Dictionary:
 	return {"uid": Settings.v.uid, "nome": Settings.v.nome, "character": Settings.v.character, "kart": Settings.v.kart, "team": Settings.v.team}
 
+## Si corre, o sta per cominciare.
+func _busy() -> bool:
+	return race != null or is_instance_valid(herald)
+
 func end_race() -> void:
+	if is_instance_valid(herald):
+		herald.queue_free()
+	herald = null
 	if relay:
 		relay.queue_free()
 		relay = null
@@ -101,8 +109,26 @@ func end_race() -> void:
 
 ## Mette in pista una gara gia' preparata da Modes.
 func _run(info: Dictionary, seat: int, link: Net = null) -> void:
+	_announce(info, func(h: Herald) -> void: _build(info, seat, link, h))
+
+## Cala il sipario e solo quando si vede davvero si costruisce la pista: quel lavoro tiene fermo lo schermo.
+func _announce(info: Dictionary, build: Callable) -> void:
+	if not Herald.on:
+		build.call(null)
+		return
+	var h := Herald.new(info)
+	herald = h
+	add_child(h)
+	for q in 3:
+		await get_tree().process_frame
+	if is_instance_valid(h) and not h.is_queued_for_deletion():
+		clear()
+		build.call(h)
+
+func _build(info: Dictionary, seat: int, link: Net, h: Herald) -> void:
 	if Modes.nonstop(info):
 		relay = Relay.new()
+		relay.herald = h
 		add_child(relay)
 		relay.moved.connect(func(r: Race) -> void:
 			race = r
@@ -111,6 +137,7 @@ func _run(info: Dictionary, seat: int, link: Net = null) -> void:
 		race = relay.legs[0]
 	else:
 		race = Race.new()
+		race.herald = h
 		add_child(race)
 		race.begin(info, seat, link)
 	_listen()
@@ -353,7 +380,7 @@ func _room_screen() -> void:
 	talk.setup(net)
 
 func room() -> void:
-	if race:
+	if _busy():
 		return
 	_room_screen()
 	if net.hosting and net.far:
@@ -437,10 +464,7 @@ func go_on() -> void:
 func go() -> void:
 	clear()
 	if training:
-		race = Race.new()
-		add_child(race)
-		race.practice(Settings.v)
-		_listen()
+		_run(Race.training_info(Settings.v), 0)
 	else:
 		var info := Race.solo(Settings.v)
 		_run(info, Modes.seat(info, "io"))

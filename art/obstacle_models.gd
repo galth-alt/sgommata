@@ -1,5 +1,5 @@
 class_name ObstacleModels
-## Modelli originali degli ostacoli di Corso Tramonto, Scogliera, Bosco, Vetta e Nastro d'Aurora. Centrati a meta' altezza, muso verso -Z.
+## Modelli originali degli ostacoli di Corso Tramonto, Scogliera, Bosco, Vetta e Nastro d'Arcobaleno. Centrati a meta' altezza, muso verso -Z.
 
 const KINDS := ["taxi", "cono", "gabbiano", "onda", "tronco", "fungo", "gufo", "pinguino", "valanga", "pupazzo", "medusa"]
 const INK := Color("1d1a26")

@@ -18,6 +18,7 @@
   "drift_levels": [0.85, 2.0, 3.25], "drift_exit": true, "drift_exit_min": 0.85, "drift_exit_time": [0.48, 2.25], "drift_reward_curve": 1.2, "drift_exit_speed": 1.19, "drift_exit_accel": 20.0,
   "boost_speed": 1.28, "boost_accel": 45.0, "pad_boost": 0.6, "pad_speed": 1.15, "trick_boost": 0.6,
   "stunt": {"lancio": 9.0, "gravita": 11.5, "velocita": 26.0, "ritmo": [0.75, 2.4], "minima": 0.5, "sterzo": 2.4, "durata": 0.5, "massimo": 3, "scatto": [0.0, 0.55, 0.9, 1.25]},
+  "pendenza": {"giu": 0.55, "su": 0.06, "spinta": 24.0, "memoria": 30.0, "lancio": 3.6, "smorza": 0.3, "appoggio": 0.25},
   "wall_loss": 0.55, "spin_time": 1.1, "spin_invuln": 2.4,
   "slip_enabled": true, "slip_min": 3.4, "slip_max": 18.0, "slip_ideal": 8.0,
   "slip_width_near": 1.3, "slip_width": 2.6, "slip_alignment": 0.88, "slip_height": 1.4,
