@@ -167,8 +167,11 @@ func run() -> void:
 		await tap(find("Next"))
 		r = main.race
 		check(r.world.track.data.id == Catalog.arenas[1].id, "nell'arena scelta")
+		r.me().lives = 1 # fermo in mezzo agli altri: un colpo solo e si e' fuori quasi sempre
 		await drive(false)
-		check(r.watch or r.world.order[0] == r.own, "chi resta fuori guarda la fine")
+		# a tempo scaduto si puo' essere ancora dentro, e allora non si guarda nessuno
+		var gone: bool = r.world.karts[r.own].out # non me(): da eliminati e' il kart che si sta seguendo
+		check(r.watch == gone, "chi resta fuori guarda la fine (%s)" % ("fuori" if gone else "ancora dentro"))
 		await tap(after("GIOCA ANCORA"))
 		check(main.race != r and main.race.mode == id, "e si rigioca")
 		main.race.quit_race.emit()
