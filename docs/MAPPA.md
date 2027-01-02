@@ -64,8 +64,20 @@ Generata da `python3 tools/mappa.py`: non modificarla a mano. Le funzioni che in
   - `facts`, `take`, `showpiece`, `skip`, `finish`, `shoot`
 - **`game/hitbox_view.gd`** (`HitboxView`): Strumento per chi sviluppa: disegna le forme di collisione vere sopra la gara. F3 oppure -- --hitbox. Nelle versioni distribuite non esiste:
   - `asked`, `draw`
-- **`game/hud_view.gd`** (`HudView`): Posizione, classifica, giri, tempo, minimappa, linee di velocita e lampi.
-  - `setup`, `join`, `tick`, `shown`, `gift`, `slipstream_burst`, `words`, `notice`
+- **`game/hud_editor.gd`** (`HudEditor`): Personalizza: si trascina ogni elemento dell'HUD dove si vuole e se ne cambiano grandezza e trasparenza. Vale per lo stile scelto.
+  - `pick`, `move_to`, `under`, `clashes`, `close`
+- **`game/hud_layout.gd`** (`HudLayout`): Dove sta ogni elemento dell'HUD in ognuno dei tre stili, e come l'ha spostato chi gioca. Il disegno e' in game/hud_skin.gd.
+  - `style`, `top`, `ids`, `spec`, `custom`, `change`, `save`, `reset`, `choose`, `place`, `inside`, `stamp`
+- **`game/hud_panel.gd`** (`HudPanel`): Scelta dell'HUD: i tre stili in anteprima, con gli spostamenti gia' fatti, e il passaggio a Personalizza. Si apre dalle opzioni e dalla pausa.
+  - `open`, `edit`, `pad_scope`, `back`, `close`
+- **`game/hud_piece.gd`** (`HudPiece`): Un elemento dell'HUD: sta dove dice HudLayout, grande e trasparente quanto si e' scelto, e si ridisegna solo quando cambia cio' che mostra.
+  - `arrange`, `feed`, `bounds`
+- **`game/hud_preview.gd`** (`HudPreview`): Un HUD con dati finti sopra una strada disegnata: serve a scegliere lo stile (HudPanel) e a spostare gli elementi (HudEditor).
+  - `build`, `arrange`
+- **`game/hud_skin.gd`** (`HudSkin`): Il disegno di ogni elemento dell'HUD nei tre stili. Ogni funzione disegna in un riquadro che parte da 0,0: posto, grandezza e trasparenza li mette HudPiece.
+  - `draw`, `slant`, `wide`, `text`, `middle`, `clock`, `clock_wide`, `box`, `plate`, `disc`, `face`, `icon`, `dots`, `word_size`, `sample`, `short_name`, `shrink`
+- **`game/hud_view.gd`** (`HudView`): Cio' che si legge in gara: prepara i dati per ogni elemento dell'HUD (posto in hud_layout.gd, disegno in hud_skin.gd) e disegna semaforo, linee di velocita' e lampi.
+  - `setup`, `join`, `tick`, `shown`, `gift`, `slipstream_burst`, `notice`
 - **`game/item_art.gd`** (`ItemArt`): Modelli 3D degli oggetti: cubo da raccogliere e corpi in pista, con la loro animazione. Una funzione _<id> per oggetto. Icone in item_icons.gd.
   - `box`, `update_box`, `pickup_atlas`, `has_model`, `thing`, `animate`
 - **`game/item_icons.gd`** (`ItemIcons`): Icone degli oggetti in stile adesivo: forme piene con un solo contorno scuro attorno a tutto. Stessi colori dei modelli 3D di item_art.gd.
@@ -97,7 +109,7 @@ Generata da `python3 tools/mappa.py`: non modificarla a mano. Le funzioni che in
   - `flat`, `theme`, `label`, `select_button`, `select_tile`, `tile`, `ink`, `titled`, `fit`, `tint`, `button`, `panel`, `spacer`, `choice`, `switch`, `slider`
 - **`game/mode_icon.gd`** (`ModeIcon`): Disegni delle modalita' di gara, in un quadrato di 100 x 100 ingrandito quanto serve. Un colore solo: lo cambia modulate.
 - **`game/options_panel.gd`** (`OptionsPanel`): Menu di pausa: a sinistra dove si e' e cosa fare, a destra sterzo, aiuti e volumi. Ogni modifica vale subito.
-  - `setup`
+  - `setup`, `pad_scope`
 - **`game/pad.gd`** (`Pad`): Gamepad: legge qualsiasi pad (tasti, levette, grilletti, o pad che si presentano come tastiera) e muove la selezione nei menu.
   - `codes`, `start`, `type`, `devices`, `held`, `stick`, `cross`, `code_of`, `labels`, `label`, `kind`, `kind_of`, `title`, `assign`, `reset`, `codes_all`, `listen`, `choices`, `neighbour`
 - **`game/pad_panel.gd`** (`PadPanel`): Comandi del gamepad: che tipo di pad si usa, quali tasti fanno cosa, e come cambiarli. Le righe si accendono mentre si preme, cosi' si prova subito.
@@ -128,8 +140,8 @@ Generata da `python3 tools/mappa.py`: non modificarla a mano. Le funzioni che in
   - `layout`, `throw`, `tick`
 - **`game/stunt_view.gd`** (`StuntView`): Salto acrobatico visto da fuori: ali che si aprono in volo e giravolte del kart. Legge KartSim e non cambia nulla della gara.
   - `setup`, `push`, `undo`, `draw`
-- **`game/touch_controls.gd`** (`TouchControls`): Comandi a schermo: slider mobile a sinistra, pulsanti a destra. Il giroscopio sostituisce solo lo sterzo.
-  - `buttons`, `looking`, `release`, `clear`, `toggle_gyro`, `calibrate`, `sample`, `arrow`
+- **`game/touch_controls.gd`** (`TouchControls`): Comandi a schermo: sterzo e pulsanti dove dice HudLayout, disegnati da HudPiece. Il giroscopio sostituisce solo lo sterzo.
+  - `buttons`, `looking`, `hit`, `side_of`, `release`, `clear`, `toggle_gyro`, `calibrate`, `sample`, `arrow`, `arrow_size`
 - **`game/track_icon.gd`** (`TrackIcon`): La forma di una pista, piccola: per i riquadri del menu. Un colore solo: lo cambia modulate.
 - **`game/track_view.gd`** (`TrackView`): Costruisce la pista visibile dai dati. FASE 1: volumi semplici; modelli e scenari definitivi in fase 3.
   - `build`, `mat`, `quad`, `tri4`, `update_items`, `lit`, `update`
@@ -247,10 +259,12 @@ Generata da `python3 tools/mappa.py`: non modificarla a mano. Le funzioni che in
 - **`tests/test_dislivelli.gd`**: Dislivelli e curve inclinate: forma della strada, terreno sotto di lei, effetto sulla velocita', saltini, bot, verso contrario, fantasma. Montecarlo, Spa e Shanghai devono restare piatte nella guida.
 - **`tests/test_fantasma.gd`**: Fantasma dell'allenamento: fra un punto registrato e l'altro deve seguire la curva vera e muoversi senza strappi, a ogni cilindrata.
 - **`tests/test_griglia.gd`**: Griglia di partenza: abbastanza spazio fra un kart e l'altro su ogni pista, anche in venti, e nessuno che parta su una rampa, contro un ostacolo o in un taglio.
+- **`tests/test_hud.gd`**: I tre stili dell'HUD: tutto dentro lo schermo e non accavallato, scritte che stanno nei riquadri, scelta dalle opzioni e dalla pausa,
 - **`tests/test_items.gd`**: Oggetti: ogni uso, chi vince fra gli effetti, urti a ogni velocita' e quota, probabilita', fotografia di rete. Uso: -s tests/test_items.gd
 - **`tests/test_limits.gd`**: Bordi, quote, cadute e rientri di tutte le piste: cio' che si vede deve essere cio' che si tocca. Uso: -s tests/test_limits.gd
 - **`tests/test_menu.gd`**: Percorre i menu come chi gioca: avanti, indietro, scelte che restano, gara e stanza che le ricevono. Il layout lo prova test_touch.
 - **`tests/test_menu_modi.gd`**: Ogni modalita' come la vive chi gioca da solo: scelta nel menu, gara, risultati, tappa seguente, eliminazione e ritorno al menu.
+- **`tests/test_meraviglie.gd`**: Gli elementi spettacolari delle mappe (art/meraviglie.gd, art/lucciole.gd) non entrano mai nella strada ne' nelle scorciatoie.
 - **`tests/test_modi.gd`**: Regole delle modalita', senza schermo: preparazione delle partite, torneo, eliminazione, squadre, contro il tempo, gare a sorpresa.
 - **`tests/test_motori.gd`**: Voci dei motori: una per kart, cicli chiusi, marce che non balbettano, giri che seguono la velocita'. Uso: -s tests/test_motori.gd
 - **`tests/test_musica.gd`**: Musica dei menu (schermata iniziale, menu, silenzio in gara, ritorno) e motori muti fino al semaforo.

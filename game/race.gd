@@ -202,8 +202,9 @@ func begin(setup: Dictionary, n: int, link: Net = null) -> void:
 	big.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	big.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	big.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	big.add_theme_font_size_override("font_size", 110)
-	chat.position = Vector2(400, 30)
+	big.add_theme_font_size_override("font_size", 120)
+	big.add_theme_font_override("font", MenuStyle.HEAD)
+	chat.add_theme_font_override("font", MenuStyle.BOLD)
 	chat.add_theme_font_size_override("font_size", 30)
 	for l: Label in [big, chat]:
 		l.add_theme_constant_override("outline_size", 12)
@@ -785,7 +786,7 @@ func pad_scope() -> Control:
 	if results:
 		return results.board if is_instance_valid(results.board) and not results.board.is_queued_for_deletion() else results
 	if pause_box:
-		return pause_box.get_node_or_null("Gamepad") if pause_box.has_node("Gamepad") else pause_box
+		return pause_box.pad_scope()
 	if is_instance_valid(table):
 		return table
 	return bar if is_instance_valid(bar) else null

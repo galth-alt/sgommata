@@ -1,5 +1,20 @@
 [
  {
+  "versione": "0.22.0",
+  "data": "2027-01-02",
+  "titolo": "L'HUD come piace a te",
+  "novita": [
+   "TRE HUD TRA CUI SCEGLIERE: Fascia unica (il nuovo principale), Pulito e Fumetto. Li trovi alla voce HUD, nelle Opzioni e nella pausa",
+   "PERSONALIZZA: trascina ogni elemento dove vuoi, cambiane grandezza e trasparenza. Ogni stile ricorda le tue modifiche",
+   "NUOVE ICONE: la leva del freno a mano per il drift, il disco per il freno, lo specchietto per guardare dietro",
+   "I piloti attorno a te si vedono in faccia nella classifica. In Pulito leggi anche i secondi di distacco",
+   "ALLENAMENTO: giro, tempo e record in una riga sola, senza più caselle vuote",
+   "Con il gas automatico il tasto Gas si vede solo prima del via",
+   "CUORE DEL VULCANO: il vulcano non entra più nella pista. In Fabbrica Neon spostato un faro che cadeva sulla strada",
+   "Per giocare insieme dovete avere tutti la 0.22.0"
+  ]
+ },
+ {
   "versione": "0.21.0",
   "data": "2027-01-02",
   "titolo": "Mappe da guardare",

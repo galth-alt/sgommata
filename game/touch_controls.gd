@@ -1,6 +1,6 @@
 class_name TouchControls
 extends Control
-## Comandi a schermo: slider mobile a sinistra, pulsanti a destra. Il giroscopio sostituisce solo lo sterzo.
+## Comandi a schermo: sterzo e pulsanti dove dice HudLayout, disegnati da HudPiece. Il giroscopio sostituisce solo lo sterzo.
 ## Un dito sullo slider vince sempre sul giroscopio: il ritorno al touch e immediato.
 
 signal pause_pressed
@@ -23,25 +23,24 @@ var level := 0
 var finger := Vector2.ZERO
 var press := 0.0 ## frecce: quanto si e gia sterzato
 var cross := false ## lo sterzo a scatti arriva dalla croce del gamepad
-var font := ThemeDB.fallback_font
+var pieces := {} ## id -> HudPiece
+var _stamp := ""
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	mouse_filter = MOUSE_FILTER_IGNORE
 	gyro.center = Settings.v.gyro_center
 
+## Pulsanti che si possono premere adesso: id -> [centro, raggio].
 func buttons() -> Dictionary:
-	var s := size
-	var b := {
-		"drift": [Vector2(s.x - 130, s.y - 130), 92.0, "DRIFT"],
-		"brake": [Vector2(s.x - 330, s.y - 90), 62.0, "FRENO"],
-		"item": [Vector2(s.x - 130, s.y - 330), 66.0, "OGGETTO"],
-		"look": [Vector2(s.x - 252, s.y - 402), 44.0, ""], # nell'arco del pollice fra GAS e OGGETTO: si tiene premuto mentre si guida
-		"pause": [Vector2(s.x - 90, 60), 42.0, ""],
-	}
-	if no_items:
-		b.erase("item")
-	b["gas"] = [Vector2(s.x - 330, s.y - 250), 72.0, "GAS AUTO" if Settings.v.auto_gas and not countdown else "GAS"]
+	var st := HudLayout.style()
+	var all := HudLayout.spec(st)
+	var b := {}
+	for id: String in HudLayout.TOUCH:
+		if (id == "item" and no_items) or (id == "gas" and Settings.v.auto_gas and not countdown): # col gas automatico il pulsante serve solo per lo scatto al via
+			continue
+		var p := HudLayout.place(st, id, size, all[id])
+		b[id] = [p[0], p[1].x * 0.5 * p[2]]
 	return b
 
 ## Guarda dietro finche' si tiene premuto (tasto C sul computer). Riguarda solo la telecamera: non entra in KartInput e non viaggia in rete.
@@ -55,16 +54,15 @@ func _input(e: InputEvent) -> void:
 		if not e.pressed:
 			release(e.index)
 			return
-		for id: String in buttons():
-			var b: Array = buttons()[id]
-			if e.position.distance_to(b[0]) < b[1] * 1.2:
-				if id == "pause":
-					clear()
-					pause_pressed.emit()
-				else:
-					held[e.index] = id
-				return
-		if steer_touch < 0 and e.position.x < size.x * 0.5:
+		var id := hit(e.position)
+		if id == "pause":
+			clear()
+			pause_pressed.emit()
+			return
+		if id != "":
+			held[e.index] = id
+			return
+		if steer_touch < 0 and _steers(e.position):
 			steer_touch = e.index
 			origin = e.position
 			finger = e.position
@@ -75,6 +73,34 @@ func _input(e: InputEvent) -> void:
 		knob = clampf((e.position.x - origin.x) / reach, -1, 1)
 		# oltre il fondo corsa il centro segue il dito: tornare indietro risponde subito
 		origin.x = clampf(origin.x, e.position.x - reach, e.position.x + reach)
+
+## Il pulsante sotto il dito; se due si toccano vince il piu' vicino.
+func hit(p: Vector2) -> String:
+	var all := buttons()
+	var out := ""
+	var best := 1.2
+	for id: String in all:
+		var d := p.distance_to(all[id][0]) / float(all[id][1])
+		if d < best:
+			best = d
+			out = id
+	return out
+
+## Si sterza toccando lo sterzo o il resto della sua meta' di schermo: in corsa non si guarda dove si mette il dito.
+func _steers(p: Vector2) -> bool:
+	var half := size.x * 0.5
+	if Settings.v.steer_mode == 0:
+		var st := HudLayout.style()
+		return (HudLayout.place(st, "slider", size, HudLayout.spec(st).slider)[0].x < half) == (p.x < half)
+	var a := arrow(-1)
+	var b := arrow(1)
+	if (a.x < half) == (b.x < half) and (p.x < half) == (a.x < half):
+		return true
+	return minf(p.distance_to(a), p.distance_to(b)) < arrow_size() * 1.5 # frecce ai due lati: conta solo chi ci sta vicino
+
+## Da che parte sterza il dito: la freccia piu' vicina.
+func side_of(p: Vector2) -> int:
+	return -1 if p.distance_squared_to(arrow(-1)) < p.distance_squared_to(arrow(1)) else 1
 
 func release(i: int) -> void:
 	held.erase(i)
@@ -127,25 +153,27 @@ func sample(dt: float) -> KartInput:
 	var keys := float(Input.is_key_pressed(KEY_RIGHT)) - float(Input.is_key_pressed(KEY_LEFT))
 	if keys != 0.0:
 		inp.steer = keys
-	queue_redraw()
+	_feed()
 	return inp
-
-## Specchietto retrovisore con una freccia che torna verso chi guarda.
-func _mirror(p: Vector2, lit: bool) -> void:
-	var ink := Color("2a1b4a") if lit else Color.WHITE
-	draw_line(p + Vector2(0, -28), p + Vector2(0, -16), ink, 5.0, true)
-	draw_colored_polygon(ItemIcons._moved(ItemIcons._bar(Vector2(-0.72, 0), Vector2(0.72, 0), 0.86), p + Vector2(0, -7), 21.0), ink)
-	draw_colored_polygon(ItemIcons._moved(ItemIcons._bar(Vector2(-0.72, 0), Vector2(0.72, 0), 0.5), p + Vector2(0, -7), 21.0), Color("ffe27a") if lit else Color("5b6480"))
-	draw_colored_polygon(PackedVector2Array([p + Vector2(-13, 10), p + Vector2(13, 10), p + Vector2(0, 27)]), ink)
 
 ## Frecce: colpetto = piccola correzione, pressione tenuta = sterzo che cresce fino in fondo. Il dito puo scivolare da una all'altra.
 func arrow(d: float) -> Vector2:
-	return Vector2(270 + d * 120, size.y - 135)
+	var st := HudLayout.style()
+	if st != "fascia":
+		var id := "sx" if d < 0.0 else "dx"
+		return HudLayout.place(st, id, size, HudLayout.spec(st)[id])[0]
+	var p := HudLayout.place(st, "sterzo", size, HudLayout.spec(st).sterzo)
+	return p[0] + Vector2(d * 110.0 * p[2], 0)
+
+func arrow_size() -> float:
+	var st := HudLayout.style()
+	var id := "sterzo" if st == "fascia" else "sx"
+	return (80.0 if st == "fascia" else 92.0) * HudLayout.custom(st, id)[2]
 
 func _arrows(dt: float) -> void:
 	var want := 0.0
 	if steer_touch >= 0 and Settings.v.steer_mode == 1:
-		want = -1.0 if finger.x < arrow(0).x else 1.0
+		want = side_of(finger)
 	var d := Pad.cross() if Pad.active and want == 0.0 else 0.0
 	if d != 0.0:
 		want = d
@@ -158,60 +186,48 @@ func _arrows(dt: float) -> void:
 	else:
 		press = move_toward(press, want, (6.0 if absf(press) < 0.45 else 1.7) * sens * dt)
 
-func _draw() -> void:
+## Mette pulsanti e sterzo al loro posto; se e' cambiato lo stile (o il modo di sterzare) li rifa'.
+func _arrange() -> void:
+	var now := HudLayout.stamp(size)
+	if now == _stamp:
+		return
+	_stamp = now
+	var st := HudLayout.style()
+	var ids := HudLayout.ids(st).filter(func(id: String) -> bool: return id in HudLayout.TOUCH or id in HudLayout.STEER)
+	if ids != pieces.keys():
+		for p: HudPiece in pieces.values():
+			remove_child(p)
+			p.queue_free()
+		pieces.clear()
+		for id: String in ids:
+			pieces[id] = HudPiece.new(id)
+			add_child(pieces[id])
+	var all := HudLayout.spec(st)
+	for id: String in pieces: pieces[id].arrange(st, size, all[id])
+
+func _feed() -> void:
+	_arrange()
 	var on := held.values()
-	for id: String in buttons():
-		if Pad.active and id in ["gas", "brake", "look"]: # col gamepad restano solo quelli che dicono qualcosa
+	var there := buttons()
+	var ms := Time.get_ticks_msec()
+	for id: String in pieces:
+		var p: HudPiece = pieces[id]
+		if id in HudLayout.STEER:
+			p.feed(null if Pad.active else _steer_data(id))
+			if id == "slider" and steer_touch >= 0: p.position = origin - p.size * 0.5 # lo slider va dove si e' appoggiato il dito
+			elif id == "slider": p.position = HudLayout.place(p.style, id, size, HudLayout.spec(p.style)[id])[0] - p.size * 0.5
 			continue
-		var b: Array = buttons()[id]
-		var lit: bool = id in on or (id == "gas" and inp.gas) or (id == "drift" and inp.drift) or (id == "item" and inp.item) or (id == "look" and looking())
-		var tone: Color = {"drift": Color("38a9ff"), "gas": Color("35c46a"), "brake": Color("ef4b55"), "item": Color("a15cff"), "look": Color("ffb020")}.get(id, Color("5b6480"))
-		draw_circle(b[0] + Vector2(0, 6), b[1], Color(0.05, 0.03, 0.1, 0.45))
-		draw_circle(b[0], b[1], Color(tone.lightened(0.25), 0.92) if lit else Color(tone, 0.55), true, -1.0, true)
-		draw_arc(b[0], b[1], 0, TAU, 40, Color(1, 1, 1, 0.8), 3, true)
-		if id == "item" and left > 0.0: # negli ultimi istanti l'anello lampeggia
-			var blink := left < 0.28 and fmod(Time.get_ticks_msec() * 0.005, 1.0) < 0.5
-			draw_arc(b[0], b[1] + 9.0, -PI / 2, -PI / 2 + TAU * left, 44, Color("ff4d5e") if blink else Color("ffe27a"), 9.0, true)
-		if id == "item" and item >= 0:
-			draw_circle(b[0], b[1] * 0.9, Color(1, 1, 1, 0.28)) # fondo chiaro: l'icona stacca su ogni pista
-			ItemIcons.draw(self, Catalog.items[item].id, b[0], b[1] * 0.72)
-			if item_n > 1:
-				draw_string_outline(font, b[0] + Vector2(26, 54), "x%d" % item_n, HORIZONTAL_ALIGNMENT_LEFT, -1, 36, 10, Color("150d24"))
-				draw_string(font, b[0] + Vector2(26, 54), "x%d" % item_n, HORIZONTAL_ALIGNMENT_LEFT, -1, 36, Color.WHITE)
+		if not there.has(id) or (Pad.active and id in ["gas", "brake", "look"]): # col gamepad restano solo quelli che dicono qualcosa
+			p.feed(null)
 			continue
-		if id == "look":
-			_mirror(b[0], lit)
-			continue
-		if id == "pause":
-			for d: float in [-9.0, 9.0]:
-				draw_rect(Rect2(b[0] + Vector2(d - 4.5, -15), Vector2(9, 30)), Color.WHITE)
-			continue
-		var w := font.get_string_size(b[2], HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x
-		draw_string(font, b[0] + Vector2(-w / 2, (font.get_ascent(22) - font.get_descent(22)) * 0.5), b[2], HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color.WHITE)
-	if stunt:
-		var b: Array = buttons().drift
-		var beat := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.02)
-		draw_arc(b[0], b[1] + 12 + beat * 10, 0, TAU, 48, Color("ffc23d", 1.0 - beat * 0.5), 12, true)
-		var w := font.get_string_size("ACROBAZIA", HORIZONTAL_ALIGNMENT_LEFT, -1, 26).x
-		draw_string_outline(font, b[0] + Vector2(-w / 2, -b[1] - 32), "ACROBAZIA", HORIZONTAL_ALIGNMENT_LEFT, -1, 26, 9, Color("150d24"))
-		draw_string(font, b[0] + Vector2(-w / 2, -b[1] - 32), "ACROBAZIA", HORIZONTAL_ALIGNMENT_LEFT, -1, 26, Color("ffc23d"))
-	if charge > 0.0:
-		var b: Array = buttons().drift
-		draw_arc(b[0], b[1] + 12, -PI / 2, -PI / 2 + TAU * charge, 48, KartView.LEVELS[level - 1] if level > 0 else Color.WHITE, 12, true)
-	if Pad.active:
-		return
-	if Settings.v.steer_mode == 1:
-		for d: float in [-1.0, 1.0]:
-			var p := arrow(d)
-			var on_ := steer_touch >= 0 and (finger.x < arrow(0).x) == (d < 0.0)
-			draw_circle(p + Vector2(0, 6), 104, Color(0.05, 0.03, 0.1, 0.45))
-			draw_circle(p, 104, Color("ffc93c", 0.92) if on_ else Color(1, 1, 1, 0.3))
-			draw_colored_polygon(PackedVector2Array([p + Vector2(d * 56, 0), p + Vector2(-d * 32, -54), p + Vector2(-d * 32, 54)]), Color("2a1b4a") if on_ else Color(1, 1, 1, 0.95))
-		return
-	var c := origin if steer_touch >= 0 else Vector2(290, size.y - 120)
-	draw_line(c - Vector2(TRAVEL, 0), c + Vector2(TRAVEL, 0), Color(1, 1, 1, 0.45), 10, true)
-	for d: float in [-1.0, 1.0]:
-		var tip := c + Vector2(d * (TRAVEL + 62), 0)
-		draw_colored_polygon(PackedVector2Array([tip, tip + Vector2(-d * 34, -28), tip + Vector2(-d * 34, 28)]), Color(1, 1, 1, 0.8))
-	draw_string(font, c + Vector2(-60, -60), "STERZO", HORIZONTAL_ALIGNMENT_CENTER, 120, 24, Color(1, 1, 1, 0.8))
-	draw_circle(c + Vector2((knob if steer_touch >= 0 else inp.steer) * TRAVEL, 0), 40, Color(1, 1, 1, 0.8))
+		var d := {"lit": id in on or (id == "gas" and inp.gas) or (id == "drift" and inp.drift) or (id == "item" and inp.item) or (id == "look" and looking())}
+		if id == "item":
+			d.merge({"item": Catalog.items[item].id if item >= 0 else "", "n": item_n, "left": left, "blink": left < 0.28 and fmod(ms * 0.005, 1.0) < 0.5})
+		elif id == "drift":
+			d.merge({"charge": charge, "level": level, "stunt": stunt, "beat": 0.5 + 0.5 * sin(ms * 0.02) if stunt else 0.0})
+		p.feed(d)
+
+func _steer_data(id: String) -> Dictionary:
+	if id == "slider": return {"knob": knob if steer_touch >= 0 else inp.steer}
+	var side := side_of(finger) if steer_touch >= 0 else 0
+	return {"side": side} if id == "sterzo" else {"lit": side == (-1 if id == "sx" else 1)}

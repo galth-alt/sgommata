@@ -172,6 +172,7 @@ func advance() -> void:
 
 func previous() -> void:
 	if has_node("Gamepad"): get_node("Gamepad").close()
+	elif has_node("Hud"): get_node("Hud").back()
 	elif is_instance_valid(options): close_options()
 	elif is_instance_valid(board) and not board.is_queued_for_deletion(): board.close()
 	elif step > 0: show_step(step - 1)
@@ -186,6 +187,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 ## Il riquadro aperto sopra il menu, altrimenti il menu.
 func pad_scope() -> Control:
 	if has_node("Gamepad"): return get_node("Gamepad")
+	if has_node("Hud"): return get_node("Hud").pad_scope()
 	if is_instance_valid(options): return options
 	if is_instance_valid(board) and not board.is_queued_for_deletion(): return board
 	return self
@@ -198,6 +200,7 @@ func _open_options() -> void:
 	options = MenuOptions.new()
 	options.name = "Options"
 	options.gamepad.connect(func() -> void: PadPanel.open(self))
+	options.hud.connect(func() -> void: HudPanel.open(self))
 	options.closed.connect(close_options)
 	add_child(options)
 	options.set_anchors_and_offsets_preset(PRESET_FULL_RECT)

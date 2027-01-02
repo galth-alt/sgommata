@@ -57,12 +57,24 @@ func _side(h: Control, place: String, state: String, live: bool) -> void:
 	v.add_child(go)
 	var pads := MenuStyle.button("GAMEPAD  ›", func() -> void: PadPanel.open(self), false, 50)
 	pads.name = "PadOpen"
-	v.add_child(pads)
+	var two := HBoxContainer.new()
+	two.add_theme_constant_override("separation", 10)
+	v.add_child(two)
+	var look := MenuStyle.button("HUD  ›", func() -> void: HudPanel.open(self), false, 50)
+	look.name = "HudOpen"
+	for b: Button in [look, pads]:
+		b.size_flags_horizontal = SIZE_EXPAND_FILL
+		two.add_child(b)
 	var out := MenuStyle.button("ESCI DALLA GARA", leave.emit, false, 58)
 	out.name = "Leave"
 	out.add_theme_stylebox_override("normal", MenuStyle.flat(Color(EXIT, 0.14), EXIT, 2, 9, 8))
 	out.add_theme_stylebox_override("hover", MenuStyle.flat(Color(EXIT, 0.3), EXIT, 2, 9, 8))
 	v.add_child(out)
+
+## Il riquadro aperto sopra la pausa, altrimenti la pausa.
+func pad_scope() -> Control:
+	if has_node("Hud"): return get_node("Hud").pad_scope()
+	return get_node("Gamepad") if has_node("Gamepad") else self
 
 func _settings(h: Control) -> void:
 	var v := VBoxContainer.new()

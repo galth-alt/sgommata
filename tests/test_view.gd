@@ -82,15 +82,19 @@ func test_tags() -> void:
 		var b := t.ground(back.turn, t.RING)
 		var l := t.ground(beside.turn, t.RING)
 		check(b.y > me.y and b.x > me.x and l.x < me.x - 60.0 and absf(me.x - t.size.x * 0.5) < 40.0, "sullo schermo: dietro sta sotto, a sinistra sta a sinistra")
+		var spots := [] # i comandi dei tre stili
+		for st: String in HudLayout.STYLES:
+			Settings.v.hud = st
+			spots.append_array(r.touch.buttons().values())
+			for d: float in [-1.0, 1.0]: spots.append([r.touch.arrow(d), r.touch.arrow_size()])
+		Settings.v.hud = "fascia"
 		var free := true
 		for q in 64:
 			for near: float in [0.0, 1.0]:
 				for p in t.shape({"turn": q * TAU / 64.0, "near": near}):
 					free = free and p.is_finite() and p.y < t.size.y
-					for c: Array in r.touch.buttons().values():
+					for c: Array in spots:
 						free = free and p.distance_to(c[0]) > c[1]
-					for d: float in [-1.0, 1.0]:
-						free = free and p.distance_to(r.touch.arrow(d)) > 104.0
 		check(free, "mai sopra i pulsanti ne' fuori dallo schermo")
 		for i: int in others: put.call(i, 50.0, 1.0)
 		for q in 30: t.tick(1.0 / 60.0)

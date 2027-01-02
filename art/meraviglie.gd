@@ -470,6 +470,13 @@ static func _northern(root: Node3D, land: Landscape, mid: Vector2, rng: RandomNu
 		g.lathe([Vector2(0, 0), Vector2(r * 1.12, h * 0.02), Vector2(r * 1.06, h * 0.05), Vector2(0, h * 0.06)], Color("7df0ff"), here, 6)
 	_monument(root, land, k, g, at, 13.0)
 
+## Metri da p al muretto piu' vicino, scorciatoie comprese.
+static func _road(t: TrackPath, p: Vector3) -> float:
+	var best := INF
+	for st: TrackPath.Strip in [t.main] + t.branches:
+		for q in st.pts: best = minf(best, Vector2(q.x - p.x, q.z - p.z).length() - st.limit - TrackView.WALL)
+	return best
+
 static func _eruption(root: Node3D, land: Landscape, rng: RandomNumberGenerator) -> void:
 	var box := Lucciole._box(land.track)
 	var mid := box.get_center()
@@ -478,6 +485,8 @@ static func _eruption(root: Node3D, land: Landscape, rng: RandomNumberGenerator)
 	for i in 2:
 		var a := [0.9, 3.9][i] as float
 		var at := Vector3(mid.x + cos(a) * (box.size.x * 0.5 + 125.0), land.floor_y - 4.0, mid.y + sin(a) * (box.size.y * 0.5 + 125.0))
+		while _road(land.track, at) < 82.0 * 1.16 + 14.0: # largo com'e' entrerebbe nella strada: si allontana finche' resta un po' di terra in mezzo
+			at += Vector3(cos(a), 0, sin(a)) * 4.0
 		var h := [98.0, 76.0][i] as float
 		Forme.crag(k, at, h, 82.0, 17.0, ["3a1f2a", "4a2530", "5a2c34", "432430"], 22, 9, 0.16)
 		g.blob(at + Vector3.UP * h * 1.01, Vector3(33, 5, 33), Color("ffb02e"), 1.0, Basis.IDENTITY, 16, 6)
@@ -544,6 +553,7 @@ static func _holograms(root: Node3D, land: Landscape, at: Vector3, rng: RandomNu
 		var k := t.main.wrap_i(int((i + 0.5) / 8.0 * t.main.n))
 		var side := 1.0 if i % 2 else -1.0
 		var p := t.main.pts[k] + t.main.right[k] * side * (t.main.limit + rng.randf_range(26.0, 50.0))
+		while _road(t, p) < 9.0: p += t.main.right[k] * side * 4.0 # di la' puo' passare un altro tratto di pista
 		p.y = land.floor_y
 		root.add_child(_cone(p, 1.6, 9.0, 130.0, cyan if i % 2 else pink, 0.5, Basis.from_euler(Vector3(rng.randf_range(-0.3, 0.3), 0, rng.randf_range(-0.3, 0.3)))))
 

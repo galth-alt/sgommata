@@ -4,6 +4,7 @@ extends Control
 
 signal closed
 signal gamepad ## vuole la schermata dei tasti del pad
+signal hud ## vuole la schermata dell'HUD
 
 func _ready() -> void:
 	theme = MenuStyle.theme()
@@ -45,7 +46,13 @@ func _ready() -> void:
 	MenuStyle.choice(MenuStyle.titled(view, "Fotogrammi al secondo (FPS)"), rates, maxi(rates.find(int(Settings.v.fps)), 0), func(i: int) -> void:
 		Settings.put("fps", rates[i])
 		Engine.max_fps = rates[i])
-	MenuStyle.switch(v, "Classifica durante la gara", "standings")
+	var live := _row(v)
+	var look := MenuStyle.button("HUD  ›", hud.emit, false, 48)
+	look.name = "HudOpen"
+	look.size_flags_horizontal = SIZE_EXPAND_FILL
+	look.add_theme_font_size_override("font_size", 20)
+	live.add_child(look)
+	MenuStyle.switch(live, "Classifica durante la gara", "standings")
 	MenuStyle.spacer(v, false)
 	v.add_child(MenuStyle.label("AUDIO", 26, MenuStyle.MINT, true))
 	var vols := _row(v)
