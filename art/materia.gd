@@ -21,6 +21,8 @@ const SKY := """
 uniform vec3 cielo : source_color = vec3(0.45, 0.62, 0.85);
 uniform vec3 orizzonte : source_color = vec3(0.86, 0.90, 0.95);
 uniform vec3 suolo : source_color = vec3(0.30, 0.28, 0.30);
+uniform vec3 sole = vec3(0.35, 0.80, 0.48); // verso da cui arriva la luce
+uniform vec3 luce : source_color = vec3(1.0, 0.96, 0.88);
 vec3 riflesso(vec3 r) {
 	vec3 c = mix(suolo * 0.6, orizzonte, smoothstep(-0.22, 0.04, r.y));
 	c = mix(c, cielo, smoothstep(0.06, 0.62, r.y));
@@ -49,6 +51,11 @@ vec4 trama(int k, float scala, float forza, inout vec3 n) {
 	return t;
 }
 // Luci calde e ombre fredde: il chiaroscuro della trama non sporca il colore.
+// Volume che non dipende dalle ombre, che si fermano a poche decine di metri: lato al sole caldo e chiaro, lato opposto e sotto freddi e scuri.
+vec3 scolpito(vec3 c, vec3 n) {
+	float s = smoothstep(-0.65, 0.85, dot(n, sole));
+	return c * mix(vec3(0.50, 0.57, 0.80), vec3(1.26, 1.20, 1.08), s) * mix(0.74, 1.06, smoothstep(-0.8, 0.7, n.y));
+}
 vec3 tinta(vec3 c, float l) { return c * mix(vec3(0.42, 0.46, 0.56), vec3(1.62, 1.56, 1.40), l); }
 """
 
@@ -74,8 +81,11 @@ void fragment() {
 		lucido = 0.22;
 	}
 	else c *= 0.86 + 0.28 * trama(0, 0.6, 0.25, n).b; // intonaco, vernice, metallo: appena una grana
-	ALBEDO = c;
-	EMISSION = e;
+	vec3 guarda = normalize(CAMERA_POSITION_WORLD - w);
+	vec3 g = normalize(wn);
+	float filo = pow(1.0 - clamp(dot(g, guarda), 0.0, 1.0), 3.0) * smoothstep(-0.3, 0.7, dot(g, sole)); // orlo acceso dalla parte del sole: stacca la sagoma dallo sfondo
+	ALBEDO = scolpito(c, g);
+	EMISSION = e + luce * (c + 0.06) * filo * 0.75;
 	ROUGHNESS = lucido;
 	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
 }
@@ -117,6 +127,9 @@ void fragment() {
 ## Strada, bordi, muretti e scarpate.
 const ROAD := "shader_type spatial;\nrender_mode cull_disabled;\n" + COMMON + """
 uniform float cracks = 0.0;
+uniform vec3 vena : source_color = vec3(0.0); // colore delle correnti di luce nella strada
+uniform float vivo = 0.0; // 0 = strada normale; oltre: riflessi del cielo e righe accese, e le correnti se vena non e' nera
+uniform int fondo_strada = 0;
 varying flat int k;
 void vertex() {
 	w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
@@ -138,6 +151,19 @@ void fragment() {
 	ALBEDO = c;
 	ROUGHNESS = lucido;
 	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
+	if (vivo > 0.0) {
+		vec3 v = normalize(CAMERA_POSITION_WORLD - w);
+		float f = pow(1.0 - clamp(dot(n, v), 0.0, 1.0), 3.0);
+		if (k == fondo_strada && n.y > 0.7) {
+			float a = texture(tex, w.xz * 0.013 + vec2(TIME * 0.006, -TIME * 0.004)).r;
+			float b = texture(tex, w.xz * 0.037 - vec2(TIME * 0.008, TIME * 0.005) + a * 0.25).r;
+			float posto = smoothstep(0.43, 0.57, texture(tex, w.xz * 0.0061 + 0.3).r); // a tratti: fra uno e l'altro la strada riposa l'occhio
+			float filo = smoothstep(0.014, 0.0, abs(a * 0.6 + b * 0.4 - 0.5)) * posto;
+			float alone = smoothstep(0.10, 0.0, abs(a * 0.6 + b * 0.4 - 0.5)) * posto;
+			EMISSION = (riflesso(reflect(-v, n)) * f * 0.42 + vena * (filo * 0.40 + alone * 0.10)) * vivo;
+		}
+		else if (k == 255) EMISSION = c * (n.y > 0.9 ? 0.55 : 0.12) * vivo; // righe e cima dei muretti
+	}
 	if (k == 24) { EMISSION = c * 1.5; ALBEDO = c * 0.2; }
 	if (cracks > 0.0) {
 		float q = texture(tex, w.xz * 0.055 + 0.37).r;
@@ -223,7 +249,8 @@ static func kart() -> ShaderMaterial:
 	return _kart
 
 static func sky(look: Dictionary) -> void:
-	env = {"cielo": Color(look.cielo), "orizzonte": Color(look.orizzonte), "suolo": Color(look.suolo)}
+	env = {"cielo": Color(look.cielo), "orizzonte": Color(look.orizzonte), "suolo": Color(look.suolo), "luce": Color(look.luce),
+		"sole": Basis.from_euler(Vector3(deg_to_rad(look.sole[0]), deg_to_rad(look.sole[1]), 0)).z}
 	for m in _mats:
 		for id: String in env:
 			m.set_shader_parameter(id, env[id])

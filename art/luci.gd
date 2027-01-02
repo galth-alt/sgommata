@@ -36,7 +36,7 @@ void fragment() {
 }
 """
 
-## Rampa: frecce che scorrono verso il salto. UV: x di traverso in metri, y lungo la rampa in metri.
+## Striscia dello scatto: frecce che scorrono in avanti. UV: x di traverso in metri, y lungo la rampa in metri.
 const RAMPA := """
 shader_type spatial;
 render_mode unshaded, cull_disabled;
@@ -77,7 +77,7 @@ static func light(m: MeshInstance3D, c: Color, strength: float) -> void:
 		m.set_instance_shader_parameter("tinta", c)
 		m.set_instance_shader_parameter("forza", strength)
 
-## Tappeto di frecce luminose: rampe (tutta la strada) e strisce dello scatto (mid = quanto sono spostate di lato).
+## Tappeto di frecce luminose per le strisce dello scatto (mid = quanto sono spostate di lato). Le rampe sono in Trampolino.
 static func ramp(t: TrackPath, s: float, l: float, half: float, mid := 0.0, tint := Color("30d060")) -> MeshInstance3D:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)

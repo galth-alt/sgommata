@@ -94,7 +94,7 @@ func _init(d: Dictionary) -> void:
 	if hilly:
 		Rilievi.apply(self)
 	for r: Dictionary in d.ramps:
-		ramps.append({"s": float(r.at) * length, "h": float(r.h), "len": float(r.len), "stunt": bool(r.get("salto", false)), "far": float(r.get("volo", 0.0)), "pull": float(r.get("gravita", 0.0))})
+		ramps.append({"s": float(r.at) * length, "h": float(r.h), "len": float(r.len), "stunt": bool(r.get("salto", false)), "far": float(r.get("volo", 0.0)), "pull": float(r.get("gravita", 0.0)), "under": str(r.get("sotto", ""))})
 	for sc: Dictionary in d.shortcuts:
 		branches.append(make_branch(float(sc.from), float(sc.to), sc.get("surface", "taglio")))
 	for p: Dictionary in d.pads:
@@ -233,7 +233,20 @@ func on_pad(s: float, lat: float) -> bool:
 			return true
 	return false
 
+const TRAP_AT := 8.0 ## l'insidia sotto un salto comincia a questi metri dalla cima della rampa: li' chi vola e' gia' alto
+const TRAP_LEN := 16.0
+
+## Cosa c'e' per terra sotto il volo (campo `sotto` della rampa); "" = niente.
+func trap(s: float) -> String:
+	for r: Dictionary in ramps:
+		if r.under != "" and fposmod(s - r.s - TRAP_AT, length) <= TRAP_LEN:
+			return r.under
+	return ""
+
 func surface_at(s: float) -> String:
+	var under := trap(s)
+	if under != "":
+		return "spuntoni" if under == "spuntoni" else "acqua"
 	for z: Dictionary in data.get("zones", []):
 		if s >= float(z.at) * length and s <= float(z.to) * length:
 			return z.surface

@@ -64,6 +64,8 @@ uniform vec3 sole;
 uniform vec3 luce : source_color;
 uniform float notte = 0.0;
 uniform float disco = 1.0;
+uniform float grande = 0.0; // sole enorme e basso, da tramonto
+uniform vec3 luna = vec3(0.0); // zero = niente luna
 void sky() {
 	float y = EYEDIR.y;
 	vec3 c = mix(orizzonte, cielo, pow(smoothstep(0.0, 0.75, y), 0.62));
@@ -76,8 +78,20 @@ void sky() {
 		float p = smoothstep(0.42, 0.0, length(fract(EYEDIR * 95.0) - 0.5));
 		c += vec3(0.9, 0.95, 1.0) * p * smoothstep(0.985, 1.0, h) * notte * smoothstep(0.05, 0.4, y) * 1.4;
 	}
+	if (dot(luna, luna) > 0.1) { // luna grande e bassa, con le sue macchie
+		float m = dot(EYEDIR, luna);
+		vec3 a = normalize(cross(luna, vec3(0.0, 1.0, 0.0))); vec3 b = cross(a, luna);
+		vec2 q = vec2(dot(EYEDIR, a), dot(EYEDIR, b)) / 0.105;
+		float macchie = smoothstep(0.34, 0.26, length(q - vec2(-0.3, 0.25))) + smoothstep(0.24, 0.17, length(q - vec2(0.35, -0.2))) + smoothstep(0.16, 0.1, length(q - vec2(0.15, 0.5)));
+		c += vec3(0.45, 0.5, 0.9) * (pow(max(m, 0.0), 40.0) * 0.35 + pow(max(m, 0.0), 220.0) * 0.5);
+		c = mix(c, vec3(1.0, 0.95, 0.78) * (1.12 - 0.2 * macchie) * (1.0 - 0.25 * smoothstep(0.5, 1.0, length(q - vec2(0.25, -0.1)))), m > 0.0 ? smoothstep(1.0, 0.97, length(q)) : 0.0);
+	}
 	float tondo = smoothstep(0.99935, 0.99965, s) * disco;
 	c += luce * tondo * 3.0;
+	if (grande > 0.0) {
+		c += luce * pow(s, 24.0) * 0.35;
+		c = mix(c, mix(vec3(1.0, 0.36, 0.22), vec3(1.0, 0.86, 0.42), smoothstep(sole.y - 0.1, sole.y + 0.1, y)) * 1.25, smoothstep(0.9946, 0.9950, s));
+	}
 	if (y > 0.0) {
 		vec4 n = texture(nuvole, vec2(atan(EYEDIR.z, EYEDIR.x) / TAU, 1.0 - sqrt(y)));
 		c = mix(c, n.rgb * n.rgb * 1.05, n.a * mix(0.45, 0.96, smoothstep(0.02, 0.3, y))); // lontano si perdono nella foschia
@@ -88,9 +102,9 @@ void sky() {
 
 ## scenario -> [quanto e' coperto, colore in luce, colore in ombra, stelle]
 const LOOKS := {
-	"palazzi": [0.52, "ffd9a8", "b0627a", 0.0], "scogli": [0.50, "ffffff", "9fc4e4", 0.0], "alberi": [0.46, "6f86b8", "1c2c52", 1.0], "pini": [0.50, "ffffff", "a4c4e2", 0.0],
-	"rocce": [0.57, "e0582a", "2a1018", 0.0], "porto": [0.44, "ffffff", "a8cbe8", 0.0], "canyon": [0.45, "fff4da", "d0a487", 0.0], "fabbrica": [0.52, "5a4a86", "17122e", 0.8],
-	"rovine": [0.52, "fdfbe6", "93bcab", 0.0], "ardenne": [0.57, "ffffff", "93a9bd", 0.0], "shanghai": [0.51, "fff6ea", "bfa9b4", 0.0],
+	"palazzi": [0.44, "ffc48a", "b0507e", 0.0], "scogli": [0.50, "ffffff", "9fc4e4", 0.0], "alberi": [0.36, "9a8fe0", "2b2468", 1.0], "pini": [0.30, "a8b4ff", "3a4690", 0.9],
+	"rocce": [0.50, "ff6a2a", "2a1018", 0.0], "porto": [0.44, "ffffff", "a8cbe8", 0.0], "canyon": [0.38, "fff4da", "e09a86", 0.0], "fabbrica": [0.42, "8a4fc0", "241a52", 0.8],
+	"rovine": [0.52, "fdfbe6", "93bcab", 0.0], "ardenne": [0.43, "ffffff", "8aa6d0", 0.0], "shanghai": [0.41, "fff6ea", "bfa9b4", 0.0],
 }
 
 var _view: SubViewport
@@ -132,6 +146,10 @@ func build(look: Dictionary, sun: Vector3, quality: int) -> Sky:
 	m.set_shader_parameter("luce", Color(look.luce))
 	m.set_shader_parameter("notte", l[3])
 	m.set_shader_parameter("disco", 0.35 if float(l[3]) > 0.0 else 1.0)
+	m.set_shader_parameter("grande", 1.0 if look.scenario == "palazzi" else 0.0)
+	if look.scenario == "alberi": # dalla parte della luce, ma bassa abbastanza da vederla correndo
+		m.set_shader_parameter("luna", (Vector3(sun.x, 0, sun.z).normalized() + Vector3(0, 0.27, 0)).normalized())
+		m.set_shader_parameter("disco", 0.0)
 	var s := Sky.new()
 	s.sky_material = m
 	s.radiance_size = Sky.RADIANCE_SIZE_32 # nessuno lo riflette: i riflessi li fa Materia

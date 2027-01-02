@@ -1,5 +1,19 @@
 [
  {
+  "versione": "0.21.0",
+  "data": "2027-01-02",
+  "titolo": "Mappe da guardare",
+  "novita": [
+   "GRAFICA DELLE MAPPE: colori più intensi, strade con riflessi e luci, oggetti lontani con più volume, montagne, boschi o palazzi all'orizzonte",
+   "UNO SPETTACOLO PER MAPPA: l'albero gigante del Bosco, le balene della Scogliera, l'aurora boreale sulla Vetta, i vulcani in eruzione, le mongolfiere del Canyon, le lanterne di Corso del Tramonto, l'ologramma della Fabbrica, la piramide delle Rovine, gli aerei di Montecarlo, il dirigibile di Spa, il drago di Shanghai",
+   "NUOVI SALTI: via le piccole rampe verdi. In Bosco, Scogliera, Canyon, Fabbrica e Rovine ora si aprono le ali sopra un ruscello, il mare, una vasca di acido o gli spuntoni. Chi arriva troppo piano ci finisce dentro!",
+   "RAMPE più dettagliate su tutte le piste",
+   "MENU: trascina il pilota o il kart per girarlo. Con il pad usa la levetta destra",
+   "Pinolo ha finalmente la coda al posto giusto",
+   "Per giocare insieme dovete avere tutti la 0.21.0"
+  ]
+ },
+ {
   "versione": "0.20.0",
   "data": "2027-01-01",
   "titolo": "Un pianeta tutto da girare",

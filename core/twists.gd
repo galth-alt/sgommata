@@ -43,6 +43,7 @@ static func backwards(t: Dictionary) -> Dictionary:
 		var a: Array = t.points[i]
 		var b: Array = t.points[(i + 1) % t.points.size()]
 		long += Vector2(a[0] - b[0], a[1] - b[1]).length()
+	o.ramps = o.ramps.filter(func(r: Dictionary) -> bool: return not r.get("solo_andata", false)) # al contrario finirebbero sulla griglia di partenza
 	for r: Dictionary in o.ramps: # `at` e' la cima della rampa: ora si sale dall'altra parte
 		r.at = fposmod(1.0 - float(r.at) + float(r.len) / long, 1.0)
 	for p: Dictionary in o.pads:

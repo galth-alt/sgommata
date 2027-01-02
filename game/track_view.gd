@@ -46,6 +46,10 @@ func build(w: RaceWorld) -> void:
 	if t.open:
 		ground.material_override = Shaders.make(Aurora.CLOUDS, Color("17405a"), false)
 	road_mat.set_shader_parameter("cracks", 1.0 if volcano else 0.0)
+	if not t.open: # strada viva: riflessi, righe accese e, dove c'e' "vena", correnti di luce
+		road_mat.set_shader_parameter("vivo", float(look.get("vivo", 1.0)))
+		road_mat.set_shader_parameter("vena", Color(look.get("vena", "#000000")))
+		road_mat.set_shader_parameter("fondo_strada", Materia.ROADS.get(t.data.surface, Materia.ASFALTO))
 	ground.position.y = floor_y - (3.0 if look.scenario in ["scogli", "porto"] else 0.0)
 	if look.scenario in ["scogli", "porto"]:
 		ground.material_override = LandscapeGround.water()
@@ -56,7 +60,7 @@ func build(w: RaceWorld) -> void:
 		_strip(b + 1, Materia.di(Color(look.suolo).lerp(Color(look.strada), 0.3).lightened(0.04), soil.a8), soil, soil.darkened(0.12)) # stesso colore del terreno: non deve farsi notare
 	add_child(Hideout.build(t, grid, look.scenario))
 	for r: Dictionary in t.ramps:
-		add_child(Trampolino.build(t, r) if r.stunt else Luci.ramp(t, r.s - r.len, r.len, t.main.half - 0.3))
+		add_child(Trampolino.build(t, r))
 	for p: Dictionary in (t.pads if Catalog.phys.strisce else []):
 		var strip := Luci.ramp(t, p.s, p.len, p.w, p.lat, Color("ff6a00"))
 		strip.name = "Striscia"
@@ -88,7 +92,10 @@ func build(w: RaceWorld) -> void:
 	var landscape := Landscape.new()
 	landscape.name = "Landscape"
 	add_child(landscape)
+	Insidie.reserve(landscape, t)
 	landscape.build(world.track, floor_y, int(Settings.v.quality), grid)
+	for r: Dictionary in t.ramps:
+		if r.under != "": add_child(Insidie.build(t, r, landscape))
 	if not t.open:
 		add_child(Raggi.build(landscape, (get_node("Sole") as Node3D).basis.z, look, clampi(int(Settings.v.quality), 0, 2)))
 	for b: Dictionary in w.items.boxes:
@@ -126,9 +133,13 @@ func _environment(look: Dictionary) -> void:
 	e.ambient_light_color = Color(look.orizzonte).lerp(Color(look.cielo), 0.35).lerp(Color.WHITE, 0.25) # le ombre prendono il colore del cielo
 	e.ambient_light_energy = lerpf(0.66, 0.36, smoothstep(0.2, 0.8, day))
 	e.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	if look.has("colore"): # piu' contrasto e colori pieni, come i kart
+		e.adjustment_enabled = true
+		e.adjustment_contrast = 1.06
+		e.adjustment_saturation = float(look.colore)
 	e.fog_enabled = true
 	e.fog_light_color = Color(look.orizzonte)
-	e.fog_density = float(look.nebbia) * 0.72
+	e.fog_density = float(look.nebbia) * 0.5 # poca: cio' che e' lontano deve restare leggibile, non una sagoma
 	air = e
 	if int(Settings.v.quality) > 0: # bagliore attorno a lava, neon, fiamme
 		e.glow_enabled = true

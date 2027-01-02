@@ -25,6 +25,7 @@ var menu_root: VBoxContainer
 var body: HBoxContainer
 var forward: Button
 var showroom: MenuShowroom
+static var _spun := false ## ha gia' girato un modello: il suggerimento non serve piu'
 var choice_buttons: Array[Button] = []
 var detail_name: Label
 var detail_sub: Label
@@ -355,6 +356,17 @@ func _roster() -> void:
 	stage.add_child(showroom)
 	showroom.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	showroom.offset_top = 96
+	if not _spun: # finche' non ci ha provato una volta
+		var tip := MenuStyle.label("‹  Trascina per girarlo  ›", 17, MenuStyle.WHITE)
+		tip.name = "Gira"
+		tip.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		tip.mouse_filter = MOUSE_FILTER_IGNORE
+		stage.add_child(tip)
+		tip.set_anchors_and_offsets_preset(PRESET_BOTTOM_WIDE)
+		tip.offset_top = -24; tip.offset_bottom = 0
+		showroom.turned.connect(func() -> void:
+			_spun = true
+			tip.hide())
 	detail_sub = MenuStyle.label("", 20, MenuStyle.WHITE, false, true)
 	detail_sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	stage.add_child(detail_sub)

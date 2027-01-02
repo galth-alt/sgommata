@@ -5,7 +5,7 @@ extends Node3D
 const CELL := 125.0 ## lato dei blocchi con gli elementi grandi: piu' sono larghi, meno la semplificazione da lontano serve, perche' conta il punto piu' vicino
 const CELLS := {"piccoli": 100.0, "lucine": 110.0, "bordo": 110.0, "luci": 220.0} ## lato dei blocchi leggeri: qui pesa di piu' il numero dei blocchi che i triangoli
 const SMALL := 8.0 ## sotto questa misura un elemento e' "piccolo"
-const SMALL_RANGE := 340.0 ## oltre, un elemento piccolo e' di pochi pixel: non si disegna
+const SMALL_RANGE := 260.0 ## oltre, un elemento piccolo e' di pochi pixel: non si disegna
 const CLEARANCE := 3.2
 const EDGE_STEP := 15.0 ## metri fra un arredo e il seguente accanto al muretto
 const EDGE_RANGE := 170.0
@@ -70,9 +70,12 @@ func build(t: TrackPath, y: float, q: int, g: RoadGrid = null) -> void:
 		relief_node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(relief_node)
 	_landmarks(marks)
+	add_child(Lucciole.build(self) if track.data.look.scenario == "alberi" else Meraviglie.build(self))
 	for layer: String in ["far", "mid", "near"]:
 		var spacing := 67.0 if layer == "far" else (24.0 if layer == "mid" else 10.0)
 		if layer != "near": spacing /= float(profiles[place].get("densita", 1.0))
+		var close: Dictionary = profiles[place].get("vicino", {}) if layer == "near" else {} # pochi e grandi si notano piu' di tanti e minuscoli
+		spacing *= float(close.get("passo", 1.0))
 		if quality == 0: spacing *= 1.5
 		elif quality == 2: spacing *= 0.86
 		var count := maxi(1, int(ceil(track.length / spacing)))
@@ -85,6 +88,7 @@ func build(t: TrackPath, y: float, q: int, g: RoadGrid = null) -> void:
 				var kind: String = choices[(j + int(side > 0) + rng.randi_range(0, choices.size() - 1)) % choices.size()]
 				var variant := rng.randi_range(0, 1 if quality == 0 else 2)
 				var scale := rng.randf_range(0.82, 1.17)
+				scale *= float(close.get("misura", 1.0))
 				if layer == "far": scale *= rng.randf_range(1.0, 1.35)
 				var model: Dictionary = _model(kind, variant)
 				var radius: float = model.radius * scale + 1.6

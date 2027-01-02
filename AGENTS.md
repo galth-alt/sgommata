@@ -18,12 +18,18 @@ Questo repository è l'unica fonte: non si scambiano APK o zip. Chi modifica par
 | larghezza delle piste | `width` in `data/tracks.json` (Nastro d'Arcobaleno: `tools/make_aurora.py`) |
 | menu di pausa | `game/options_panel.gd`; in pausa `Sound.hush` lascia solo la musica |
 | salti acrobatici | rampe con `"salto": true` in `tools/piste_base.json` (poi `tools/make_curve.py`), numeri `stunt` in `data/physics.json`, regole in `core/kart_sim.gd` (`_launch`, `_touch_down`), rampa in `art/trampolino.gd`, ali e capriole in `game/stunt_view.gd`; prova `tests/test_salti.gd` |
+| cosa c'e' sotto i salti (ruscello, mare, vasca, spuntoni) | campo `sotto` della rampa in `tools/piste_base.json`; posto e lunghezza `TRAP_AT`, `TRAP_LEN` in `core/track_path.gd`, effetto in `surfaces` di `data/physics.json` e nel passo di `core/kart_sim.gd`, disegno in `art/insidie.gd`. `solo_andata` toglie la rampa quando si corre al contrario. Prova `tests/test_salti.gd` |
+| girare pilota e kart nel menu | `game/menu_showroom.gd` (`_touch`, `_steered`): dito, mouse o levetta destra; prova `tests/test_vetrina.gd` |
 | grande planata di Nastro d'Arcobaleno | in `tools/make_aurora.py`: rampa con `volo` (metri al massimo) e `gravita`, rilievo `dirupo`, ostacoli con `aereo`; regole in `core/track_path.gd` (`soar`, `flight_y`), anelli in `art/trampolino.gd` (`_rings`). Una pista con `volo` non si corre al contrario. Prova `tests/test_salti.gd` |
 | annuncio della pista (sipario, riprese dall'alto) | `game/herald.gd` (durate in testa al file; `showpiece` sceglie il tratto da mostrare), chiamato da `game/main.gd` (`_announce`). Nelle prove senza schermo è spento: si accende con `-- --annuncio`. Prova `tests/test_annuncio.gd` |
 | colori di Nastro d'Arcobaleno | `art/aurora.gd` (strada, veli, arcobaleni), bande della pista in `game/track_view.gd` |
 | difficoltà dei bot | `bot_levels` in `data/physics.json`, guida in `core/bot_driver.gd` |
 | caduta e ritorno in pista | `core/kart_sim.gd` (`wheels_on`, `_drop`, `_lost_step`), scena in `art/aurora.gd`, animazione in `game/kart_view.gd` |
 | scorciatoie nascoste | `art/hideout.gd` |
+| Bosco delle Lucciole: albero gigante, sciami, orizzonte | `art/lucciole.gd`; luna in `art/cielo.gd`; strada viva (riflessi e venature): campo `vena` nel `look` della pista, disegno in `Materia.ROAD` |
+| spettacolo di ogni mappa (lanterne, balene, aurora, vulcani, aerei, mongolfiere, ologramma, faro, dirigibile, drago) e sagome all'orizzonte | `art/meraviglie.gd`, una funzione per scenario; si muove tutto nella scheda grafica. `_spin` fa girare in tondo, `_rail` segue la strada |
+| colori e carattere di una pista | `look` in `data/tracks.json`: `colore` (vivacita'), `vivo` (riflessi della strada), `vena` (venature luminose); colori delle nuvole in `LOOKS` di `art/cielo.gd` |
+| volume degli oggetti lontani | `scolpito` in `art/materia.gd` (lato al sole e lato in ombra anche dove le ombre non arrivano), `LOD` in `game/race.gd`, foschia in `game/track_view.gd` |
 | paesaggi | `data/landscapes.json`, modelli in `art/landscape_models.gd`, `art/harbor_models.gd`, `art/theme_models.gd` (anche ostacoli), `art/place_models.gd` (edifici dei luoghi e arredi accanto al muretto: `edge` in `data/landscapes.json`), `art/circuit_models.gd`; ostacoli in `art/obstacle_models.gd` |
 | piloti e kart | `tools/make_roster.py`, che scrive `data/characters.json` e `data/karts.json` |
 | oggetti: regole | `data/items.json` (numeri), `core/item_system.gd` (in testa: come aggiungerne uno), probabilità in `core/item_odds.gd`, collisioni in `core/item_hit.gd`, effetti su chi li subisce in `core/kart_sim.gd` |

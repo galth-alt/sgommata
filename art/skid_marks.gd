@@ -106,6 +106,7 @@ static func mark(v: KartView) -> Array:
 		"asfalto": return [GOMMA, push * 0.9] if push > 0.25 else []
 		"ghiaccio": return [GRAFFIO, 0.35 + 0.65 * push]
 		"neve": return [NEVE, 0.6 + 0.4 * push]
+		"acqua", "spuntoni": return []
 	return [NEVE if k.track.data.look.scenario == "pini" else SOLCO, 0.5 + 0.5 * push]
 
 ## Una volta per passo di gara.

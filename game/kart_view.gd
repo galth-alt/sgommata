@@ -266,11 +266,11 @@ func draw_at(f: float, dt := 0.016) -> void:
 		under.visible = false
 		if beam: beam.visible = false
 	var s := surface()
-	fx.polvere.emitting = near and sim.grounded and sim.rocket <= 0.0 and sim.speed > 7.0 and s != "asfalto" and s != "ghiaccio"
+	fx.polvere.emitting = near and sim.grounded and sim.rocket <= 0.0 and sim.speed > 7.0 and not s in ["asfalto", "ghiaccio", "acqua"]
 	var scene: String = sim.track.data.look.scenario
-	var loose: bool = near and sim.grounded and sim.rocket <= 0.0 and s != "ghiaccio" and (s != "asfalto" or sim.track.data.surface != "asfalto")
+	var loose: bool = near and sim.grounded and sim.rocket <= 0.0 and not s in ["ghiaccio", "acqua", "spuntoni"] and (s != "asfalto" or sim.track.data.surface != "asfalto")
 	fx.detriti.emitting = loose and not sim.track.open and sim.speed > (8.0 if slide else 14.0)
-	fx.schizzi.emitting = near and sim.grounded and sim.speed > 9.0 and (s in ["neve", "ghiaccio"] or (s == "fuori" and scene in ["scogli", "porto"]))
+	fx.schizzi.emitting = near and sim.grounded and sim.speed > 9.0 and (s in ["neve", "ghiaccio", "acqua"] or (s == "fuori" and scene in ["scogli", "porto"]))
 	var off := s == "fuori" or s.begins_with("taglio")
 	if fx.has("prato"):
 		fx.prato.emitting = loose and off and sim.speed > 6.0

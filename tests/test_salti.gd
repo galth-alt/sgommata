@@ -17,10 +17,12 @@ func _init() -> void:
 			if back and not Twists.reversible(d): continue
 			var t: Dictionary = Twists.backwards(d) if back else d
 			_place(t, back)
-			for cc: String in ["50", "150", "1000"]:
-				_flight(t, back, cc)
+			for which in t.ramps.size():
+				for cc: String in ["50", "150", "1000"]:
+					_flight(t, back, cc, which)
 	check(found >= 4, "%d piste con un salto acrobatico" % found)
 	_rules()
+	_traps()
 	_bots()
 	_soar()
 	_net()
@@ -33,8 +35,8 @@ func _world(t: Dictionary, n := 1, cc := "150") -> RaceWorld:
 	w.tick = 200; w.time = 0.4
 	return w
 
-func _ramp(w: RaceWorld) -> Dictionary:
-	return w.track.ramps.filter(func(r: Dictionary) -> bool: return r.stunt)[0]
+func _ramp(w: RaceWorld, which := 0) -> Dictionary:
+	return w.track.ramps.filter(func(r: Dictionary) -> bool: return r.stunt)[which]
 
 ## Nella zona di rincorsa, volo e atterraggio niente curve strette, cubi irraggiungibili o ostacoli.
 func _place(t: Dictionary, back: bool) -> void:
@@ -54,10 +56,10 @@ func _off(d: float, l: float, lo: float, hi: float) -> bool:
 	return d < lo or d > hi
 
 ## Salta con il pilota automatico e dice dove e come si atterra. how: "" niente acrobazie, "una", "tardi" (non finisce in tempo)
-func _jump(t: Dictionary, cc := "150", how := "") -> Dictionary:
+func _jump(t: Dictionary, cc := "150", how := "", which := 0) -> Dictionary:
 	var w := _world(t, 1, cc)
 	var k := w.karts[0]
-	var r := _ramp(w)
+	var r := _ramp(w, which)
 	k.place(r.s - 60.0, 1.5); k.progress = r.s - 60.0
 	k.speed = k.specs.vmax
 	var d := BotDriver.new()
@@ -83,8 +85,8 @@ func _jump(t: Dictionary, cc := "150", how := "") -> Dictionary:
 	w.free_refs()
 	return out
 
-func _flight(t: Dictionary, back: bool, cc: String) -> void:
-	var o := _jump(t, cc)
+func _flight(t: Dictionary, back: bool, cc: String, which: int) -> void:
+	var o := _jump(t, cc, "", which)
 	var w := _world(t, 1, cc); var far: float = _ramp(w).far; w.free_refs()
 	if far > 0.0: # la grande planata: sempre nello stesso posto, circa dieci secondi a 150 cc
 		check(o.metri > 230.0 and o.metri < 310.0 and o.lat < 0.0 and (cc != "150" or absf(o.volo - 10.0) < 0.8), "%-18s GRANDE PLANATA %4s cc: vola %.0f m in %.2f s, alto fino a %.1f m, atterra %.1f m dentro la strada" % [t.id, cc, o.metri, o.volo, o.alto, -o.lat])
@@ -111,6 +113,33 @@ func _rules() -> void:
 	k.ride(3.0)
 	check(k.glide == 0.0, "la Gazzosa usata in volo chiude le ali")
 	w.free_refs()
+
+## Ruscelli e spuntoni: chi vola li scavalca senza toccarli, chi scende piano dalla rampa ci finisce dentro e ne esce.
+func _traps() -> void:
+	var seen := 0
+	for d: Dictionary in Catalog.tracks:
+		for which in d.ramps.size():
+			if not d.ramps[which].has("sotto"): continue
+			seen += 1
+			for how: String in ["volo", "piano"]:
+				var w := _world(d); var k := w.karts[0]; var r := _ramp(w, which); var bot := BotDriver.new()
+				var start: float = r.s - (60.0 if how == "volo" else 4.0)
+				k.place(start, 0.0); k.progress = start
+				k.speed = k.specs.vmax if how == "volo" else 4.0
+				var spins := 0; var wet := 0; var out := false
+				for i in 60 * 14:
+					var inp := bot.think(k, w)
+					k.events = 0
+					k.step(inp, RaceWorld.DT)
+					spins += int(k.events & KartSim.Ev.SPIN != 0)
+					wet += int(k.grounded and k.loc.surface in ["acqua", "spuntoni"])
+					if k.progress > r.s + 60.0:
+						out = true
+						break
+				if how == "volo": check(out and spins == 0 and wet == 0, "%-18s %s: in volo non si tocca" % [d.id, r.under])
+				else: check(out and wet > 20 and spins == int(r.under == "spuntoni"), "%-18s %s: piano ci si finisce (%d passi, %d testacoda) e se ne esce" % [d.id, r.under, wet, spins])
+				w.free_refs()
+	check(seen >= 4, "%d insidie sotto i salti" % seen)
 
 func _bots() -> void:
 	var w := _world(Catalog.by_id(Catalog.tracks, "rovine_perdute"), 8)

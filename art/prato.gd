@@ -9,7 +9,7 @@ const FAR := 105.0 ## oltre, il blocco non si disegna; prima di sparire i pezzi 
 const LOOKS := {
 	"palazzi": {"erba": [246, ["a08c4a", "b79f58", "7f8a48"], 0.5, 0.95, 0.7], "fiore": [42, ["ff8a5c", "ffd166", "f7f1e3"], 0.6, 0.95, 0.8], "foglia": [105, ["d9772f", "c2552b", "e8a540"], 0.7, 1.3, 0.3], "sasso": [18, ["9a8478", "7d6a62"], 0.3, 0.9, 0.2], "alta": [180, ["b79f58", "8f9a4c", "a08c4a"], 0.75, 1.25, 0.8]},
 	"scogli": {"erba": [435, ["5fae58", "7cc468", "97cf74"], 0.55, 1.15, 0.55], "fiore": [74, ["ff6f91", "ffd84d", "ffffff", "b58cff"], 0.65, 1.1, 0.85], "cespo": [7, ["4f9a5a", "69b364"], 0.7, 1.4, 0.5], "sasso": [20, ["d9c9a8", "b8a88c"], 0.3, 1.1, 0.2], "alta": [360, ["6fbb5c", "8ccf6c", "5fae58"], 0.75, 1.25, 0.8]},
-	"alberi": {"erba": [392, ["2f6a44", "3f8354", "27573c"], 0.6, 1.3, 0.5], "fiore": [48, ["8dffc4", "a8ff8a", "9adfff"], 0.6, 1.0, 0.8], "foglia": [150, ["6b5a2c", "4d5a2e", "7d4a2a"], 0.7, 1.4, 0.2], "cespo": [9, ["1f4a32", "2f6a44"], 0.8, 1.6, 0.5], "sasso": [14, ["56605a", "3f4a47"], 0.4, 1.2, 0.2], "alta": [330, ["3f8354", "2f6a44", "4f9a62"], 0.75, 1.25, 0.8]},
+	"alberi": {"erba": [250, ["2f6a44", "3f8354", "27573c"], 0.8, 1.6, 0.5], "fiore": [48, ["8dffc4", "a8ff8a", "9adfff"], 0.9, 1.5, 0.8], "foglia": [55, ["6b5a2c", "4d5a2e", "7d4a2a"], 0.7, 1.4, 0.2], "cespo": [9, ["1f4a32", "2f6a44"], 0.8, 1.6, 0.5], "sasso": [14, ["56605a", "3f4a47"], 0.4, 1.2, 0.2], "alta": [210, ["3f8354", "2f6a44", "4f9a62"], 1.0, 1.6, 0.8]},
 	"pini": {"erba": [67, ["b9c6a4", "9fb29a"], 0.5, 0.9, 0.85], "sasso": [46, ["ffffff", "e3f0f8", "a9bccb"], 0.4, 1.4, 0.3], "alta": [78, ["b9c6a4", "a8b89a"], 0.75, 1.25, 0.8]},
 	"rocce": {"sasso": [120, ["4a3540", "2f2028", "6a4a4e"], 0.35, 1.7, 0.35], "erba": [24, ["6b4a34", "8a5a38"], 0.5, 0.9, 0.85]},
 	"canyon": {"erba": [122, ["c9a85a", "b58f48", "a8a058"], 0.55, 1.1, 0.75], "sasso": [64, ["c4683a", "a9512f", "dd8d56"], 0.35, 1.6, 0.3], "cespo": [4, ["8f8a4a", "a89a58"], 0.6, 1.1, 0.5], "alta": [138, ["c9a85a", "b5a058"], 0.75, 1.25, 0.8]},
@@ -171,7 +171,8 @@ static func _segment(land: Landscape, look: Dictionary, spots: Dictionary, index
 	for kind: String in look:
 		var rule: Array = look[kind]
 		var data := PackedFloat32Array()
-		var want := int(float(rule[0]) * 5.0 * SPAN / 100.0 * (1.0 if land.quality == 2 else 0.5))
+		var part := 1.0 if t.data.look.scenario == "alberi" or kind in ["cespo", "sasso"] else 0.72 # meno ciuffi, ma piu' grandi: si notano di piu' e pesano di meno
+		var want := int(part * float(rule[0]) * 5.0 * SPAN / 100.0 * (1.0 if land.quality == 2 else 0.5))
 		for n in want:
 			var i := rng.randi_range(first, last - 1)
 			var side := 1.0 if rng.randf() < 0.5 else -1.0
@@ -200,7 +201,7 @@ static func _segment(land: Landscape, look: Dictionary, spots: Dictionary, index
 				for q: Vector3 in spots.get(Vector2i(floori(p.x / 16.0), floori(p.z / 16.0)), PackedVector3Array()):
 					busy = busy or Vector2(p.x - q.x, p.z - q.y).length_squared() < q.z * q.z
 				if busy: continue
-			var size: float = rng.randf_range(rule[2], rule[3]) * (0.55 if d < wall else 1.0) * {"erba": 1.9, "fiore": 1.7, "foglia": 1.25, "alta": 1.7}.get(kind, 1.2)
+			var size: float = rng.randf_range(rule[2], rule[3]) * (0.55 if d < wall else 1.0) * {"erba": 1.9, "fiore": 1.7, "foglia": 1.25, "alta": 1.7}.get(kind, 1.2) * (1.2 if part < 1.0 else 1.0)
 			var b := Basis(Vector3.UP, rng.randf() * TAU).scaled_local(Vector3(size, size * rng.randf_range(0.85, 1.2), size))
 			var o := p - at
 			var c := Color(rule[1][rng.randi() % rule[1].size()])

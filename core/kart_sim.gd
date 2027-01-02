@@ -323,6 +323,8 @@ func step(inp: KartInput, dt: float) -> void:
 	steer_now = move_toward(steer_now, requested_steer, steer_speed * dt)
 	var steer := steer_now
 	var surf: Dictionary = p.surfaces[loc.surface]
+	var from := loc.surface
+	var flew := not grounded
 
 	# --- motore ---
 	var k := float(surf.speed)
@@ -496,6 +498,8 @@ func step(inp: KartInput, dt: float) -> void:
 			if glide > 0.0:
 				_touch_down()
 
+	if grounded and loc.surface == "spuntoni" and (flew or from != "spuntoni"): # un colpo solo, entrandoci: poi se ne esce piano
+		hit()
 	if _advance(prev_s) and p.strisce and grounded and loc.branch < 0 and track.on_pad(loc.s, loc.lat):
 		if strip < 0.2:
 			events |= Ev.PAD

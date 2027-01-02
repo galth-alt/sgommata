@@ -221,6 +221,7 @@ static func make(kind: String, variant: int) -> Dictionary:
 			var h := (18.0 + v * 2 if kind == "ancient_tree" else 9.0 + v * 1.8)
 			var r := 5.0 if kind == "ancient_tree" else 3.2
 			var colors := ["6c574d", "346b58", "51896d"]
+			if kind == "oak": colors = [["6c574d", "2f7d5a", "58b27a"], ["5d4a6a", "4a4fa0", "7d86d8"], ["5f4f58", "1f7f8a", "56c0b4"]][v] # il bosco e' di notte: chiome di tre colori, non tutte uguali
 			if kind == "snow_pine": colors = ["765d4f", "488284", "609ba0", "e4f6fd"]
 			tree(k, Vector3.ZERO, h, r, colors, kind in ["pine_dark", "snow_pine"])
 			for i in 5:

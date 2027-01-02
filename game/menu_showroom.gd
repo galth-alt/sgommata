@@ -11,11 +11,21 @@ var mode := 0 ## 1 pilota, 2 kart
 var still := false ## niente movimento ne' pedana: per i ritratti (tools/render_ritratti.gd)
 var angle := 0.4
 var hop := 0.0 ## saltello di presentazione: da 1 a 0
+var turn := 0.0 ## quanto l'ha girato chi sceglie: il dito, il mouse o la levetta destra del pad
+var _push := 0.0 ## slancio quando si lascia
+var _held := false
+var _idle := 99.0 ## secondi da quando non lo si tocca
 var _t := 0.0
+
+const SWIPE := 2.3 * PI ## giro per chi attraversa tutto il palco
+const WAIT := 3.0 ## poi il pilota torna di fronte e il kart riprende a girare
+
+signal turned
 
 func _ready() -> void:
 	stretch = true
-	mouse_filter = MOUSE_FILTER_IGNORE
+	mouse_filter = MOUSE_FILTER_IGNORE if still else MOUSE_FILTER_STOP
+	gui_input.connect(_touch)
 	vp = SubViewport.new()
 	vp.own_world_3d = true
 	vp.transparent_bg = true
@@ -64,6 +74,34 @@ func _fresh() -> Dictionary:
 	stage.add_child(model)
 	return Catalog.characters[clampi(int(Settings.v.character), 0, Catalog.characters.size() - 1)]
 
+func _touch(e: InputEvent) -> void:
+	if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT:
+		_held = e.pressed
+		if _held: _push = 0.0
+		_idle = 0.0
+	elif e is InputEventMouseMotion and _held:
+		var by: float = e.relative.x / maxf(size.x, 1.0) * SWIPE
+		turn += by
+		_push = lerpf(_push, by / maxf(get_process_delta_time(), 0.004), 0.5)
+		_idle = 0.0
+		turned.emit()
+
+## Angolo scelto a mano; vero finche' il modello resta a chi lo sta girando.
+func _steered(dt: float) -> bool:
+	var axis := 0.0
+	for d: int in Pad.devices():
+		var x := Input.get_joy_axis(d, JOY_AXIS_RIGHT_X)
+		if absf(x) > absf(axis): axis = x
+	if absf(axis) > 0.25:
+		turn += axis * 3.2 * dt
+		_push = 0.0; _idle = 0.0
+		turned.emit()
+	if not _held:
+		turn += clampf(_push, -9.0, 9.0) * dt
+		_push *= exp(-3.5 * dt)
+		_idle += dt
+	return _idle < WAIT
+
 ## La pedana ha il colore dello sfondo, piu' scuro.
 func show_model(which: int, tint := Color("8a4a5a")) -> void:
 	var ch := _fresh()
@@ -75,6 +113,7 @@ func show_model(which: int, tint := Color("8a4a5a")) -> void:
 	else:
 		model.build(ch, Catalog.karts[clampi(int(Settings.v.kart), 0, Catalog.karts.size() - 1)])
 		podium.scale = Vector3(1.85, 1, 1.85)
+	turn = 0.0; _push = 0.0; _idle = 99.0
 	hop = 1.0
 	_frame()
 	_pose(0.0)
@@ -114,12 +153,14 @@ func _pose(dt: float) -> void:
 		return
 	_t += dt
 	hop = maxf(hop - dt * 1.9, 0.0)
+	var mine := _steered(dt)
 	if mode == 1:
-		stage.rotation.y = 0.16 + sin(_t * 0.7) * 0.28
+		if not mine: turn = lerp_angle(wrapf(turn, -PI, PI), 0.0, 1.0 - exp(-2.5 * dt))
+		stage.rotation.y = 0.16 + sin(_t * 0.7) * 0.28 * (1.0 - clampf(absf(turn) * 2.0, 0.0, 1.0)) + turn
 		model.pose(dt, hop)
 	elif mode == 2: # gira sulla pedana con il motore acceso; appena scelto cade dall'alto e molleggia
-		angle = fposmod(angle + dt * 0.45, TAU)
-		stage.rotation.y = angle
+		if not mine: angle = fposmod(angle + dt * 0.45, TAU)
+		stage.rotation.y = angle + turn
 		var fall := clampf(1.0 - hop * 2.0, 0.0, 1.0)
 		model.position.y = (1.0 - fall * fall) * 0.9
 		var squash := sin(clampf((0.5 - hop) * 2.0, 0.0, 1.0) * TAU) * 0.07 * (hop * 2.0) if hop < 0.5 else 0.0

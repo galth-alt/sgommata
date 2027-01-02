@@ -1,21 +1,43 @@
 class_name Trampolino
-## Rampa dei salti acrobatici: pedana con frecce luminose, sponde, piloni con le bandiere e tre archi di luce lungo il volo.
+## Rampe. Tutte hanno spessore: pedana a pannelli che prende luce e ombra, sponde, fianchi con i puntoni, labbro in cima. Quelle dei salti acrobatici anche piloni, bandiere e archi di luce lungo il volo.
 ## Altezza e lunghezza vengono da TrackPath.ramps; la traiettoria degli archi dai numeri "stunt" di data/physics.json.
 
+## Le frecce sembrano in rilievo: il loro bordo piega la luce, come le fughe fra i pannelli.
 const PEDANA := """
 shader_type spatial;
-render_mode unshaded, cull_disabled;
+render_mode cull_disabled;
+uniform vec3 uno : source_color = vec3(1.0, 0.53, 0.44);
+uniform vec3 due : source_color = vec3(1.0, 0.85, 0.38);
+uniform vec3 tre : source_color = vec3(0.31, 0.91, 0.90);
+uniform float lunga = 15.0;
+varying vec3 su; varying vec3 lato; varying vec3 via;
+float freccia(vec2 u, float x) {
+	float f = fract((u.y + x * 3.4) * 0.2 - TIME * 1.1);
+	return smoothstep(0.03, 0.10, f) * smoothstep(0.50, 0.43, f) * smoothstep(0.66, 0.62, x);
+}
+void vertex() { su = NORMAL; lato = TANGENT; via = BINORMAL; }
 void fragment() { // UV: x di traverso 0..1, y in metri lungo la rampa
 	float x = abs(UV.x - 0.5) * 2.0;
-	float f = fract((UV.y + x * 3.4) * 0.2 - TIME * 1.5);
-	float riga = smoothstep(0.03, 0.12, f) * smoothstep(0.50, 0.40, f);
-	float nastro = smoothstep(0.62, 0.58, x);
-	float orlo = smoothstep(0.90, 0.93, x);
-	vec3 corallo = vec3(1.0, 0.24, 0.16); vec3 sole = vec3(1.0, 0.70, 0.12); vec3 acqua = vec3(0.08, 0.80, 0.78);
-	float t = fract(UV.y * 0.06 - TIME * 0.25) * 3.0;
-	vec3 c = t < 1.0 ? mix(corallo, sole, t) : (t < 2.0 ? mix(sole, acqua, t - 1.0) : mix(acqua, corallo, t - 2.0));
-	vec3 fondo = vec3(0.045, 0.05, 0.085) * (0.85 + 0.15 * step(0.5, fract(UV.y * 0.5)));
-	ALBEDO = mix(fondo, c * 1.9 + 0.08, max(riga * nastro, orlo));
+	float riga = freccia(UV, x);
+	float dopo = freccia(UV + vec2(0.0, 0.16), x);
+	float orlo = smoothstep(0.86, 0.88, x) * smoothstep(0.95, 0.93, x);
+	vec2 q = vec2(UV.x * 8.0, UV.y / 1.5);
+	vec2 m = abs(fract(q) - 0.5) * 2.0; // pannelli di lamiera con le fughe
+	float fuga = max(smoothstep(0.93, 0.985, m.x), smoothstep(0.91, 0.98, m.y));
+	float pannello = fract(sin(dot(floor(q), vec2(12.9, 78.2))) * 43758.5);
+	float t = fract(UV.y * 0.06 - TIME * 0.2) * 3.0;
+	vec3 c = t < 1.0 ? mix(uno, due, t) : (t < 2.0 ? mix(due, tre, t - 1.0) : mix(tre, uno, t - 2.0));
+	float sale = UV.y / lunga;
+	vec3 fondo = vec3(0.16, 0.18, 0.30) * (0.75 + 0.35 * pannello) * mix(0.7, 1.55, sale) * (1.0 - 0.75 * fuga);
+	fondo *= mix(0.45, 1.0, smoothstep(0.99, 0.72, x)); // ombra ai piedi delle sponde
+	float luce = max(riga, orlo);
+	ALBEDO = mix(fondo, c * 0.5, luce);
+	EMISSION = c * luce * 0.85 + vec3(0.5) * clamp(riga - dopo, 0.0, 1.0) * 0.5;
+	ALBEDO *= 1.0 - 0.6 * clamp(dopo - riga, 0.0, 1.0);
+	vec3 n = normalize(su + normalize(via) * (sign(fract(q.y) - 0.5) * smoothstep(0.80, 0.95, m.y) * 0.5 + (riga - dopo) * 0.5) + normalize(lato) * sign(fract(q.x) - 0.5) * smoothstep(0.86, 0.96, m.x) * 0.4);
+	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
+	ROUGHNESS = 0.42;
+	METALLIC = 0.15;
 }
 """
 
@@ -30,19 +52,28 @@ static func build(t: TrackPath, r: Dictionary) -> Node3D:
 	if tint.s < 0.2: tint = Color("e8563f")
 	var rows := 8
 	for side: float in [-1.0, 1.0]:
+		body.blob(_at(t, r, 0.0, side * (half - 0.28)) + Vector3.UP * 0.2, Vector3(0.95, 0.8, 0.95), tint, 0.5, Basis.IDENTITY, 10, 7) # testa della sponda
 		for i in rows:
 			var a := _at(t, r, float(i) / rows, side * half); var b := _at(t, r, float(i + 1) / rows, side * half)
 			_wall(body, a, b, Color("3b4158") if i % 2 else Color("454c66")) # fianco
-			body.tube(a + Vector3.UP * 0.95, b + Vector3.UP * 0.95, 0.16, 0.16, tint if i % 2 else Color("fbf6ea"), 8)
-			body.tube(a, a + Vector3.UP * 0.95, 0.09, 0.09, Color("d8dce6"), 6)
-		var top := _at(t, r, 1.0, side * half)
-		_pylon(body, light, top - Vector3.UP * float(r.h), side, t, r, tint)
-	for i in 10: # fronte dello scalino, a spicchi
+			_curb(body, t, r, i, rows, half, side, tint if i % 2 else Color("fbf6ea"))
+			if r.stunt:
+				body.tube(a + Vector3.UP * 1.25, b + Vector3.UP * 1.25, 0.16, 0.16, tint if i % 2 else Color("fbf6ea"), 8)
+				body.tube(a, a + Vector3.UP * 1.25, 0.09, 0.09, Color("d8dce6"), 6)
+			var out := (_at(t, r, float(i) / rows, side * (half + 1.3)) - a) # puntone che regge il fianco da fuori
+			body.tube(a - Vector3.UP * 0.25, a + out - Vector3.UP * 2.6, 0.14, 0.2, Color("8d95ad"), 6)
+			if i % 2 == 0: light.blob(_at(t, r, (i + 0.5) / rows, side * (half - 0.28)) + Vector3.UP * 0.62, Vector3.ONE * 0.3, tint.lightened(0.35), 1.0, Basis.IDENTITY, 8, 6)
+		if r.stunt:
+			var top := _at(t, r, 1.0, side * half)
+			_pylon(body, light, top - Vector3.UP * float(r.h), side, t, r, tint)
+	for i in 10: # fronte dello scalino, a spicchi, e il labbro tondo che lo chiude in alto
 		var x0 := lerpf(-half, half, i / 10.0); var x1 := lerpf(-half, half, (i + 1) / 10.0)
 		var p := _at(t, r, 1.0, x0); var q := _at(t, r, 1.0, x1)
-		_wall(body, p, q, (tint if i % 2 else Color("fbf6ea")), float(r.h))
+		var c := tint if i % 2 else Color("fbf6ea")
+		_wall(body, p, q, c, float(r.h))
+		body.tube(p - Vector3.UP * 0.1, q - Vector3.UP * 0.1, 0.15, 0.15, c, 8)
 	root.add_child(body.node(Materia.scene()))
-	_arches(light, t, r)
+	if r.stunt: _arches(light, t, r)
 	var glow := light.node(MeshKit.glow())
 	glow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	root.add_child(glow)
@@ -57,17 +88,33 @@ static func _deck(t: TrackPath, r: Dictionary, half: float) -> MeshInstance3D:
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var rows := 8
 	for y in rows + 1:
+		var u := float(y) / rows
+		var along := (_at(t, r, minf(u + 0.05, 1.0), 0.0) - _at(t, r, maxf(u - 0.05, 0.0), 0.0)).normalized()
+		var wide := (_at(t, r, u, 1.0) - _at(t, r, u, -1.0)).normalized()
 		for side: float in [0.0, 1.0]:
-			st.set_uv(Vector2(side, float(r.len) * y / rows))
-			st.set_normal(Vector3.UP)
-			st.add_vertex(_at(t, r, float(y) / rows, lerpf(-half, half, side)) + Vector3.UP * 0.05)
+			st.set_uv(Vector2(side, float(r.len) * u))
+			st.set_normal(wide.cross(along).normalized() if wide.cross(along).y > 0.0 else along.cross(wide).normalized())
+			st.set_tangent(Plane(wide, 1.0 if wide.cross(along).y < 0.0 else -1.0))
+			st.add_vertex(_at(t, r, u, lerpf(-half, half, side)) + Vector3.UP * 0.05)
 	for y in rows:
 		for q: int in [0, 2, 1, 1, 2, 3]: st.add_index(y * 2 + q)
 	var m := MeshInstance3D.new()
 	m.mesh = st.commit()
-	m.material_override = Shaders.make(PEDANA, Color("e8a53a"), false)
-	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var mat := Shaders.make(PEDANA, Color("e8a53a"), true)
+	mat.set_shader_parameter("lunga", float(r.len))
+	m.material_override = mat
 	return m
+
+## Sponda piena ai lati: faccia interna inclinata, cima e retro. Sta oltre il punto dove il kart si ferma.
+static func _curb(k: MeshKit, t: TrackPath, r: Dictionary, i: int, rows: int, half: float, side: float, c: Color) -> void:
+	var u0 := float(i) / rows; var u1 := float(i + 1) / rows
+	var rail := [Vector2(-0.62, 0.0), Vector2(-0.42, 0.42), Vector2(0.04, 0.5), Vector2(0.04, 0.0)]
+	for q in 3:
+		var a: Vector2 = rail[q]; var b: Vector2 = rail[q + 1]
+		var p0 := _at(t, r, u0, side * (half + a.x)) + Vector3.UP * a.y; var p1 := _at(t, r, u1, side * (half + a.x)) + Vector3.UP * a.y
+		var p2 := _at(t, r, u1, side * (half + b.x)) + Vector3.UP * b.y; var p3 := _at(t, r, u0, side * (half + b.x)) + Vector3.UP * b.y
+		if side > 0.0: k.quad(p0, p1, p2, p3, c.darkened([0.16, 0.0, 0.3][q]))
+		else: k.quad(p1, p0, p3, p2, c.darkened([0.16, 0.0, 0.3][q]))
 
 ## Parete verticale sotto a-b, visibile dalle due parti.
 static func _wall(k: MeshKit, a: Vector3, b: Vector3, c: Color, deep := 2.6) -> void:

@@ -45,7 +45,7 @@ Generata da `python3 tools/mappa.py`: non modificarla a mano. Le funzioni che in
 - **`core/steer_assist.gd`** (`SteerAssist`): Aiuto leggero: vicino al bordo e puntando fuori, aggiunge un po' di sterzo verso la strada. Agisce sui comandi, quindi vale uguale in rete.
   - `apply`
 - **`core/track_path.gd`** (`TrackPath`): Tracciato campionato a passo costante. Fonte unica di: altezza, bordi, superficie, avanzamento, linea IA.
-  - `make_branch`, `ramp_height`, `stunt_edge`, `soar`, `flight_y`, `lip_between`, `on_pad`, `surface_at`, `locate`, `loc_at`, `point`, `spot`, `along`, `branch_point`, `walled`, `obstacle_pos`
+  - `make_branch`, `ramp_height`, `stunt_edge`, `soar`, `flight_y`, `lip_between`, `on_pad`, `trap`, `surface_at`, `locate`, `loc_at`, `point`, `spot`, `along`, `branch_point`, `walled`, `obstacle_pos`
 - **`core/twists.gd`** (`Twists`): Gare a sorpresa: ogni volta una regola diversa, estratta con il seme della gara (quindi uguale per tutti).
   - `choose`, `reversible`, `apply`, `backwards`
 
@@ -175,6 +175,8 @@ Generata da `python3 tools/mappa.py`: non modificarla a mano. Le funzioni che in
   - `make`, `block`, `casino`, `dome`, `stand`, `yacht`
 - **`art/hideout.gd`** (`Hideout`): Nasconde le scorciatoie: ciuffi che si attraversano davanti all'ingresso e all'uscita, e altri identici lungo la pista per confondere.
   - `build`
+- **`art/insidie.gd`** (`Insidie`): Cio' che si scavalca in volo sotto una rampa da salto (campo `sotto` della rampa): ruscello, canale di mare, vasca della fabbrica, spuntoni. Chi non vola ci passa dentro.
+  - `reserve`, `build`
 - **`art/kart_model.gd`** (`KartModel`): Kart + pilota animabili: corpo, 4 ruote, testa, coda, fiamme. Il davanti e -Z.
   - `build`, `stand`, `pose`, `ride`, `animate`
 - **`art/landscape.gd`** (`Landscape`): Riempie i lati della pista con gli elementi di data/landscapes.json (4 zone per pista, 3 distanze). Controlla che nulla finisca sulla strada e fonde tutto in pochi blocchi per zona: ogni blocco e' una sola chiamata di disegno.
@@ -183,10 +185,14 @@ Generata da `python3 tools/mappa.py`: non modificarla a mano. Le funzioni che in
   - `water`
 - **`art/landscape_models.gd`** (`LandscapeModels`): Modelli del paesaggio costruiti dal codice (case, alberi, rocce, cristalli...). make(tipo, variante) restituisce {body, light}: forma opaca e forma luminosa (MeshKit).
   - `box`, `ball`, `col`, `roof`, `tree`, `window`, `house`, `crystal`, `mushroom`, `rock`, `make`
+- **`art/lucciole.gd`** (`Lucciole`): Lo spettacolo del Bosco delle Lucciole: un albero gigante che si vede da tutto il giro, sciami di lucciole lungo la strada e il bosco all'orizzonte. Solo decorazione.
+  - `build`
 - **`art/luci.gd`** (`Luci`): Cose che si illuminano da sole: fari e stop dei kart, aloni sull'asfalto, rampe, bordi al neon. Il bagliore (bloom) fa il resto, ma solo dove il colore supera il bianco.
   - `kart`, `halo`, `light`, `ramp`
 - **`art/materia.gd`** (`Materia`): Di che cosa e' fatta una superficie. Ogni vertice porta un codice nell'alfa del colore: cosi' un solo shader (e una sola chiamata) veste roccia, foglie, legno e intonaco.
   - `di`, `make`, `scene`, `kart`, `sky`, `terrain`, `ground`
+- **`art/meraviglie.gd`** (`Meraviglie`): Lo spettacolo di ogni mappa, uno per scenario, e le sagome all'orizzonte. Solo decorazione: si muove tutto nella scheda grafica, senza calcoli per fotogramma.
+  - `build`, `horizon`, `clearing`
 - **`art/mesh_kit.gd`** (`MeshKit`): Costruisce modelli morbidi da cartone animato fondendo tante forme in una sola mesh con colori per vertice.
   - `blob`, `lathe`, `tube`, `ring`, `tri`, `quad`, `plate`, `add`, `simplify`, `bounds`, `mesh`, `node`, `toon`, `toon_far`, `matte`, `flame`, `glow`
 - **`art/obstacle_models.gd`** (`ObstacleModels`): Modelli originali degli ostacoli di Corso Tramonto, Scogliera, Bosco, Vetta e Nastro d'Arcobaleno. Centrati a meta' altezza, muso verso -Z.
@@ -208,7 +214,7 @@ Generata da `python3 tools/mappa.py`: non modificarla a mano. Le funzioni che in
   - `mark`, `step`
 - **`art/theme_models.gd`** (`ThemeModels`): Modelli originali di Canyon Rosso, Fabbrica Neon e Rovine Perdute, piu' i loro ostacoli. Li richiama LandscapeModels.make.
   - `make`, `obstacle`
-- **`art/trampolino.gd`** (`Trampolino`): Rampa dei salti acrobatici: pedana con frecce luminose, sponde, piloni con le bandiere e tre archi di luce lungo il volo.
+- **`art/trampolino.gd`** (`Trampolino`): Rampe. Tutte hanno spessore: pedana a pannelli che prende luce e ombra, sponde, fianchi con i puntoni, labbro in cima. Quelle dei salti acrobatici anche piloni, bandiere e archi di luce lungo il volo.
   - `build`
 - **`art/tunnel.gd`** (`Tunnel`): Galleria sopra la strada (dati "tunnel" in tracks.json: lista di {at, to}): muro a destra, colonne aperte sul mare a sinistra, luci sul soffitto.
   - `build`
@@ -257,6 +263,7 @@ Generata da `python3 tools/mappa.py`: non modificarla a mano. Le funzioni che in
 - **`tests/test_saltino.gd`**: Saltino del drift e cono delle squadre: si vedono, e non cambiano la guida.
 - **`tests/test_strisce.gd`**: Strisce dello scatto: su ogni pista e nei due versi chi ci passa sopra parte, chi passa accanto no, e non stanno in curva ne' sopra i cubi.
 - **`tests/test_touch.gd`**: Comandi a schermo: devono stare dentro lo schermo e rispondere a dita vere (eventi touch), a varie proporzioni.
+- **`tests/test_vetrina.gd`**: Pilota e kart si girano nel menu trascinando: seguono il dito, restano dove li si lascia, poi riprendono da soli. La coda di Pinolo nasce in fondo alla schiena.
 - **`tests/test_view.gd`**: Cio' che si vede in gara: guardare dietro, panna sulla visuale, avvisi, trasformazioni. Nulla di questo deve cambiare la simulazione. Uso: -s tests/test_view.gd
 - **`tests/update_test.gd`**: Una fase della prova di aggiornamento; la lancia tests/update_test.sh sul gioco esportato.
 - **`tests/check_generatori.py`**: Rigenera tutte le piste in una copia e controlla che data/tracks.json resti identico: scopre i ritocchi a mano che andrebbero persi. Uso: python3 tests/check_generatori.py

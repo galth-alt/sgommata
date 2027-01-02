@@ -7,7 +7,7 @@ signal home ## partita finita: alla schermata iniziale
 signal again ## rifare la stessa gara
 signal onward ## tappa seguente di torneo o eliminazione
 
-const LOD := 2.5 ## errore ammesso, in pixel su uno schermo largo 1600, prima di passare a un modello del paesaggio piu' semplice
+const LOD := 1.8 ## errore ammesso, in pixel su uno schermo largo 1600, prima di passare a un modello del paesaggio piu' semplice
 const PATIENCE := 30.0 ## secondi che chi ospita aspetta i telefoni piu' lenti a preparare la pista
 var world: RaceWorld
 var relay: Relay ## Eliminazione: questa gara e' una delle mappe in fila (game/relay.gd)

@@ -1,5 +1,6 @@
 {
  "corso_tramonto": {
+  "vicino": {"passo": 1.35, "misura": 1.3},
   "densita": 1.25,
   "districts": [
    {"name": "Passeggiata degli aranci", "edge": ["aiuola", "panche", "stendardi"], "near": ["lamp", "planter", "kiosk"], "mid": ["townhouse", "cafe", "villa", "portici", "mercato"], "far": ["tower", "townhouse", "campanile"]},
@@ -9,6 +10,7 @@
   ]
  },
  "scogliera_azzurra": {
+  "vicino": {"passo": 1.35, "misura": 1.3},
   "densita": 1.25,
   "districts": [
    {"name": "Borgo marinaro", "edge": ["staccionata", "canneto", "stendardi"], "near": ["palm", "beach", "buoy"], "mid": ["beach_house", "cliff", "palm", "terrazze", "mercato", "campanile"], "far": ["lighthouse", "cliff", "mulino"]},
@@ -18,7 +20,8 @@
   ]
  },
  "bosco_lucciole": {
-  "densita": 1.2,
+  "vicino": {"passo": 1.7, "misura": 1.8},
+  "densita": 1.75,
   "districts": [
    {"name": "Sentiero delle radici", "edge": ["canneto", "massi", "staccionata"], "near": ["fern", "mushroom", "wood_lamp"], "mid": ["oak", "log", "pine_dark", "casa_albero"], "far": ["ancient_tree", "oak"]},
    {"name": "Radure luminose", "edge": ["canneto", "staccionata", "massi"], "near": ["mushroom", "fern", "wood_lamp"], "mid": ["oak", "mushroom_grove", "cabin", "casa_albero"], "far": ["ancient_tree", "pine_dark"]},
@@ -27,6 +30,7 @@
   ]
  },
  "vetta_cristallo": {
+  "vicino": {"passo": 1.35, "misura": 1.3},
   "densita": 1.25,
   "districts": [
    {"name": "Villaggio alpino", "edge": ["paletti_neve", "staccionata"], "near": ["snow_pine", "snow_rock", "snow_sign"], "mid": ["chalet", "ice_crystal", "snow_pine", "rifugio", "funivia"], "far": ["peak", "chalet"]},
@@ -36,6 +40,7 @@
   ]
  },
  "cuore_vulcano": {
+  "vicino": {"passo": 1.35, "misura": 1.3},
   "densita": 1.2,
   "districts": [
    {"name": "Valle di ossidiana", "edge": ["catena"], "near": ["basalt", "ember", "ash_rock"], "mid": ["basalt_group", "lava_pool", "ash_rock", "fucina", "osservatorio"], "far": ["volcano", "ridge"]},
@@ -55,6 +60,7 @@
   ]
  },
  "canyon_rosso": {
+  "vicino": {"passo": 1.35, "misura": 1.3},
   "densita": 1.25,
   "districts": [
    {"name": "Orlo del canyon", "edge": ["massi_rossi", "staccionata"], "near": ["cactus", "ash_rock", "cactus"], "mid": ["arco_roccia", "mesa", "carro", "saloon", "pueblo"], "far": ["mesa", "pueblo"]},
@@ -64,6 +70,7 @@
   ]
  },
  "fabbrica_neon": {
+  "vicino": {"passo": 1.35, "misura": 1.3},
   "densita": 1.25,
   "districts": [
    {"name": "Piazzale di carico", "edge": ["ringhiera_neon"], "near": ["container", "insegna", "lamp"], "mid": ["capannone", "container", "gru", "silos", "torre_uffici"], "far": ["ciminiera", "capannone", "torre_uffici"]},
@@ -73,6 +80,7 @@
   ]
  },
  "rovine_perdute": {
+  "vicino": {"passo": 1.35, "misura": 1.3},
   "densita": 1.25,
   "districts": [
    {"name": "Ingresso della giungla", "edge": ["muretto", "canneto", "massi"], "near": ["fern", "torcia", "colonna"], "mid": ["albero_giungla", "muro_rotto", "volto", "tempio", "capanna"], "far": ["piramide", "albero_giungla"]},
