@@ -59,6 +59,7 @@ func run() -> void:
 	var jolt := 0.0
 	var late := 0
 	var worst := 0.0
+	var awake := 0 ## passi da quando la telecamera e' accesa: lontano dai portali qui sta ferma, e all'inizio deve raggiungere il kart
 	var n := 0
 	while not main.race.results and n < 60 * 1500:
 		n += 1
@@ -71,7 +72,8 @@ func run() -> void:
 			var g := y.gates[r.leg]
 			var x := now.me()
 			var sent := g.into * k.pos
-			check(x.speed > 15.0 and absf(x.speed - k.speed) < 0.01 and x.item == k.item and is_equal_approx(x.boost, k.boost), "mappa %d: dentro il portale a %.0f m/s, oggetti ed effetti conservati" % [now.leg + 1, x.speed])
+			# chi e' appena stato colpito (invuln) arriva piano: deve restare uguale la velocita', non essere alta
+			check((x.speed > 15.0 or k.invuln > 0.0) and absf(x.speed - k.speed) < 0.01 and x.item == k.item and is_equal_approx(x.boost, k.boost), "mappa %d: dentro il portale a %.0f m/s, oggetti ed effetti conservati" % [now.leg + 1, x.speed])
 			check(Vector2(sent.x - x.pos.x, sent.z - x.pos.z).length() < 5.0 and absf(wrapf(k.yaw + g.turn - x.yaw, -PI, PI)) < 0.001, "posizione e direzione combaciano: scarto %.2f m" % sent.distance_to(x.pos))
 			check(now.touch == r.touch and now.touch.visible and now.hud.visible and not r.hud.visible and now.own == now.mine and not now.watch, "stessi comandi, scritte della mappa nuova")
 			check(x.lap == 0 and x.progress >= 0.0 and x.progress < 12.0 and now.since() < 0.05, "si riparte dal primo giro senza conto alla rovescia")
@@ -88,9 +90,10 @@ func run() -> void:
 			var c: Vector3 = y.legs[y.seen].cam.global_position
 			if y.seen < y.cur:
 				late += 1
-			if eye != Vector3.ZERO and y.seen == int(y.get_meta("vista", y.seen)):
+			awake += 1
+			if awake > 30 and eye != Vector3.ZERO and y.seen == int(y.get_meta("vista", y.seen)):
 				jolt = maxf(jolt, c.distance_to(eye))
-			elif eye != Vector3.ZERO: # cambio di mappa: la stessa telecamera, riportata di qua
+			elif eye != Vector3.ZERO and y.seen != int(y.get_meta("vista", y.seen)): # cambio di mappa: la stessa telecamera, riportata di qua
 				var moved_: float = c.distance_to(y.gates[y.seen - 1].into * eye)
 				worst = maxf(worst, moved_)
 				check(y.seen == 0 or root.disable_3d, "lo schermo mostra la mappa %d" % (y.seen + 1))
@@ -98,6 +101,7 @@ func run() -> void:
 			eye = c
 		else:
 			eye = Vector3.ZERO
+			awake = 0
 		if n % 600 == 0:
 			await process_frame
 	check(hops.size() == 3, "tre portali attraversati: %d" % hops.size())

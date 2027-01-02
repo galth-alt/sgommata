@@ -11,7 +11,7 @@ declare -A G=(
 )
 FILA="guida gara menu amici modalita"
 L=$(mktemp -d); trap 'rm -rf $L' EXIT; export XDG_DATA_HOME=$L/dati
-esito() { if [ $1 = 0 ] && ! grep -qE 'SCRIPT ERROR|Parse Error|FALLITA' $L/log; then echo "ok       $2"; else echo "FALLITA  $2"; tail -40 $L/log; bad=1; fi; }
+esito() { if [ $1 = 0 ] && ! grep -qE 'SCRIPT ERROR|Parse Error|FALLITA' $L/log; then echo "ok       $2"; else echo "FALLITA  $2"; grep -E 'SCRIPT ERROR|Parse Error|FALLITA' $L/log | head -20; tail -40 $L/log; bad=1; fi; }
 
 # Nessuna prova deve restare fuori in silenzio: ogni file sta in un gruppo e ogni gruppo e' nell'elenco di GitHub.
 manca=""
